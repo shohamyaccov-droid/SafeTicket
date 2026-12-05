@@ -9,7 +9,7 @@ import {
   PAIS_ARENA_STAGE,
   PAIS_ARENA_SECTIONS,
 } from '../utils/paisArenaInteractiveGeometry';
-import { extractPaisArenaSectionId } from '../utils/paisArenaSectionMap';
+import { extractPaisArenaSectionId, paisArenaSectionTooltip } from '../utils/paisArenaSectionMap';
 import {
   MAP_FILL_TAKEN,
   MAP_FILL_EMPTY,
@@ -19,7 +19,9 @@ import {
 } from '../utils/mapSectionStatus';
 
 const FILL_ACTIVE = '#22c55e';
+const FILL_UPPER_EMPTY = '#e0e7ff';
 const STROKE_EMPTY = '#cbd5e1';
+const STROKE_UPPER_EMPTY = '#818cf8';
 const STROKE_ACTIVE = '#15803d';
 
 function pickCheapestRow(list, { buyableOnly = false } = {}) {
@@ -69,7 +71,9 @@ export default function PaisArenaMap({
   tickets,
   availableSections,
   highlightStableId = null,
+  selectedSectionId = null,
   onSelectGroup,
+  onSectionSelect,
   onHoverGroup,
 }) {
   const [pinHoverId, setPinHoverId] = useState(null);
@@ -174,6 +178,10 @@ export default function PaisArenaMap({
   };
 
   const handleClick = (blockId) => {
+    if (onSectionSelect) {
+      onSectionSelect(blockId);
+      return;
+    }
     if (blockStatusById[blockId] !== 'available') return;
     const first = firstRowInBlock(blockId);
     if (first) onSelectGroup?.(first.stableId);
@@ -183,31 +191,47 @@ export default function PaisArenaMap({
     const status = blockStatusById[sec.id] || 'empty';
     const isAvailable = status === 'available';
     const isTaken = status === 'taken';
-    const isHi = highlightBlockId === sec.id && isAvailable;
-    let fill = MAP_FILL_EMPTY;
+    const isHi = selectedSectionId === sec.id || (highlightBlockId === sec.id && isAvailable);
+    const tooltip = sec.kind === 'vip' ? 'VIP' : paisArenaSectionTooltip(sec.id);
+    let fill = sec.kind === 'upper' ? FILL_UPPER_EMPTY : MAP_FILL_EMPTY;
+    let stroke = sec.kind === 'upper' ? STROKE_UPPER_EMPTY : STROKE_EMPTY;
     if (isTaken) fill = MAP_FILL_TAKEN;
     if (isAvailable) fill = FILL_ACTIVE;
+    if (isHi) stroke = STROKE_ACTIVE;
     return (
       <path
         key={sec.id}
         id={sec.id}
         data-section-id={sec.id}
+        data-section-label={tooltip}
         d={sec.d}
         fill={fill}
-        stroke={isHi ? STROKE_ACTIVE : STROKE_EMPTY}
-        strokeWidth={isHi ? 2.4 : 1.1}
+        stroke={stroke}
+        strokeWidth={isHi ? 2.6 : 1.1}
         strokeLinejoin="round"
         className="transition-[fill,stroke] duration-150 ease-out"
-        style={{ cursor: isAvailable ? 'pointer' : isTaken ? 'not-allowed' : 'default' }}
+        style={{ cursor: isTaken ? 'not-allowed' : 'pointer' }}
         onMouseEnter={isAvailable ? () => handleEnter(sec.id) : undefined}
         onMouseLeave={isAvailable ? () => onHoverGroup?.(null) : undefined}
-        onClick={isAvailable ? () => handleClick(sec.id) : undefined}
-      />
+        onClick={isTaken ? undefined : () => handleClick(sec.id)}
+      >
+        {tooltip ? <title>{tooltip}</title> : null}
+      </path>
     );
   };
 
   return (
     <div className="relative w-full max-h-[min(560px,74vh)] min-h-[240px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm aspect-[402/349]">
+      <div className="absolute top-2 right-2 z-[5] flex flex-col gap-1 rounded-md bg-white/95 px-2 py-1.5 text-[11px] font-semibold text-slate-700 shadow-md" dir="rtl">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-2.5 rounded-sm border border-slate-300 bg-[#f3f4f6]" aria-hidden="true" />
+          תחתון (אולם)
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-2.5 rounded-sm border border-indigo-400 bg-[#e0e7ff]" aria-hidden="true" />
+          עליון (יציע)
+        </span>
+      </div>
       <div className="absolute top-2 left-2 z-[5] flex flex-col overflow-hidden rounded-md shadow-md">
         <button
           type="button"

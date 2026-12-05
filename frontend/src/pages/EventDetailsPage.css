@@ -165,8 +165,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem 1.1rem;
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  padding: 0.85rem 1rem;
   box-sizing: border-box;
+  overflow: hidden;
   background:
     radial-gradient(circle at 18% 20%, rgba(59, 130, 246, 0.35), transparent 42%),
     linear-gradient(145deg, #0f172a 0%, #1e293b 52%, #1d4ed8 100%);
@@ -174,12 +178,21 @@
 }
 
 .event-hero-fallback-title {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   margin: 0;
+  padding: 0 0.35rem;
+  box-sizing: border-box;
   color: #f8fafc;
-  font-size: clamp(1.05rem, 2.2vw, 1.45rem);
+  font-size: clamp(0.92rem, 2vw, 1.25rem);
   font-weight: 800;
   line-height: 1.35;
-  text-align: right;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   direction: rtl;
   unicode-bidi: plaintext;
 }
@@ -281,8 +294,16 @@ a.event-hero-artist:hover {
   .event-hero-fallback {
     flex: 0 0 auto;
     min-height: 200px;
-    max-height: 280px;
     border-radius: 0;
+  }
+
+  .event-hero-image {
+    max-height: 280px;
+  }
+
+  .event-hero-fallback {
+    max-height: none;
+    padding: 1rem 1.25rem;
   }
 
   .event-hero-image {
@@ -308,10 +329,19 @@ a.event-hero-artist:hover {
     font-size: 0.85rem;
   }
 
-  .event-hero-image,
-  .event-hero-fallback {
+  .event-hero-image {
     min-height: 120px;
     max-height: 180px;
+  }
+
+  .event-hero-fallback {
+    min-height: 120px;
+    max-height: none;
+    padding: 0.75rem 1rem;
+  }
+
+  .event-hero-fallback-title {
+    font-size: clamp(0.85rem, 4.2vw, 1.05rem);
   }
 }
 

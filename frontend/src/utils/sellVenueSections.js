@@ -1,4 +1,5 @@
-import { VENUE_BLOOMFIELD_CONCERT, VENUE_RAMAT_GAN, VENUE_CAESAREA } from './venueMaps';
+import { VENUE_BLOOMFIELD_CONCERT, VENUE_RAMAT_GAN, VENUE_CAESAREA, VENUE_PAIS_ARENA } from './venueMaps';
+import { paisArenaSectionOptions } from './paisArenaSectionMap';
 import { CONCERT_SECTION_NAMES } from './bloomfieldConcertGeometry';
 import { isRamatGanVenueEvent, ramatGanSellSectionOptions } from './ramatGanSellSections';
 import { isCaesareaVenueEvent, caesareaSellSectionOptions } from './caesareaSellSections';
@@ -62,7 +63,7 @@ export function canonicalVenueName(eventLike) {
     return VENUE_BLOOMFIELD_CONCERT;
   }
   if (haystack.includes('בלומפילד')) return 'אצטדיון בלומפילד';
-  if (haystack.includes('פיס ארנה') || haystack.includes('ארנה ירושלים')) return 'פיס ארנה ירושלים';
+  if (haystack.includes('פיס ארנה') || haystack.includes('ארנה ירושלים')) return VENUE_PAIS_ARENA;
   if (haystack.includes('מנורה') || haystack.includes('מבטחים')) return 'היכל מנורה מבטחים';
   if (isCaesareaVenueEvent(eventLike)) return VENUE_CAESAREA;
   if (isRamatGanVenueEvent(eventLike)) return VENUE_RAMAT_GAN;
@@ -89,8 +90,8 @@ export function generatedSectionOptionsForVenue(venueName) {
   if (venueName === 'אצטדיון בלומפילד') {
     return BLOOMFIELD_SECTION_OPTIONS;
   }
-  if (venueName === 'פיס ארנה ירושלים') {
-    return [...rangeOptions(101, 122), ...rangeOptions(301, 330)];
+  if (venueName === VENUE_PAIS_ARENA) {
+    return paisArenaSectionOptions();
   }
   if (venueName === VENUE_RAMAT_GAN) {
     return ramatGanSellSectionOptions();

@@ -1,4 +1,5 @@
 /* eslint-disable react/prop-types */
+import { Link } from 'react-router-dom';
 import './HomeTicketStub.css';
 
 const STUB_GRADIENTS = [
@@ -45,6 +46,7 @@ export default function HomeTicketStub({
   city = '',
   count = null,
   gradientIndex = 0,
+  href = '',
   onActivate,
   children,
 }) {
@@ -53,24 +55,8 @@ export default function HomeTicketStub({
   const cityLabel = String(city || '').trim();
   const displayTitle = titleWithoutRepeatedCity(title, cityLabel);
 
-  return (
-    <article
-      className="tk"
-      role="listitem"
-      tabIndex={0}
-      aria-label={title}
-      onClick={(e) => {
-        if (e.target.closest('a, button')) return;
-        onActivate?.();
-      }}
-      onKeyDown={(e) => {
-        if (e.target.closest('a, button')) return;
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onActivate?.();
-        }
-      }}
-    >
+  const inner = (
+    <>
       <div className="ta" style={{ background: ticketGradient(gradientIndex) }}>
         {letter ? (
           <span className="lt" aria-hidden="true">
@@ -95,6 +81,38 @@ export default function HomeTicketStub({
         </div>
         <div className="bt">{children}</div>
       </div>
+    </>
+  );
+
+  if (href) {
+    return (
+      <article className="tk" role="listitem">
+        <Link to={href} className="tk-hit" aria-label={title}>
+          {inner}
+        </Link>
+      </article>
+    );
+  }
+
+  return (
+    <article
+      className="tk"
+      role="link"
+      tabIndex={0}
+      aria-label={title}
+      onClick={(e) => {
+        if (e.target.closest('a, button')) return;
+        onActivate?.();
+      }}
+      onKeyDown={(e) => {
+        if (e.target.closest('a, button')) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onActivate?.();
+        }
+      }}
+    >
+      {inner}
     </article>
   );
 }

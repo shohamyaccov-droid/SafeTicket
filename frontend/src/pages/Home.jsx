@@ -409,12 +409,12 @@ const Home = () => {
 
     const onRailPointerDown = (e) => {
       if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      if (e.target.closest('a, button')) return;
+      if (e.target.closest('button, a.btn')) return;
       const el = scrollRef.current;
       if (!el) return;
-      dragRef.current = { id: e.pointerId, x: e.clientX, left: el.scrollLeft, moved: false };
-      el.setPointerCapture?.(e.pointerId);
-      el.classList.add('is-dragging');
+      // Do not capture the pointer until the user actually drags. Capture
+      // retargets the click to the rail, so the card link never receives it.
+      dragRef.current = { id: e.pointerId, x: e.clientX, left: el.scrollLeft, moved: false, captured: false };
     };
 
     const onRailPointerMove = (e) => {
@@ -424,7 +424,13 @@ const Home = () => {
       if (Math.abs(dx) > 5) drag.moved = true;
       if (!drag.moved) return;
       const el = scrollRef.current;
-      if (el) el.scrollLeft = drag.left - dx;
+      if (!el) return;
+      if (!drag.captured) {
+        el.setPointerCapture?.(e.pointerId);
+        drag.captured = true;
+        el.classList.add('is-dragging');
+      }
+      el.scrollLeft = drag.left - dx;
     };
 
     const endRailDrag = (e) => {

@@ -1,4 +1,6 @@
 import { canonicalVenueName, generatedSectionOptionsForVenue } from './sellVenueSections';
+import { PAIS_ARENA_SECTION_VALUES, suggestPaisArenaSectionFromText } from './paisArenaSectionMap';
+import { VENUE_PAIS_ARENA } from './venueMaps';
 
 export function seatingFromTicket(ticket) {
   return {
@@ -84,6 +86,9 @@ export function seatingAssignmentsForGroup({ tickets, anchorId, section, row, se
 }
 
 export function venueSectionNamesForEvent(eventLike) {
+  if (canonicalVenueName(eventLike || {}) === VENUE_PAIS_ARENA) {
+    return [...PAIS_ARENA_SECTION_VALUES];
+  }
   const sections = eventLike?.venue_detail?.sections;
   if (Array.isArray(sections) && sections.length > 0) {
     const names = [
@@ -109,7 +114,13 @@ function normalizeZoneNeedle(value) {
 }
 
 /** Pick the longest mapped zone name that appears in extracted PDF / OCR text. */
-export function matchZoneFromOcr(text, zoneNames) {
+export function matchZoneFromOcr(text, zoneNames, eventLike) {
+  if (canonicalVenueName(eventLike || {}) === VENUE_PAIS_ARENA) {
+    const suggested = suggestPaisArenaSectionFromText(text);
+    if (suggested && (!Array.isArray(zoneNames) || zoneNames.length === 0 || zoneNames.includes(suggested))) {
+      return suggested;
+    }
+  }
   const hay = normalizeZoneNeedle(text);
   if (!hay || !Array.isArray(zoneNames) || zoneNames.length === 0) return '';
   const ranked = [...new Set(zoneNames.map((name) => String(name || '').trim()).filter(Boolean))].sort(

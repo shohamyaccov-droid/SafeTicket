@@ -67,9 +67,10 @@ export default function PerformerCard({
       city={city}
       count={count}
       gradientIndex={gradientIndex}
-      onActivate={onNavigate}
+      href={href || undefined}
+      onActivate={href ? undefined : onNavigate}
     >
-      {action}
+      {href ? <span className="btn">{ctaLabel}</span> : action}
     </HomeTicketStub>
   );
 }

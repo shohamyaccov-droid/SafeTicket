@@ -769,7 +769,18 @@ const Sell = () => {
     const venueDetail = eventForSections?.venue_detail;
     const structured = venueDetail?.sections;
     const concertLayout = isBloomfieldConcertEvent(eventForSections);
-    const staticFallback = generatedSectionOptionsForVenue(canonicalVenueName(eventForSections || {}));
+    const venueName = canonicalVenueName(eventForSections || {});
+    const staticFallback = generatedSectionOptionsForVenue(venueName);
+    if (venueName === 'פיס ארנה ירושלים') {
+      const current = String(formData.section || '').trim();
+      if (current && !staticFallback.some((option) => option.value === current)) {
+        return [
+          ...staticFallback,
+          { value: current, label: `גוש ${current}`, group: 'ערך קיים', structured: false },
+        ];
+      }
+      return staticFallback;
+    }
 
     if (Array.isArray(structured) && structured.length > 0) {
       const selectedVenueId = venueDetail?.id ? String(venueDetail.id) : '';
@@ -799,7 +810,7 @@ const Sell = () => {
       return [];
     }
     return [];
-  }, [eventDetail, formData.event_id, formData.selectedEvent]);
+  }, [eventDetail, formData.event_id, formData.section, formData.selectedEvent]);
 
   const sectionsStillLoading = useMemo(() => {
     if (!formData.event_id) return false;
@@ -1811,11 +1822,23 @@ const Sell = () => {
                         ? 'לא נמצאו גושים לאולם זה'
                         : 'בחר גוש / אזור'}
                   </option>
-                  {sectionOptions.map((section) => (
-                    <option key={`${section.structured ? 'vs' : 'custom'}-${section.value}`} value={section.value}>
-                      {section.label}
-                    </option>
-                  ))}
+                  {sectionOptions.some((section) => section.group) ? (
+                    [...new Set(sectionOptions.map((section) => section.group).filter(Boolean))].map((group) => (
+                      <optgroup key={group} label={group}>
+                        {sectionOptions.filter((section) => section.group === group).map((section) => (
+                          <option key={`${section.structured ? 'vs' : 'custom'}-${section.value}`} value={section.value}>
+                            {section.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))
+                  ) : (
+                    sectionOptions.map((section) => (
+                      <option key={`${section.structured ? 'vs' : 'custom'}-${section.value}`} value={section.value}>
+                        {section.label}
+                      </option>
+                    ))
+                  )}
                 </select>
                 {formData.event_id && sectionOptions.length > 0 ? (
                   <small className="field-hint">

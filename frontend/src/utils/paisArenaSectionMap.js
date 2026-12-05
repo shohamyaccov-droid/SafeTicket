@@ -31,8 +31,8 @@ export function extractPaisArenaSectionId(ticket) {
     }
   }
 
-  const isUpper = /עליון|upper/i.test(compact);
-  const isLower = /תחתון|lower/i.test(compact);
+  const isUpper = /עליון|יציע|upper/i.test(compact);
+  const isLower = /תחתון|אולם|lower/i.test(compact);
 
   const m3 = compact.match(/\b([13]\d{2})\b/);
   if (m3) {
@@ -66,4 +66,53 @@ export function enrichPaisArenaGroup(group) {
   return {
     sectionId: extractPaisArenaSectionId(t),
   };
+}
+
+export const PAIS_ARENA_LOWER_VALUES = Array.from({ length: 12 }, (_, i) => `${i + 1} תחתון`);
+export const PAIS_ARENA_UPPER_VALUES = Array.from({ length: 12 }, (_, i) => `${i + 1} עליון`);
+export const PAIS_ARENA_SECTION_VALUES = [...PAIS_ARENA_LOWER_VALUES, ...PAIS_ARENA_UPPER_VALUES];
+
+export function paisArenaSectionOptions() {
+  const lower = PAIS_ARENA_LOWER_VALUES.map((value) => ({
+    value,
+    label: `גוש ${value} (אולם)`,
+    group: 'תחתון (אולם)',
+    structured: false,
+  }));
+  const upper = PAIS_ARENA_UPPER_VALUES.map((value) => ({
+    value,
+    label: `גוש ${value} (יציע)`,
+    group: 'עליון (יציע)',
+    structured: false,
+  }));
+  return [...lower, ...upper];
+}
+
+export function paisArenaSectionLabel(sectionId) {
+  const match = String(sectionId || '').match(/^(lower|upper)-(\d{1,2})$/);
+  if (!match) return '';
+  const tier = match[1] === 'lower' ? 'תחתון' : 'עליון';
+  return `${match[2]} ${tier}`;
+}
+
+export function paisArenaSectionTooltip(sectionId) {
+  const label = paisArenaSectionLabel(sectionId);
+  if (!label) return '';
+  return label.endsWith('תחתון') ? `גוש ${label} (אולם)` : `גוש ${label} (יציע)`;
+}
+
+/** Map ticket OCR / free text onto `N תחתון` or `N עליון`. Unmapped values stay unchanged. */
+export function suggestPaisArenaSectionFromText(text) {
+  const s = String(text || '').replace(/\s+/g, ' ');
+  if (!s.trim()) return '';
+  const ranged = (n, tier) => (n >= 1 && n <= 12 ? `${n} ${tier}` : '');
+  const upper = s.match(/(?:אולם\s*עליון|יציע)\s*(\d{1,2})\b/) || s.match(/\b(\d{1,2})\s*עליון\b/);
+  if (upper) return ranged(Number(upper[1]), 'עליון');
+  const lower = s.match(/(?:אולם\s*תחתון|אולם)\s*(\d{1,2})\b/) || s.match(/\b(\d{1,2})\s*תחתון\b/);
+  if (lower) return ranged(Number(lower[1]), 'תחתון');
+  const code = s.match(/\b(30[1-9]|31[0-2]|10[1-9]|11[0-2])\b/);
+  if (!code) return '';
+  const n = Number(code[1]);
+  if (n >= 301) return `${n - 300} עליון`;
+  return `${n - 100} תחתון`;
 }

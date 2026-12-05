@@ -109,6 +109,26 @@ describe('adminTicketSeating', () => {
     ).toEqual(['אורקסטרה', 'גוש 1', 'גוש 2', 'גוש 3', 'גוש 4', 'גוש 5', 'מושבים נגישים']);
   });
 
+  it('uses Pais Arena ring names instead of the old 101-115 list', () => {
+    const names = venueSectionNamesForTicket({
+      event: {
+        venue: 'פיס ארנה ירושלים',
+        venue_detail: {
+          name: 'פיס ארנה ירושלים',
+          sections: [{ name: '101' }, { name: '115' }],
+        },
+      },
+    });
+    expect(names).toContain('1 תחתון');
+    expect(names).toContain('12 תחתון');
+    expect(names).toContain('1 עליון');
+    expect(names).toContain('12 עליון');
+    expect(names).not.toContain('101');
+    expect(names).not.toContain('115');
+    expect(matchZoneFromOcr('איזור: אולם 5', names, { venue: 'פיס ארנה ירושלים' })).toBe('5 תחתון');
+    expect(matchZoneFromOcr('יציע 5 שורה 2', names, { venue: 'פיס ארנה ירושלים' })).toBe('5 עליון');
+  });
+
   it('matches the longest mapped zone name inside extracted PDF text', () => {
     const zones = ['אורקסטרה', 'גוש 1', 'גוש 11', 'מושבים נגישים'];
     expect(matchZoneFromOcr('כרטיס לאורקסטרה בריכת הסולטן', zones)).toBe('אורקסטרה');

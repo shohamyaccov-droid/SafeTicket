@@ -40,7 +40,12 @@ import {
 } from '../utils/bloomfieldListing';
 import { enrichBloomfieldConcertGroup } from '../utils/bloomfieldConcertListing';
 import { enrichJerusalemGroup } from '../utils/jerusalemListing';
-import { enrichPaisArenaGroup } from '../utils/paisArenaSectionMap';
+import {
+  enrichPaisArenaGroup,
+  extractPaisArenaSectionId,
+  paisArenaSectionLabel,
+  paisArenaSectionTooltip,
+} from '../utils/paisArenaSectionMap';
 import {
   getTicketPrice,
   iso4217FromCountry,
@@ -137,6 +142,8 @@ const EventDetailsPage = () => {
   const [listingQuantityFilter, setListingQuantityFilter] = useState(1);
   const [bloomfieldHoverId, setBloomfieldHoverId] = useState(null);
   const [jerusalemHoverId, setJerusalemHoverId] = useState(null);
+  /** Pais Arena map: geometry id such as "lower-5" / "upper-5". */
+  const [paisSectionFilter, setPaisSectionFilter] = useState(null);
   /** Ramat Gan map: filter ticket list by stadium section id (e.g. "11A"). */
   const [ramatGanSectionFilter, setRamatGanSectionFilter] = useState(null);
   const [ramatGanSelectedSectionId, setRamatGanSelectedSectionId] = useState(null);
@@ -1107,6 +1114,38 @@ const EventDetailsPage = () => {
     return g ? stableListingGroupKey(g) : String(activeTicketId);
   }, [jerusalemHoverId, activeTicketId, ticketGroups]);
 
+  const paisDisplayGroups = useMemo(() => {
+    if (!isJerusalemArenaVenue || !paisSectionFilter) return ticketGroups;
+    return ticketGroups.filter(
+      (g) => extractPaisArenaSectionId(g.tickets?.[0]) === paisSectionFilter,
+    );
+  }, [isJerusalemArenaVenue, paisSectionFilter, ticketGroups]);
+
+  const handlePaisSectionSelect = useCallback(
+    (sectionId) => {
+      if (!sectionId) return;
+      setPaisSectionFilter((prev) => (prev === sectionId ? null : sectionId));
+      const row = jerusalemRows.find(
+        (r) => (r.pais?.sectionId || extractPaisArenaSectionId(r.firstTicket)) === sectionId,
+      );
+      if (!row) {
+        setActiveTicketId(null);
+        return;
+      }
+      const gid = stableListingGroupKey(row.group);
+      setActiveTicketId(gid);
+      setJerusalemHoverId(null);
+      setTimeout(() => {
+        try {
+          scrollTicketRowIntoTopView(gid);
+        } catch {
+          /* ignore */
+        }
+      }, 80);
+    },
+    [jerusalemRows, scrollTicketRowIntoTopView],
+  );
+
   const handleJerusalemMapSelect = useCallback(
     (stableId) => {
       const row = jerusalemRows.find((r) => String(r.stableId) === String(stableId));
@@ -1129,6 +1168,7 @@ const EventDetailsPage = () => {
     if (isBloomfieldVenue) return bloomfieldRows.map((r) => r.group);
     if (isRamatGanVenue) return ramatGanDisplayGroups;
     if (isSultansPoolVenue) return sultansPoolDisplayGroups;
+    if (isJerusalemArenaVenue) return paisDisplayGroups;
     return ticketGroups;
   }, [
     isBloomfieldVenue,
@@ -1137,6 +1177,8 @@ const EventDetailsPage = () => {
     ramatGanDisplayGroups,
     isSultansPoolVenue,
     sultansPoolDisplayGroups,
+    isJerusalemArenaVenue,
+    paisDisplayGroups,
     ticketGroups,
   ]);
 
@@ -1594,6 +1636,8 @@ const EventDetailsPage = () => {
                           rows={jerusalemRows}
                           tickets={ticketGroups}
                           highlightStableId={jerusalemMapHighlight}
+                          selectedSectionId={paisSectionFilter}
+                          onSectionSelect={handlePaisSectionSelect}
                           onSelectGroup={handleJerusalemMapSelect}
                           onHoverGroup={setJerusalemHoverId}
                         />
@@ -1734,11 +1778,28 @@ const EventDetailsPage = () => {
                 </button>
               </div>
             ) : null}
+            {isJerusalemArenaVenue && paisSectionFilter ? (
+              <div className="ramat-gan-section-filter-banner" role="status">
+                <span>
+                  מציג כרטיסים ב
+                  <strong>{paisArenaSectionTooltip(paisSectionFilter) || paisArenaSectionLabel(paisSectionFilter)}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="ramat-gan-section-filter-clear"
+                  onClick={() => setPaisSectionFilter(null)}
+                >
+                  הצג את כל הכרטיסים
+                </button>
+              </div>
+            ) : null}
             {(isRamatGanVenue
               ? ramatGanDisplayGroups
               : isSultansPoolVenue
                 ? sultansPoolDisplayGroups
-                : ticketGroups
+                : isJerusalemArenaVenue
+                  ? paisDisplayGroups
+                  : ticketGroups
             ).map((group) => {
               const seatRange = getSeatRange(group);
               const firstTicket = group.tickets[0];
@@ -1942,7 +2003,14 @@ const EventDetailsPage = () => {
               </>
             ) : (
               <div className="empty-state">
-                {tickets.length === 0 ? (
+                {isJerusalemArenaVenue && paisSectionFilter ? (
+                  <>
+                    <p>אין כרטיסים ב{paisArenaSectionTooltip(paisSectionFilter)}</p>
+                    <button type="button" className="clear-filters-btn" onClick={() => setPaisSectionFilter(null)}>
+                      הצג את כל הכרטיסים
+                    </button>
+                  </>
+                ) : tickets.length === 0 ? (
                   <>
                     <p>אין כרטיסים זמינים כרגע</p>
                     <button type="button" className="event-waitlist-cta event-waitlist-cta--block" onClick={() => setWaitlistOpen(true)}>

@@ -51,7 +51,7 @@ export default function AdminReviewModal({
         ? sectionNamesProp
         : venueSectionNamesForTicket(ticket);
     if (!next.section) {
-      const hit = matchZoneFromOcr(ticket?.extracted_pdf_text, zones);
+      const hit = matchZoneFromOcr(ticket?.extracted_pdf_text, zones, ticket?.event || ticket);
       if (hit) next.section = hit;
     }
     next.seatsByTicketId = initialSeatsByTicketId(group, next.seat);
@@ -164,11 +164,31 @@ export default function AdminReviewModal({
                   aria-label="גוש"
                 >
                   <option value="">בחירת גוש</option>
-                  {selectOptions.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
+                  {selectOptions.some((name) => /תחתון$/.test(name)) ? (
+                    <>
+                      <optgroup label="תחתון (אולם)">
+                        {selectOptions.filter((name) => name.endsWith('תחתון')).map((name) => (
+                          <option key={name} value={name}>{name}</option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="עליון (יציע)">
+                        {selectOptions.filter((name) => name.endsWith('עליון')).map((name) => (
+                          <option key={name} value={name}>{name}</option>
+                        ))}
+                      </optgroup>
+                      {selectOptions
+                        .filter((name) => !name.endsWith('תחתון') && !name.endsWith('עליון'))
+                        .map((name) => (
+                          <option key={name} value={name}>{name}</option>
+                        ))}
+                    </>
+                  ) : (
+                    selectOptions.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))
+                  )}
                 </select>
               ) : (
                 <input
