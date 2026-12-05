@@ -166,6 +166,12 @@ const Navbar = () => {
       <Link to="/faq" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
         שאלות ותשובות
       </Link>
+      <Link to="/safe-ticket-buying-guide" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+        מדריך לקנייה בטוחה
+      </Link>
+      <Link to="/facebook-vs-tradetix" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+        קבוצות פייסבוק מול TradeTix
+      </Link>
       <Link to="/terms" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
         תקנון
       </Link>

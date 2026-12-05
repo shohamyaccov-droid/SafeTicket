@@ -29,11 +29,28 @@ def _cached_text_response(body: str, content_type: str, cache_control: str) -> H
 
 
 def robots_txt(_request):
-    from users.seo import frontend_origin
+    from users.seo import frontend_origin, robots_txt_body
 
-    origin = frontend_origin()
-    body = f'User-agent: *\nAllow: /\nSitemap: {origin}/sitemap.xml\n'
-    return _cached_text_response(body, 'text/plain; charset=utf-8', 'public, max-age=3600')
+    return _cached_text_response(
+        robots_txt_body(frontend_origin()),
+        'text/plain; charset=utf-8',
+        'public, max-age=3600',
+    )
+
+
+def llms_txt(_request):
+    candidates = (
+        Path(settings.BASE_DIR).parent / 'frontend' / 'public' / 'llms.txt',
+        Path(settings.STATIC_ROOT) / 'llms.txt',
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return _cached_text_response(
+                candidate.read_text(encoding='utf-8'),
+                'text/plain; charset=utf-8',
+                'public, max-age=3600',
+            )
+    return HttpResponse('TradeTix llms.txt missing', status=404, content_type='text/plain; charset=utf-8')
 
 
 def sitemap_xml(_request):
@@ -115,6 +132,7 @@ urlpatterns = [
         name='apple_pay_domain_association',
     ),
     path('robots.txt', robots_txt, name='robots_txt'),
+    path('llms.txt', llms_txt, name='llms_txt'),
     path('sitemap.xml', sitemap_xml, name='sitemap_xml'),
     path('admin/', admin.site.urls),
     path('api-auth/', include('rest_framework.urls')),

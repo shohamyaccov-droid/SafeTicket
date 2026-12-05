@@ -140,7 +140,8 @@ describe('Sell wizard step 2 details', () => {
     expect(screen.queryByText(/פורמטים נתמכים/)).not.toBeInTheDocument();
     expect(screen.getAllByText('העלה קובץ PDF או תמונה, גודל מקסימלי 5MB לקובץ')).toHaveLength(1);
 
-    await user.click(screen.getByLabelText(/אני מאשר\/ת את/));
+    await user.click(screen.getByLabelText(/אני מצהיר\/ה שהכרטיס/));
+    await user.click(screen.getByLabelText(/קראתי ואני מסכים\/ה/));
     await user.click(screen.getByRole('button', { name: 'פרסם כרטיס' }));
 
     expect(await screen.findByText('נא להזין מחיר מכירה.')).toBeInTheDocument();

@@ -26,7 +26,7 @@ const RefundsPage = () => {
         <p style={{ color: '#6b7280', marginBottom: '2rem' }}>עודכן לאחרונה: יולי 2026</p>
 
         <section className="terms-section">
-          <h2>1. עקרון הנאמנות (Escrow) — 36 שעות</h2>
+          <h2>1. עקרון הנאמנות — 36 שעות</h2>
           <ul>
             <li>
               <strong>התחייבות TradeTix:</strong> התמורה בעד הכרטיס נשמרת בנאמנות בפיקוח הפלטפורמה

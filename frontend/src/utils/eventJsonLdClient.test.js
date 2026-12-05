@@ -27,10 +27,10 @@ describe('buildClientEventJsonLd', () => {
     expect(data.offers.availability).toContain('InStock');
   });
 
-  it('marks sold-out events when no listings exist', () => {
+  it('omits offers when no listings exist', () => {
     const data = buildClientEventJsonLd({ name: 'Show', date: '2026-09-01', venue: 'Hall' }, []);
-    expect(data.offers['@type']).toBe('Offer');
-    expect(data.offers.availability).toContain('SoldOut');
+    expect(data.offers).toBeUndefined();
+    expect(data.location.name).toBe('Hall');
   });
 });
 

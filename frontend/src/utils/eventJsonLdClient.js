@@ -40,13 +40,13 @@ export function buildClientEventJsonLd(event, tickets = []) {
   const currency = String(event.currency || event.price_currency || 'ILS').trim() || 'ILS';
   const url = toPublicAbsoluteUrl(event.canonical_url || eventCanonicalPath(event));
   const city = String(event.city || '').trim() || venueName(event);
-  const availability =
-    offerCount > 0 && event.status !== 'סולד אאוט'
-      ? 'https://schema.org/InStock'
-      : 'https://schema.org/SoldOut';
 
   let offers;
   if (prices.length > 0) {
+    const availability =
+      offerCount > 0 && event.status !== 'סולד אאוט'
+        ? 'https://schema.org/InStock'
+        : 'https://schema.org/SoldOut';
     const low = Math.min(...prices);
     const high = Math.max(...prices);
     offers = {
@@ -62,13 +62,6 @@ export function buildClientEventJsonLd(event, tickets = []) {
       offers.highPrice = high.toFixed(2);
       offers.offerCount = String(offerCount);
     }
-  } else {
-    offers = {
-      '@type': 'Offer',
-      url,
-      priceCurrency: currency,
-      availability,
-    };
   }
 
   const location = {
@@ -88,13 +81,13 @@ export function buildClientEventJsonLd(event, tickets = []) {
     startDate: event.date || event.event_date || event.startDate || undefined,
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location,
-    offers,
     url,
     description: String(event.seo_description || event.description || '').trim() || undefined,
   };
 
   const artistName =
     (typeof event.artist === 'object' && event.artist?.name) || event.artist_name || '';
+  if (offers) data.offers = offers;
   if (String(artistName).trim()) {
     data.performer = { '@type': 'PerformingGroup', name: String(artistName).trim() };
   }

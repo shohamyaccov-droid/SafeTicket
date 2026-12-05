@@ -33,6 +33,12 @@ const Footer = () => {
                 <Link to="/faq">שאלות ותשובות</Link>
               </li>
               <li>
+                <Link to="/safe-ticket-buying-guide">מדריך לקנייה בטוחה</Link>
+              </li>
+              <li>
+                <Link to="/facebook-vs-tradetix">קבוצות פייסבוק מול TradeTix</Link>
+              </li>
+              <li>
                 <Link to="/contact">צור קשר</Link>
               </li>
               <li>

@@ -6,6 +6,7 @@ import PageSeo from '../components/PageSeo';
 import { DEFAULT_SITE_TITLE } from '../utils/siteSeo';
 import { staticPageBreadcrumbs } from '../content/staticPageMeta';
 import './FAQ.css';
+import geoAnswers from '../content/geo-answers.json';
 
 const FAQ = () => {
   const [openIndex, setOpenIndex] = useState(null);
@@ -19,7 +20,7 @@ const FAQ = () => {
         'כן. כספי הרכישה מוחזקים בנאמנות ואינם מועברים למוכר מיד. שחרור למוכר מתבצע רק 36 שעות לאחר סיום האירוע, בכפוף לתקינות העסקה.',
       answer: (
         <>
-          כן. כספי הרכישה מוחזקים בנאמנות (Escrow) ואינם מועברים למוכר מיד. שחרור למוכר מתבצע רק{' '}
+          כן. כספי הרכישה מוחזקים בנאמנות ואינם מועברים למוכר מיד. שחרור למוכר מתבצע רק{' '}
           <strong>36 שעות לאחר סיום האירוע</strong>, בכפוף לתקינות העסקה. פירוט מלא בעמוד{' '}
           <Link to="/buyer-guarantee">הגנת הקונה</Link> וב־
           <Link to="/refunds">ביטולים והחזרים</Link>.
@@ -82,7 +83,7 @@ const FAQ = () => {
       ),
     },
     {
-      question: 'מתי המוכר מקבל את הכסף? (Escrow 36 שעות)',
+      question: 'מתי המוכר מקבל את הכסף?',
       plainAnswer:
         'הכסף נשמר בנאמנות ומשתחרר למוכר רק לאחר 36 שעות מסיום האירוע, בכפוף לתקינות הכרטיס ולסטטוס תקין של העסקה.',
       answer: (
@@ -140,14 +141,18 @@ const FAQ = () => {
         jsonLd={{
           '@context': 'https://schema.org',
           '@type': 'FAQPage',
-          mainEntity: faqs.map((faq) => ({
+          mainEntity: [...geoAnswers.items.map((item) => ({
+            '@type': 'Question',
+            name: item.question,
+            acceptedAnswer: { '@type': 'Answer', text: item.answer },
+          })), ...faqs.map((faq) => ({
             '@type': 'Question',
             name: faq.question,
             acceptedAnswer: {
               '@type': 'Answer',
               text: faq.plainAnswer || (typeof faq.answer === 'string' ? faq.answer : faq.question),
             },
-          })),
+          }))],
         }}
       />
       <header className="faq-header">
@@ -156,6 +161,14 @@ const FAQ = () => {
       </header>
 
       <div className="faq-list">
+        {geoAnswers.items.map((item) => (
+          <section key={item.question} className="faq-item open">
+            <h2 className="faq-question-heading" style={{ padding: '1.25rem 1.5rem 0.4rem' }}>{item.question}</h2>
+            <div className="faq-answer" style={{ maxHeight: 'none', padding: '0 1.5rem 1.25rem' }}>
+              <p>{item.answer}</p>
+            </div>
+          </section>
+        ))}
         {faqs.map((faq, index) => (
           <div key={faq.question} className={`faq-item ${openIndex === index ? 'open' : ''}`}>
             <h2 className="faq-question-heading">

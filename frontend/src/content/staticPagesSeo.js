@@ -7,6 +7,9 @@ const howItWorks = require('./how-it-works.json');
 const howToSell = require('./how-to-sell.json');
 const faqCrawler = require('./faq-crawler.json');
 const staticPageMeta = require('./static-page-meta.json');
+const geoAnswers = require('./geo-answers.json');
+const safeBuyingGuide = require('./safe-ticket-buying-guide.json');
+const facebookGuide = require('./facebook-vs-tradetix.json');
 
 function breadcrumbJsonLd(origin, route, name) {
   const items = [{ name: 'דף הבית', path: '/' }];
@@ -93,6 +96,88 @@ function buildFaqJsonLd(page = faqCrawler) {
   };
 }
 
+function buildGeoFaqJsonLd(items = geoAnswers.items) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: (items || []).map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: { '@type': 'Answer', text: item.answer },
+    })),
+  };
+}
+
+function buildGuideCrawlerHtml(page) {
+  const sections = (page.sections || [])
+    .map((section) => {
+      const paragraphs = (section.paragraphs || [])
+        .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
+        .join('');
+      const items = (section.items || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('');
+      const list = items ? `<ul>${items}</ul>` : '';
+      return `<section><h2>${escapeHtml(section.h2)}</h2>${paragraphs}${list}</section>`;
+    })
+    .join('');
+  const rows = page.comparison?.rows || [];
+  const table = rows.length
+    ? `<table><caption>${escapeHtml(page.comparison.caption)}</caption><thead><tr><th>נושא</th><th>קבוצות פייסבוק</th><th>TradeTix</th></tr></thead><tbody>${rows
+        .map(
+          (row) =>
+            `<tr><th>${escapeHtml(row.topic)}</th><td>${escapeHtml(row.facebook)}</td><td>${escapeHtml(row.tradetix)}</td></tr>`,
+        )
+        .join('')}</tbody></table>`
+    : '';
+  const faqs = (page.faqs || [])
+    .map(
+      (item) =>
+        `<section><h2>${escapeHtml(item.question)}</h2><p>${escapeHtml(item.answer)}</p></section>`,
+    )
+    .join('');
+  return (
+    `<article class="seo-crawler-snapshot">` +
+    `<h1>${escapeHtml(page.h1)}</h1>` +
+    `<p>${escapeHtml(page.intro)}</p>` +
+    sections +
+    table +
+    faqs +
+    `</article>`
+  );
+}
+
+function buildGuideSeo(page, origin) {
+  return withBreadcrumb(
+    {
+      seo_title: page.title,
+      seo_description: page.description,
+      canonical_url: `${origin}${page.path}`,
+      og_image: `${origin}/og-share.png`,
+      json_ld: buildGeoFaqJsonLd(page.faqs),
+      crawler_html: buildGuideCrawlerHtml(page),
+    },
+    origin,
+    page.path,
+    page.h1,
+  );
+}
+
+function buildHomeOrganizationJsonLd(origin) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'TradeTix',
+    url: `${origin}/`,
+    logo: `${origin}/icon-512.png`,
+    email: 'tradetix.support@gmail.com',
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      email: 'tradetix.support@gmail.com',
+      availableLanguage: ['Hebrew', 'he'],
+    },
+  };
+}
+
 function buildHomeCrawlerHtml() {
   return (
     `<article class="seo-crawler-snapshot">` +
@@ -119,8 +204,8 @@ export function getStaticPageSeo(pathname, origin) {
         canonical_url: `${base}/how-it-works`,
         og_image: `${base}/og-share.png`,
         json_ld: buildHowToJsonLd(howItWorks),
-        extra_json_ld: [buildHowToSellFaqJsonLd(howToSell)],
-        crawler_html: buildHowItWorksCrawlerHtml(howItWorks),
+        extra_json_ld: [buildGeoFaqJsonLd(geoAnswers.items)],
+        crawler_html: buildHowItWorksCrawlerHtml({ ...howItWorks, answers: geoAnswers.items }),
       },
       base,
       path,
@@ -171,7 +256,13 @@ export function getStaticPageSeo(pathname, origin) {
           url: `${base}/`,
           description: DEFAULT_SITE_DESCRIPTION,
           inLanguage: 'he-IL',
+          potentialAction: {
+            '@type': 'SearchAction',
+            target: `${base}/?q={search_term_string}`,
+            'query-input': 'required name=search_term_string',
+          },
         },
+        extra_json_ld: [buildHomeOrganizationJsonLd(base)],
         crawler_html: buildHomeCrawlerHtml(),
       },
       base,
@@ -179,6 +270,8 @@ export function getStaticPageSeo(pathname, origin) {
       'דף הבית',
     );
   }
+  if (path === '/safe-ticket-buying-guide') return buildGuideSeo(safeBuyingGuide, base);
+  if (path === '/facebook-vs-tradetix') return buildGuideSeo(facebookGuide, base);
   if (path === '/sell/new') {
     const meta = staticPageMeta[path] || {};
     const steps = (howToSell.steps || [])

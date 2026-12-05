@@ -1,0 +1,82 @@
+.geo-guide {
+  overflow-x: hidden;
+}
+
+.geo-compare-wrap {
+  width: 100%;
+  max-width: 100%;
+}
+
+.geo-compare {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.geo-compare th,
+.geo-compare td {
+  border: 1px solid #e2e8f0;
+  padding: 0.75rem;
+  text-align: right;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+.geo-compare thead th {
+  background: #f8fafc;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 700px) {
+  .geo-compare thead {
+    display: none;
+  }
+
+  .geo-compare,
+  .geo-compare tbody,
+  .geo-compare tr,
+  .geo-compare th,
+  .geo-compare td {
+    display: block;
+    width: 100%;
+  }
+
+  .geo-compare tr {
+    margin-bottom: 0.85rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .geo-compare th,
+  .geo-compare td {
+    border: none;
+    border-top: 1px solid #e2e8f0;
+  }
+
+  .geo-compare th[scope='row'] {
+    background: #f8fafc;
+    border-top: none;
+  }
+
+  .geo-compare td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.25rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+}

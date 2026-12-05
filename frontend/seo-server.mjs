@@ -12,6 +12,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { getStaticPageSeo } from './src/content/staticPagesSeo.js';
+import { buildRobotsTxt } from './src/content/robotsTxt.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(__dirname, 'dist');
@@ -115,10 +116,43 @@ const app = express();
 
 app.get('/robots.txt', (_req, res) => {
   res
-    .type('text/plain')
+    .type('text/plain; charset=utf-8')
     .set('Cache-Control', 'public, max-age=3600')
-    .send(`User-agent: *\nAllow: /\nSitemap: ${PUBLIC_ORIGIN}/sitemap.xml\n`);
+    .send(buildRobotsTxt(PUBLIC_ORIGIN));
 });
+
+app.get('/llms.txt', (_req, res) => {
+  const candidates = [path.join(__dirname, 'public', 'llms.txt'), path.join(DIST, 'llms.txt')];
+  const file = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!file) {
+    res.status(404).type('text/plain; charset=utf-8').send('llms.txt missing');
+    return;
+  }
+  res
+    .type('text/plain; charset=utf-8')
+    .set('Cache-Control', 'public, max-age=3600')
+    .send(fs.readFileSync(file, 'utf8'));
+});
+
+const SITEMAP_STATIC_PATHS = ['/', '/how-it-works', '/how-to-sell', '/faq', '/safe-ticket-buying-guide', '/facebook-vs-tradetix', '/about', '/contact', '/terms', '/privacy', '/refunds', '/buyer-guarantee', '/accessibility', '/sell/new'];
+
+function sitemapLoc(pathname) {
+  return pathname === '/' ? `${PUBLIC_ORIGIN}/` : `${PUBLIC_ORIGIN}${pathname}`;
+}
+
+function withStaticSitemapUrls(xml) {
+  const lastmod = new Date().toISOString().slice(0, 10);
+  let body = xml;
+  for (const pathname of SITEMAP_STATIC_PATHS) {
+    const loc = sitemapLoc(pathname);
+    if (body.includes(`<loc>${loc}</loc>`)) continue;
+    body = body.replace(
+      '</urlset>',
+      `  <url>\n    <loc>${esc(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n  </url>\n</urlset>`,
+    );
+  }
+  return body;
+}
 
 app.get('/sitemap.xml', async (_req, res) => {
   try {
@@ -127,22 +161,22 @@ app.get('/sitemap.xml', async (_req, res) => {
     });
     if (response.ok) {
       const body = await response.text();
-      if (body.includes('<urlset')) {
-        res.type('application/xml').set('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600').send(body);
+      if (body.includes('<urlset') && body.includes('</urlset>')) {
+        res.type('application/xml').set('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600').send(withStaticSitemapUrls(body));
         return;
       }
     }
   } catch (err) {
     console.warn('[seo-server] sitemap proxy failed:', err?.message || err);
   }
-  const staticLocs = ['/', '/how-it-works', '/how-to-sell', '/faq', '/about', '/contact', '/terms', '/privacy', '/refunds', '/buyer-guarantee', '/accessibility', '/sell/new'];
-  const urls = staticLocs.map((p) => (p === '/' ? `${PUBLIC_ORIGIN}/` : `${PUBLIC_ORIGIN}${p}`));
+  const lastmod = new Date().toISOString().slice(0, 10);
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls
+${SITEMAP_STATIC_PATHS
   .map(
-    (loc) => `  <url>
-    <loc>${esc(loc)}</loc>
+    (pathname) => `  <url>
+    <loc>${esc(sitemapLoc(pathname))}</loc>
+    <lastmod>${lastmod}</lastmod>
     <changefreq>weekly</changefreq>
   </url>`
   )

@@ -45,6 +45,8 @@ const AdminGodModePage = lazy(() => import('./pages/AdminGodModePage'));
 const FAQ = lazy(() => import('./pages/FAQ'));
 const HowItWorksPage = lazy(() => import('./pages/HowItWorksPage'));
 const HowToSellPage = lazy(() => import('./pages/HowToSellPage'));
+const SafeTicketBuyingGuidePage = lazy(() => import('./pages/SafeTicketBuyingGuidePage'));
+const FacebookVsTradetixPage = lazy(() => import('./pages/FacebookVsTradetixPage'));
 const Contact = lazy(() => import('./pages/Contact'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
 const RefundsPage = lazy(() => import('./pages/RefundsPage'));
@@ -335,6 +337,8 @@ function App() {
               <Route path="/faq" element={routeElement(<FAQ />)} />
               <Route path="/how-it-works" element={routeElement(<HowItWorksPage />)} />
               <Route path="/how-to-sell" element={routeElement(<HowToSellPage />)} />
+              <Route path="/safe-ticket-buying-guide" element={routeElement(<SafeTicketBuyingGuidePage />)} />
+              <Route path="/facebook-vs-tradetix" element={routeElement(<FacebookVsTradetixPage />)} />
               <Route path="/contact" element={routeElement(<Contact />)} />
               <Route path="/terms" element={routeElement(<TermsPage />)} />
               <Route path="/privacy" element={routeElement(<PrivacyPage />)} />

@@ -51,10 +51,17 @@ export function buildHowItWorksCrawlerHtml(page) {
       return `<section><h2>${escapeHtml(section.h2)}</h2>${lead}<${listTag}>${items}</${listTag}></section>`;
     })
     .join('');
+  const answers = (page.answers || [])
+    .map(
+      (item) =>
+        `<section><h2>${escapeHtml(item.question)}</h2><p>${escapeHtml(item.answer)}</p></section>`,
+    )
+    .join('');
   return (
     `<article class="seo-crawler-snapshot">` +
     `<h1>${escapeHtml(page.h1)}</h1>` +
     `<p>${escapeHtml(page.intro)}</p>` +
+    answers +
     sections +
     `</article>`
   );

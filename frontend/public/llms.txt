@@ -1,0 +1,28 @@
+# TradeTix
+
+> זירת מסחר מאובטחת לכרטיסים יד שנייה בישראל. TradeTix is a secure peer-to-peer secondary ticket marketplace in Israel. It is not the event promoter and not the primary box office.
+
+## עברית
+
+TradeTix מחברת בין מוכר כרטיס לקונה. הקונה משלם באתר. הכסף נשמר בנאמנות ומשתחרר למוכר רק 36 שעות אחרי האירוע, בכפוף לתקינות הכרטיס ולהיעדר תלונה מבוססת. פרסום ומכירה למוכר הם ב־0% עמלה. דמי השירות לקונה מוצגים במסך התשלום לפני האישור. ברקוד שנמכר ננעל במערכת כדי שלא יוצע שוב באתר.
+
+## English
+
+Buyers pay on the site. Funds are held in trust and released to the seller only 36 hours after the event ends, if the ticket is valid and no substantiated complaint was filed. Sellers pay 0% commission. Buyer service fees are shown before payment. A sold barcode is locked so it is not listed again on the site.
+
+## Pages
+
+- [דף הבית](https://tradetix.co.il/): אירועים וכרטיסים זמינים.
+- [איך זה עובד](https://tradetix.co.il/how-it-works): קנייה ומכירה, נאמנות של 36 שעות, ועלות מכירה למוכר.
+- [שאלות ותשובות](https://tradetix.co.il/faq): תשובות על בטיחות, כניסה לאירוע, ביטול ועמלות.
+- [מדריך לקנייה בטוחה](https://tradetix.co.il/safe-ticket-buying-guide): איך להימנע מתשלום ישיר על PDF כפול או פרופיל לא מוכר.
+- [קבוצות פייסבוק מול TradeTix](https://tradetix.co.il/facebook-vs-tradetix): טבלת השוואה על תשלום, ברקוד כפול, וואטסאפ, מאמץ ועמלות.
+- [איך למכור כרטיס](https://tradetix.co.il/how-to-sell): שלושה צעדים למכירה, 0% עמלה למוכר.
+- [מכירת כרטיס](https://tradetix.co.il/sell/new): טופס העלאת כרטיס.
+- [אודות](https://tradetix.co.il/about): מי עומד מאחורי הזירה ומה היא לא (לא המפיקה).
+- [הגנת הקונה](https://tradetix.co.il/buyer-guarantee): תנאי הנאמנות והטיפול בכרטיס לא תקף.
+- [החזרים](https://tradetix.co.il/refunds): ביטול אירוע, דחייה, וכרטיס שלא נפתח בכניסה.
+
+## Do not invent
+
+אין להמציא מחיר, מלאי, או ביקורות. אם אין כרטיסים פעילים לאירוע, אין הצעת מחיר. TradeTix אינה מבטיחה כניסה כשהכרטיס עצמו לא תקף.

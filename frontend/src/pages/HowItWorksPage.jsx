@@ -8,6 +8,7 @@ import {
 } from '../content/howItWorksContent';
 import { buildHowToSellFaqJsonLd } from '../content/howToSellContent';
 import { staticPageBreadcrumbs } from '../content/staticPageMeta';
+import geoAnswers from '../content/geo-answers.json';
 import './Terms.css';
 
 const HowItWorksPage = () => {
@@ -20,10 +21,19 @@ const HowItWorksPage = () => {
         jsonLd={buildHowToJsonLd(HOW_IT_WORKS)}
         breadcrumbs={staticPageBreadcrumbs('/how-it-works')}
       />
-      <JsonLdScript id="how-it-works-seller-faq" data={buildHowToSellFaqJsonLd()} />
+      <JsonLdScript
+        id="how-it-works-geo-faq"
+        data={buildHowToSellFaqJsonLd({ faqs: geoAnswers.items })}
+      />
       <article className="terms-card how-it-works-card">
         <h1>{HOW_IT_WORKS.h1}</h1>
         <p>{HOW_IT_WORKS.intro}</p>
+        {geoAnswers.items.map((item) => (
+          <section key={item.question}>
+            <h2>{item.question}</h2>
+            <p>{item.answer}</p>
+          </section>
+        ))}
 
         {HOW_IT_WORKS.sections.map((section) => {
           const ListTag = section.list === 'ul' ? 'ul' : 'ol';

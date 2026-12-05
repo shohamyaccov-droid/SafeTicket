@@ -1,4 +1,100 @@
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin-panel
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout
+Disallow: /account
+Disallow: /profile
+Disallow: /my-tickets
+Disallow: /dashboard
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin-panel
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout
+Disallow: /account
+Disallow: /profile
+Disallow: /my-tickets
+Disallow: /dashboard
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin-panel
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout
+Disallow: /account
+Disallow: /profile
+Disallow: /my-tickets
+Disallow: /dashboard
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin-panel
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout
+Disallow: /account
+Disallow: /profile
+Disallow: /my-tickets
+Disallow: /dashboard
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin-panel
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout
+Disallow: /account
+Disallow: /profile
+Disallow: /my-tickets
+Disallow: /dashboard
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /admin-panel
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout
+Disallow: /account
+Disallow: /profile
+Disallow: /my-tickets
+Disallow: /dashboard
+
+User-agent: Googlebot
+Allow: /
+Disallow: /admin-panel
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout
+Disallow: /account
+Disallow: /profile
+Disallow: /my-tickets
+Disallow: /dashboard
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin-panel
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout
+Disallow: /account
+Disallow: /profile
+Disallow: /my-tickets
+Disallow: /dashboard
+
 User-agent: *
 Allow: /
+Disallow: /admin-panel
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout
+Disallow: /account
+Disallow: /profile
+Disallow: /my-tickets
+Disallow: /dashboard
 
 Sitemap: https://tradetix.co.il/sitemap.xml

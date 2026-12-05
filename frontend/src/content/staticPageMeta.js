@@ -14,6 +14,8 @@ const CRUMB_NAMES = {
   '/how-it-works': 'איך זה עובד',
   '/how-to-sell': 'איך למכור כרטיס',
   '/faq': 'שאלות ותשובות',
+  '/safe-ticket-buying-guide': 'מדריך לקנייה בטוחה',
+  '/facebook-vs-tradetix': 'קבוצות פייסבוק מול TradeTix',
   '/login': 'התחברות',
   '/register': 'הרשמה',
   '/dashboard': 'האזור האישי',

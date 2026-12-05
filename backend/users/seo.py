@@ -409,7 +409,7 @@ def build_event_json_ld(event, *, request=None) -> dict[str, Any]:
         else 'https://schema.org/InStock'
     )
 
-    offers: dict[str, Any]
+    offers: dict[str, Any] | None = None
     offer_nodes = _ticket_offer_nodes(event, canonical=canonical, currency=currency)
     if low is not None and offer_count > 0:
         offers = {
@@ -426,15 +426,6 @@ def build_event_json_ld(event, *, request=None) -> dict[str, Any]:
             offers['offers'] = offer_nodes
         if len(offer_nodes) == 1:
             offers = offer_nodes[0]
-    else:
-        offers = {
-            '@type': 'Offer',
-            'url': canonical,
-            'price': '0',
-            'priceCurrency': currency,
-            'availability': availability,
-            'validFrom': iso_datetime(timezone.now()),
-        }
 
     data: dict[str, Any] = {
         '@context': 'https://schema.org',
@@ -446,7 +437,6 @@ def build_event_json_ld(event, *, request=None) -> dict[str, Any]:
         'location': location,
         'image': [image_url] if image_url else [],
         'description': build_seo_description(event, low_price=low, currency=currency),
-        'offers': offers,
         'organizer': {
             '@type': 'Organization',
             'name': 'TradeTix',
@@ -454,6 +444,8 @@ def build_event_json_ld(event, *, request=None) -> dict[str, Any]:
         },
         'url': canonical,
     }
+    if offers:
+        data['offers'] = offers
     if getattr(event, 'ends_at', None):
         data['endDate'] = iso_datetime(event.ends_at)
     if getattr(event, 'artist_id', None) and getattr(event, 'artist', None) and event.artist.name:
@@ -698,8 +690,118 @@ def _how_it_works_crawler_html(page: dict[str, Any]) -> str:
             parts.append(f'<p>{_xml_attr(lead)}</p>')
         parts.append(_crawler_list_html(section))
         parts.append('</section>')
+    for item in _load_content_json('geo-answers.json').get('items') or []:
+        parts.append('<section>')
+        parts.append(f'<h2>{_xml_attr(item.get("question") or "")}</h2>')
+        parts.append(f'<p>{_xml_attr(item.get("answer") or "")}</p>')
+        parts.append('</section>')
     parts.append('</article>')
     return ''.join(parts)
+
+
+def _faq_items_json_ld(items: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        'mainEntity': [
+            {
+                '@type': 'Question',
+                'name': item.get('question') or '',
+                'acceptedAnswer': {'@type': 'Answer', 'text': item.get('answer') or ''},
+            }
+            for item in items
+        ],
+    }
+
+
+def _organization_json_ld(origin: str) -> dict[str, Any]:
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        'name': 'TradeTix',
+        'url': f'{origin}/',
+        'logo': f'{origin}/icon-512.png',
+        'email': 'tradetix.support@gmail.com',
+        'contactPoint': {
+            '@type': 'ContactPoint',
+            'contactType': 'customer support',
+            'email': 'tradetix.support@gmail.com',
+            'availableLanguage': ['Hebrew', 'he'],
+        },
+    }
+
+
+def _guide_crawler_html(page: dict[str, Any]) -> str:
+    parts = [
+        '<article class="seo-crawler-snapshot">',
+        f'<h1>{_xml_attr(page.get("h1") or "")}</h1>',
+        f'<p>{_xml_attr(page.get("intro") or "")}</p>',
+    ]
+    for section in page.get('sections') or []:
+        parts.append('<section>')
+        parts.append(f'<h2>{_xml_attr(section.get("h2") or "")}</h2>')
+        for paragraph in section.get('paragraphs') or []:
+            parts.append(f'<p>{_xml_attr(paragraph)}</p>')
+        items = section.get('items') or []
+        if items:
+            parts.append('<ul>')
+            parts.extend(f'<li>{_xml_attr(item)}</li>' for item in items)
+            parts.append('</ul>')
+        parts.append('</section>')
+    comparison = page.get('comparison') or {}
+    rows = comparison.get('rows') or []
+    if rows:
+        parts.append(f'<table><caption>{_xml_attr(comparison.get("caption") or "")}</caption>')
+        parts.append('<thead><tr><th>נושא</th><th>קבוצות פייסבוק</th><th>TradeTix</th></tr></thead><tbody>')
+        for row in rows:
+            parts.append(
+                '<tr>'
+                f'<th>{_xml_attr(row.get("topic") or "")}</th>'
+                f'<td>{_xml_attr(row.get("facebook") or "")}</td>'
+                f'<td>{_xml_attr(row.get("tradetix") or "")}</td>'
+                '</tr>'
+            )
+        parts.append('</tbody></table>')
+    for item in page.get('faqs') or []:
+        parts.append(
+            '<section>'
+            f'<h2>{_xml_attr(item.get("question") or "")}</h2>'
+            f'<p>{_xml_attr(item.get("answer") or "")}</p>'
+            '</section>'
+        )
+    parts.append('</article>')
+    return ''.join(parts)
+
+
+def robots_txt_body(origin: str) -> str:
+    agents = (
+        'OAI-SearchBot',
+        'ChatGPT-User',
+        'GPTBot',
+        'PerplexityBot',
+        'ClaudeBot',
+        'Claude-Web',
+        'Googlebot',
+        'Bingbot',
+        '*',
+    )
+    disallowed = (
+        '/admin-panel',
+        '/admin',
+        '/api/',
+        '/checkout',
+        '/account',
+        '/profile',
+        '/my-tickets',
+        '/dashboard',
+    )
+    groups = []
+    for agent in agents:
+        lines = [f'User-agent: {agent}', 'Allow: /']
+        lines.extend(f'Disallow: {path}' for path in disallowed)
+        groups.append('\n'.join(lines))
+    base = (origin or 'https://tradetix.co.il').rstrip('/')
+    return '\n\n'.join(groups) + f'\n\nSitemap: {base}/sitemap.xml\n'
 
 
 def _how_to_sell_faq_json_ld(page: dict[str, Any]) -> dict[str, Any]:
@@ -833,6 +935,8 @@ _STATIC_CRUMB_NAMES = {
     '/buyer-guarantee': 'הגנת הקונה',
     '/accessibility': 'נגישות',
     '/sell/new': 'מכירת כרטיס',
+    '/safe-ticket-buying-guide': 'מדריך לקנייה בטוחה',
+    '/facebook-vs-tradetix': 'קבוצות פייסבוק מול TradeTix',
 }
 
 
@@ -852,14 +956,13 @@ def get_static_page_seo(path: str) -> dict[str, Any] | None:
     og_image = f'{origin}/og-share.png'
     if route == '/how-it-works':
         page = _load_content_json('how-it-works.json')
-        sell_faq = _load_content_json('how-to-sell.json')
         return {
             'seo_title': page.get('h1') or DEFAULT_SITE_TITLE,
             'seo_description': page.get('description') or DEFAULT_SITE_DESCRIPTION,
             'canonical_url': f'{origin}/how-it-works',
             'og_image': og_image,
             'json_ld': _how_it_works_json_ld(page),
-            'extra_json_ld': [_how_to_sell_faq_json_ld(sell_faq)],
+            'extra_json_ld': [_faq_items_json_ld(_load_content_json('geo-answers.json').get('items') or [])],
             'breadcrumb_json_ld': _page_breadcrumbs(route),
             'crawler_html': _how_it_works_crawler_html(page),
         }
@@ -909,7 +1012,13 @@ def get_static_page_seo(path: str) -> dict[str, Any] | None:
                 'url': f'{origin}/',
                 'description': DEFAULT_SITE_DESCRIPTION,
                 'inLanguage': 'he-IL',
+                'potentialAction': {
+                    '@type': 'SearchAction',
+                    'target': f'{origin}/?q={{search_term_string}}',
+                    'query-input': 'required name=search_term_string',
+                },
             },
+            'extra_json_ld': [_organization_json_ld(origin)],
             'breadcrumb_json_ld': _page_breadcrumbs(route),
             'crawler_html': (
                 '<article class="seo-crawler-snapshot">'
@@ -920,6 +1029,22 @@ def get_static_page_seo(path: str) -> dict[str, Any] | None:
                 '<ol><li>חיפוש</li><li>אימות</li><li>כניסה</li></ol>'
                 '</article>'
             ),
+        }
+    if route in ('/safe-ticket-buying-guide', '/facebook-vs-tradetix'):
+        filename = (
+            'safe-ticket-buying-guide.json'
+            if route == '/safe-ticket-buying-guide'
+            else 'facebook-vs-tradetix.json'
+        )
+        guide = _load_content_json(filename)
+        return {
+            'seo_title': guide.get('title') or DEFAULT_SITE_TITLE,
+            'seo_description': guide.get('description') or DEFAULT_SITE_DESCRIPTION,
+            'canonical_url': f'{origin}{route}',
+            'og_image': og_image,
+            'json_ld': _faq_items_json_ld(guide.get('faqs') or []),
+            'breadcrumb_json_ld': _page_breadcrumbs(route, guide.get('h1') or route),
+            'crawler_html': _guide_crawler_html(guide),
         }
     if route == '/sell/new':
         page = _load_content_json('how-to-sell.json')
@@ -1067,6 +1192,8 @@ SITEMAP_STATIC_PATHS = (
     '/cancel-transaction',
     '/buyer-guarantee',
     '/accessibility',
+    '/safe-ticket-buying-guide',
+    '/facebook-vs-tradetix',
     '/sell/new',
 )
 
@@ -1080,11 +1207,13 @@ def build_sitemap_xml() -> str:
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ]
+    static_lastmod = timezone.localdate().isoformat()
     for path in SITEMAP_STATIC_PATHS:
         loc = f'{origin}/' if path == '/' else f'{origin}{path}'
         freq = 'daily' if path == '/' else 'weekly'
         lines.append(
-            f'  <url><loc>{_xml_attr(loc)}</loc><changefreq>{freq}</changefreq></url>'
+            f'  <url><loc>{_xml_attr(loc)}</loc><lastmod>{static_lastmod}</lastmod>'
+            f'<changefreq>{freq}</changefreq></url>'
         )
     cutoff = timezone.now() - timedelta(hours=12)
     upcoming_events = Event.objects.filter(status__in=['פעיל', 'סולד אאוט']).filter(date__gte=cutoff)
