@@ -1553,7 +1553,7 @@ const Dashboard = () => {
             <div className="seller-escrow-onboarding-banner" role="region" aria-label="מידע למוכרים">
               <span className="seller-escrow-onboarding-icon" aria-hidden="true">🔒</span>
               <div className="seller-escrow-onboarding-text">
-                <strong>נאמנות (Escrow) — בקצרה:</strong> כספי הקונה נשמרים בנאמנות עד לאחר האירוע; רק אז (בכפוף לתנאים) מתבצע שחרור לתשלום. כך קונים ומוכרים מקבלים הגנה הדדית.
+                <strong>נאמנות — בקצרה:</strong> כספי הקונה נשמרים בנאמנות עד לאחר האירוע; רק אז (בכפוף לתנאים) מתבצע שחרור לתשלום. כך קונים ומוכרים מקבלים הגנה הדדית.
               </div>
               <button
                 type="button"
@@ -1600,7 +1600,7 @@ const Dashboard = () => {
                               )}
                             </div>
                           </div>
-                          <p className="payout-note">הכספים נשמרים בנאמנות (Escrow) ואינם משוחררים למוכר מיד עם המכירה. שחרור תמלוגים מתבצע 36 שעות לאחר קיום האירוע, בכפוף לתקינות הכרטיסים וסטטוס העסקה.</p>
+                          <p className="payout-note">הכספים נשמרים בנאמנות ואינם משוחררים למוכר מיד עם המכירה. שחרור תמלוגים מתבצע 36 שעות לאחר קיום האירוע, בכפוף לתקינות הכרטיסים וסטטוס העסקה.</p>
                         </div>
                       </div>
                     )}

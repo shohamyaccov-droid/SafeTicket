@@ -219,7 +219,7 @@ export default function JerusalemArenaMap({
       <div className="absolute top-2 left-2 z-[5] flex flex-col overflow-hidden rounded-md shadow-md">
         <button
           type="button"
-          className="flex h-9 w-9 items-center justify-center border-0 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
+          className="flex h-11 w-11 items-center justify-center border-0 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
           onClick={panZoom.zoomIn}
           aria-label="התקרבות"
         >
@@ -227,7 +227,7 @@ export default function JerusalemArenaMap({
         </button>
         <button
           type="button"
-          className="flex h-9 w-9 items-center justify-center border-t border-slate-200 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
+          className="flex h-11 w-11 items-center justify-center border-t border-slate-200 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
           onClick={panZoom.zoomOut}
           aria-label="התרחקות"
         >

@@ -637,6 +637,9 @@ a.event-hero-artist:hover {
 .refresh-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   gap: 0.4rem;
   padding: 0.4rem 0.75rem;
   background: var(--bg-card);

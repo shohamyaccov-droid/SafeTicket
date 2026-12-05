@@ -94,7 +94,8 @@ async function fillValidListing() {
   await user.type(price, '150');
   const file = new File(['%PDF-1.4 lock-test'], 'ticket.pdf', { type: 'application/pdf' });
   await user.upload(screen.getByLabelText(/קובץ כרטיס \(PDF או תמונה\)/), file);
-  await user.click(screen.getByLabelText(/אני מאשר\/ת את/));
+  await user.click(screen.getByLabelText(/אני מצהיר\/ה שהכרטיס/));
+  await user.click(screen.getByLabelText(/קראתי ואני מסכים\/ה/));
   return screen.getByRole('button', { name: 'פרסם כרטיס' });
 }
 
