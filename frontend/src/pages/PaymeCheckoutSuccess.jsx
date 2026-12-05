@@ -289,13 +289,13 @@ export default function PaymeCheckoutSuccess() {
 
   const lastStatusText = [
     orderStatus ? `סטטוס הזמנה: ${orderStatus}` : null,
-    paymeStatus ? `PayMe: ${paymeStatus}` : null,
+    paymeStatus ? `סטטוס סליקה: ${paymeStatus}` : null,
     lastCheckedAt ? `נבדק לאחרונה: ${lastCheckedAt.toLocaleTimeString('he-IL')}` : null,
   ].filter(Boolean).join(' · ');
 
   const processingHint =
     elapsedSec < 5
-      ? 'מאמתים את התשלום מול PayMe…'
+      ? 'מאמתים את התשלום…'
       : elapsedSec < 12
         ? 'ממתינים לאישור סופי מהסליקה…'
         : 'עדיין מעבדים — אפשר להישאר בעמוד, אנחנו ממשיכים לבדוק ברקע.';

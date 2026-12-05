@@ -1772,7 +1772,39 @@
 
 .payme-waiting-panel {
   text-align: center;
-  padding-bottom: 2.25rem;
+  box-sizing: border-box;
+  width: min(100%, 32rem);
+  max-width: 100%;
+  max-height: 90dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 1.25rem;
+  padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+.payme-waiting-timer > div:first-child {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  width: 100%;
+}
+
+.payme-waiting-panel .checkout-reservation-banner-label {
+  flex: none;
+  text-align: center;
+}
+
+.payme-waiting-panel .timer-countdown {
+  width: auto;
+  margin: 0;
+  text-align: center;
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  font-family: inherit;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
 }
 
 .payme-waiting-spinner {
@@ -1808,28 +1840,75 @@
   font-size: 0.92rem;
 }
 
-.payme-waiting-reopen {
+.payme-waiting-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   width: 100%;
-  margin-bottom: 0.75rem;
+  max-width: 100%;
+  margin-top: 1rem;
+  position: static;
+  box-sizing: border-box;
 }
 
-.payme-waiting-cancel {
-  display: inline-flex;
+.payme-waiting-pay {
+  display: flex;
   align-items: center;
   justify-content: center;
+  gap: 0.5rem;
   width: 100%;
+  max-width: 100%;
   min-height: 48px;
-  padding: 0.85rem 1.1rem;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.75rem 1rem;
   border: none;
   border-radius: 12px;
-  background: #b91c1c;
+  background: #0045af;
   color: #fff;
   font-size: 1.05rem;
   font-weight: 800;
+  font-family: inherit;
+  line-height: 1.3;
+  text-decoration: none;
+  position: static;
+  cursor: pointer;
+}
+
+.modal-content a.payme-waiting-pay,
+.modal-content a.payme-waiting-pay:hover {
+  color: #fff;
+  text-decoration: none;
+}
+
+.payme-waiting-pay:hover {
+  background: #003894;
+}
+
+.payme-waiting-cancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.65rem 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-family: inherit;
+  position: static;
   cursor: pointer;
 }
 
 .payme-waiting-cancel:hover {
-  background: #991b1b;
+  background: #f8fafc;
+  color: #b91c1c;
+  border-color: #fecaca;
 }
 
