@@ -409,9 +409,9 @@ export default function BloomfieldStadiumMap({
               fill="#ffffff"
               fontSize="10.5"
               fontWeight="800"
-              style={{ letterSpacing: '0.12em', pointerEvents: 'none', userSelect: 'none' }}
+              style={{ pointerEvents: 'none', userSelect: 'none', direction: 'rtl' }}
             >
-              STAGE
+              במה
             </text>
 
             <rect

@@ -121,6 +121,7 @@ const EventDetailsPage = () => {
   const [offerSubmitted, setOfferSubmitted] = useState(false);
   const [offerSubmitting, setOfferSubmitting] = useState(false);
   const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [heroImageFailed, setHeroImageFailed] = useState(false);
   const [eventHasPassed, setEventHasPassed] = useState(false);
   const [relatedEvents, setRelatedEvents] = useState([]);
 
@@ -336,6 +337,7 @@ const EventDetailsPage = () => {
     setTicketsLoading(true);
     setEvent(null);
     setTickets([]);
+    setHeroImageFailed(false);
     setEventHasPassed(false);
     setRelatedEvents([]);
 
@@ -1210,9 +1212,8 @@ const EventDetailsPage = () => {
     typeof event.artist === 'object' ? event.artist?.image_url || event.artist?.image : null,
   ];
   const heroImageRaw = heroImageCandidates.find(Boolean);
-  const heroImageSrc = heroImageRaw
-    ? getFullImageUrl(heroImageRaw)
-    : `https://via.placeholder.com/640x400/0f172a/e2e8f0?text=${encodeURIComponent((event.name || '').slice(0, 28))}`;
+  const heroImageSrc = heroImageRaw ? getFullImageUrl(heroImageRaw) : '';
+  const showHeroFallback = !heroImageSrc || heroImageFailed;
 
   const eventName = (event.name || '').trim() || 'אירוע';
   const venueFromEvent =
@@ -1272,19 +1273,20 @@ const EventDetailsPage = () => {
         </button>
         <section className="event-hero-card" aria-labelledby="event-hero-title">
           <div className="event-hero-media">
-            <img
-              src={heroImageSrc}
-              alt={heroAlt}
-              className="event-hero-image"
-              loading="lazy"
-              decoding="async"
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = `https://via.placeholder.com/640x400/0045af/ffffff?text=${encodeURIComponent(
-                  event.name || 'Event'
-                )}`;
-              }}
-            />
+            {showHeroFallback ? (
+              <div className="event-hero-fallback" dir="rtl" role="img" aria-label={heroAlt}>
+                <p className="event-hero-fallback-title">{eventName}</p>
+              </div>
+            ) : (
+              <img
+                src={heroImageSrc}
+                alt={heroAlt}
+                className="event-hero-image"
+                loading="lazy"
+                decoding="async"
+                onError={() => setHeroImageFailed(true)}
+              />
+            )}
           </div>
           <div className="event-hero-body">
             <h1 className="event-hero-title">{event.name}</h1>
@@ -1344,19 +1346,13 @@ const EventDetailsPage = () => {
             </div>
           ))}
         </div>
-      ) : ticketGroups.length === 0 ? (
-        <div className="event-waitlist-hero-banner" dir="rtl">
-          <p className="event-waitlist-hero-text">אין כרטיסים זמינים כרגע</p>
-          <button type="button" className="event-waitlist-cta" onClick={() => setWaitlistOpen(true)}>
-            הצטרף לרשימת המתנה
-          </button>
-        </div>
       ) : null}
 
       {/* Tickets Section - Split Screen Layout (filters live here so mobile sticky map stacks below sticky filter bar) */}
       {!ticketsLoading ? (
       <div className="tickets-section">
-        {/* Filters and Sort Bar */}
+        {/* Filters and Sort Bar — hidden when the event has no tickets at all */}
+        {tickets.length > 0 ? (
         <div className="filters-sort-bar event-details-filters-sort-bar">
           {/* Mobile Filter Toggle Button */}
           <button
@@ -1386,7 +1382,7 @@ const EventDetailsPage = () => {
 
             {/* Price Range */}
             <div className="filter-group">
-              <label className="filter-label">טווח מחירים ({listSym} {listingCurrency})</label>
+              <label className="filter-label">טווח מחירים ({listSym})</label>
               <div className="price-range-inputs">
                 <input
                   type="number"
@@ -1454,6 +1450,7 @@ const EventDetailsPage = () => {
             </select>
           </div>
         </div>
+        ) : null}
 
         <section className="event-tickets-section" aria-labelledby="event-tickets-heading">
         <div className="section-title-row">
@@ -1945,17 +1942,24 @@ const EventDetailsPage = () => {
               </>
             ) : (
               <div className="empty-state">
-                <p>אין כרטיסים זמינים כרגע</p>
-                <button type="button" className="event-waitlist-cta event-waitlist-cta--block" onClick={() => setWaitlistOpen(true)}>
-                  הצטרף לרשימת המתנה
-                </button>
-                {(filters.minPrice || filters.maxPrice || filters.minQuantity) && (
-                  <button
-                    className="clear-filters-btn"
-                    onClick={() => setFilters({ minPrice: '', maxPrice: '', minQuantity: '' })}
-                  >
-                    נקה סינון כדי לראות כל הכרטיסים
-                  </button>
+                {tickets.length === 0 ? (
+                  <>
+                    <p>אין כרטיסים זמינים כרגע</p>
+                    <button type="button" className="event-waitlist-cta event-waitlist-cta--block" onClick={() => setWaitlistOpen(true)}>
+                      הצטרף לרשימת המתנה
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p>אין כרטיסים שתואמים לסינון</p>
+                    <button
+                      type="button"
+                      className="clear-filters-btn"
+                      onClick={() => setFilters({ minPrice: '', maxPrice: '', minQuantity: '' })}
+                    >
+                      נקה סינון כדי לראות כל הכרטיסים
+                    </button>
+                  </>
                 )}
               </div>
             )}

@@ -686,7 +686,7 @@ export default function InteractiveStadiumMap({
                       dy=".3em"
                       className="interactive-stadium-map__stage-label"
                     >
-                      STAGE
+                      במה
                     </text>
                   ) : (
                     <text

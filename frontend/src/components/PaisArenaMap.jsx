@@ -260,9 +260,9 @@ export default function PaisArenaMap({
               fontSize="9"
               fontWeight="800"
               fontFamily="system-ui, sans-serif"
-              style={{ pointerEvents: 'none', letterSpacing: '0.08em' }}
+              style={{ pointerEvents: 'none', direction: 'rtl' }}
             >
-              STAGE
+              במה
             </text>
 
             {PAIS_ARENA_SECTIONS.filter((s) => s.label && s.kind !== 'vip').map((sec) => {

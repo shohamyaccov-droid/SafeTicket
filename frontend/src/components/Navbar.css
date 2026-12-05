@@ -120,15 +120,28 @@
 }
 
 .nav-user-inline {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28rem;
+  max-width: min(11rem, 28vw);
+  min-width: 0;
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--text-primary);
-  max-width: 100px;
+  direction: rtl;
+  vertical-align: middle;
+}
+
+.nav-user-hello {
+  flex: 0 0 auto;
+}
+
+.nav-user-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  display: inline-block;
-  vertical-align: middle;
+  unicode-bidi: plaintext;
 }
 
 .nav-login-inline {
@@ -633,9 +646,11 @@ button.nav-drawer-link {
     justify-content: flex-end;
   }
 
-  /* Greeting lives in the drawer — showing it in the bar collides with the logo. */
   .nav-user-inline {
-    display: none;
+    display: inline-flex;
+    max-width: 6.5rem;
+    font-size: 0.78rem;
+    gap: 0.2rem;
   }
 
   .nav-login-inline {

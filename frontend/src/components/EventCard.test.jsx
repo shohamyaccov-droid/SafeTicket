@@ -42,12 +42,22 @@ describe('EventCard dual CTAs and FOMO', () => {
     expect(onNavigate).not.toHaveBeenCalled();
   });
 
+  it('navigates when the title, city, or date block is clicked', async () => {
+    const user = userEvent.setup();
+    const { onNavigate } = renderCard({ variant: 'default', hasListings: true });
+    await user.click(screen.getByText('הופעה אחרונה'));
+    await user.click(screen.getByText('תל אביב'));
+    await user.click(screen.getByText('מועדים קרובים'));
+    expect(onNavigate).toHaveBeenCalledTimes(3);
+  });
+
   it('shows the event title, city, and upcoming-date count from the event', () => {
     renderCard({ variant: 'default', hasListings: true });
     expect(screen.getByText('הופעה אחרונה')).toBeInTheDocument();
     expect(screen.getByText('תל אביב')).toBeInTheDocument();
     expect(screen.getByText('מועדים קרובים')).toBeInTheDocument();
     expect(screen.getByText('1')).toBeInTheDocument();
+    expect(screen.getByText('תאריך')).toBeInTheDocument();
   });
 
   it('drops a repeated city from the visible title and keeps the city line', () => {

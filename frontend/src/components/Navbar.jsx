@@ -8,9 +8,11 @@ import { prefetchSellPage } from '../utils/routePrefetch';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import './Navbar.css';
 
-/** Local part of email / short username for compact navbar greeting */
+/** First name when we have one; otherwise a short account label. */
 function greetingDisplayName(user) {
   if (!user) return '';
+  const first = String(user.first_name || '').trim().split(/\s+/)[0];
+  if (first) return first;
   const raw = (user.username || user.email || '').trim();
   if (!raw) return 'משתמש';
   const local = raw.split('@')[0];
@@ -253,9 +255,14 @@ const Navbar = () => {
             <span
               className="nav-user-inline"
               dir="rtl"
-              title={(user?.username || user?.email || '').trim() || undefined}
+              title={
+                [user?.first_name, user?.last_name].filter(Boolean).join(' ').trim() ||
+                (user?.username || user?.email || '').trim() ||
+                undefined
+              }
             >
-              שלום, {greetingDisplayName(user)}
+              <span className="nav-user-hello">שלום,</span>
+              <span className="nav-user-name" dir="auto">{greetingDisplayName(user)}</span>
             </span>
           ) : (
             <button

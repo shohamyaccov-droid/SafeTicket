@@ -272,19 +272,6 @@ export default function BloomfieldConcertMap({
               fontFamily="system-ui, sans-serif"
               style={{ pointerEvents: 'none', userSelect: 'none' }}
             >
-              STAGE
-            </text>
-            <text
-              x={STAGE_LABEL_CX}
-              y={STAGE_LABEL_CY + 30}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fill="rgba(255,255,255,0.88)"
-              fontSize="20"
-              fontWeight="600"
-              fontFamily="system-ui, sans-serif"
-              style={{ pointerEvents: 'none', userSelect: 'none' }}
-            >
               במה
             </text>
 

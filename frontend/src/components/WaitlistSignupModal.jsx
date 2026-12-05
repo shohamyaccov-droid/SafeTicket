@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { alertAPI } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { toastError, toastSuccess } from '../utils/toast';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { formatEventDatePill } from '../utils/eventLocalTime';
@@ -40,6 +41,7 @@ function dateEventId(ev) {
  * Conversion modal: name, phone, email, multi-date waitlist chips.
  */
 export default function WaitlistSignupModal({ event, artist, relatedEvents, onClose }) {
+  const { user } = useAuth();
   const dateOptions = useMemo(() => {
     if (event?.id) return selectRelatedShowDates(relatedEvents || [event], event);
     const list = Array.isArray(relatedEvents) ? relatedEvents.filter(Boolean) : [];
@@ -51,8 +53,8 @@ export default function WaitlistSignupModal({ event, artist, relatedEvents, onCl
     [dateOptions],
   );
 
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState(() => String(user?.email || '').trim());
+  const [phone, setPhone] = useState(() => String(user?.phone_number || '').trim());
   const [desiredQuantity, setDesiredQuantity] = useState(null);
   const [selectedIds, setSelectedIds] = useState(() => {
     if (event?.id) return [String(event.id)];
@@ -62,6 +64,14 @@ export default function WaitlistSignupModal({ event, artist, relatedEvents, onCl
   const [agreedToMarketing, setAgreedToMarketing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!user) return;
+    const nextEmail = String(user.email || '').trim();
+    const nextPhone = String(user.phone_number || '').trim();
+    if (nextEmail) setEmail((prev) => prev || nextEmail);
+    if (nextPhone) setPhone((prev) => prev || nextPhone);
+  }, [user]);
 
   const isArtistScope = Boolean(artist?.id) && !event?.id;
   const isEventScope = Boolean(event?.id);
@@ -151,18 +161,21 @@ export default function WaitlistSignupModal({ event, artist, relatedEvents, onCl
         aria-modal="true"
         aria-labelledby="waitlist-modal-title"
       >
-        <button type="button" className="waitlist-modal-close" onClick={onClose} aria-label="סגירה">
-          ×
-        </button>
-        <p className="waitlist-modal-kicker">רשימת המתנה</p>
-        <h2 id="waitlist-modal-title" className="waitlist-modal-title">
-          הצטרף לרשימת המתנה
-        </h2>
-        <p className="waitlist-modal-event-name">{displayName}</p>
+        <form onSubmit={handleSubmit} className="waitlist-modal-form" dir="rtl">
+          <header className="waitlist-modal-header">
+            <button type="button" className="waitlist-modal-close" onClick={onClose} aria-label="סגירה">
+              ×
+            </button>
+            <p className="waitlist-modal-kicker">רשימת המתנה</p>
+            <h2 id="waitlist-modal-title" className="waitlist-modal-title">
+              הצטרף לרשימת המתנה
+            </h2>
+            <p className="waitlist-modal-event-name">{displayName}</p>
+          </header>
+          <div className="waitlist-modal-scroll">
         <p className="waitlist-modal-trust">
           ברגע שכרטיס יעלה, תקבלו התראה מיידית. הקודם זוכה!
         </p>
-        <form onSubmit={handleSubmit} className="waitlist-modal-form" dir="rtl">
           {allIds.length > 0 ? (
             <fieldset className="waitlist-modal-dates">
               <legend className="waitlist-modal-dates-legend">בחרו תאריכים</legend>
@@ -277,13 +290,16 @@ export default function WaitlistSignupModal({ event, artist, relatedEvents, onCl
             checked={agreedToMarketing}
             onChange={setAgreedToMarketing}
           />
-          <button
-            type="submit"
-            className="waitlist-modal-submit waitlist-modal-submit--prominent"
-            disabled={busy || !agreedToLegal}
-          >
-            {busy ? 'שולח...' : 'הצטרף לרשימת המתנה'}
-          </button>
+          </div>
+          <footer className="waitlist-modal-footer">
+            <button
+              type="submit"
+              className="waitlist-modal-submit waitlist-modal-submit--prominent"
+              disabled={busy || !agreedToLegal}
+            >
+              {busy ? 'שולח...' : 'הצטרף לרשימת המתנה'}
+            </button>
+          </footer>
         </form>
       </div>
     </div>

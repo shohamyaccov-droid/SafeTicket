@@ -195,7 +195,7 @@ const CaesareaMap = ({
               letterSpacing="1"
               className="stage-label"
             >
-              STAGE
+              במה
             </text>
           </g>
         </svg>

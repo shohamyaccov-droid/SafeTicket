@@ -79,7 +79,10 @@ export default function HomeTicketStub({
         ) : null}
         <span className="l">מועדים קרובים</span>
         {hasCount ? (
-          <span className="n">{count}</span>
+          <span className="n n--dates">
+            <span className="n-num">{count}</span>
+            <span className="n-unit">{count === 1 ? 'תאריך' : 'תאריכים'}</span>
+          </span>
         ) : (
           <span className="n n--soon">בקרוב</span>
         )}

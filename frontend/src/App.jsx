@@ -65,14 +65,24 @@ function safeReturnTo(value) {
   return raw.startsWith('/login') ? '/' : raw;
 }
 
+function isRetiredPromo(text) {
+  const value = String(text || '');
+  return /SAFE20/i.test(value) || value.includes('ראש השנה');
+}
+
 function readCachedAnnouncementBanner() {
   try {
     const raw = localStorage.getItem(ANNOUNCEMENT_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return null;
+    const banner_text = String(parsed.banner_text || '').trim();
+    if (isRetiredPromo(banner_text)) {
+      localStorage.removeItem(ANNOUNCEMENT_CACHE_KEY);
+      return null;
+    }
     return {
-      banner_text: String(parsed.banner_text || '').trim(),
+      banner_text,
       is_active: Boolean(parsed.is_active),
     };
   } catch {
@@ -189,17 +199,20 @@ function SessionExpiredRedirector() {
 function AppChrome({ children }) {
   const location = useLocation();
   const isSellerFunnel = location.pathname === '/sell' || location.pathname === '/sell/new';
-  const [announcementBanner, setAnnouncementBanner] = useState(() => readCachedAnnouncementBanner());
+  const [announcementBanner, setAnnouncementBanner] = useState(null);
 
   useEffect(() => {
+    readCachedAnnouncementBanner();
     let active = true;
     siteAPI
       .getAnnouncementBanner()
       .then((response) => {
         if (!active) return;
+        const banner_text = String(response?.data?.banner_text || '').trim();
+        const retired = isRetiredPromo(banner_text);
         const next = {
-          banner_text: String(response?.data?.banner_text || '').trim(),
-          is_active: Boolean(response?.data?.is_active),
+          banner_text: retired ? '' : banner_text,
+          is_active: !retired && Boolean(response?.data?.is_active),
         };
         setAnnouncementBanner(next);
         writeCachedAnnouncementBanner(next);
