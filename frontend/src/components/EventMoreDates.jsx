@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { formatEventDatePill } from '../utils/eventLocalTime';
 import { eventGroupHref, eventHref } from '../utils/eventSeo';
 import { selectRelatedShowDates } from '../utils/eventSchedule';
+import './EventMoreDates.css';
 
 function isSameEvent(a, b) {
   if (!a || !b) return false;
@@ -40,43 +41,30 @@ export default function EventMoreDates({ event, relatedEvents }) {
         <span className="text-xs font-semibold text-sky-700">{dates.length} מועדים</span>
       </div>
 
-      <div
-        className="-mx-1 flex gap-2 overflow-visible px-1 pb-8 [scrollbar-width:thin] md:overflow-x-auto"
-        aria-label="בחירת תאריך"
-      >
+      <div className="event-date-row" aria-label="בחירת תאריך">
         {dates.map((ev) => {
           const label = formatEventDatePill(ev.date);
           if (!label) return null;
           const current = isSameEvent(ev, event);
           const hasTickets = (Number(ev.tickets_count) || 0) > 0;
           const key = ev.id ?? ev.slug ?? ev.date;
-          const className = current
-            ? 'inline-flex min-h-11 shrink-0 items-center rounded-full border-2 border-[#0045af] bg-[#0045af] px-3.5 py-2 text-sm font-extrabold text-white shadow-md shadow-sky-200'
-            : 'inline-flex min-h-11 shrink-0 items-center rounded-full border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-800 shadow-sm transition hover:border-[#0045af] hover:text-[#0045af]';
-          
-          // Badge wrapper with absolute positioning
-          const dateButtonContent = (
-            <div className="relative inline-block">
-              {hasTickets && (
-                <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
-                  <span className="inline-flex items-center rounded-full bg-red-600 px-2 py-1 text-[9px] font-bold text-white whitespace-nowrap">
-                    כרטיסים אחרונים
-                  </span>
-                </div>
-              )}
-              <span className="block">{label}</span>
-            </div>
+          const className = `event-date-pill${current ? ' is-current' : ''}`;
+          const inner = (
+            <>
+              <span className="event-date-pill__date">{label}</span>
+              {hasTickets ? <span className="event-date-pill__urgent">כרטיסים אחרונים</span> : null}
+            </>
           );
           if (current) {
             return (
-              <span key={key} className={`${className} relative`} aria-current="date">
-                {dateButtonContent}
+              <span key={key} className={className} aria-current="date">
+                {inner}
               </span>
             );
           }
           return (
-            <Link key={key} to={eventHref(ev)} className={`${className} relative no-underline`}>
-              {dateButtonContent}
+            <Link key={key} to={eventHref(ev)} className={className}>
+              {inner}
             </Link>
           );
         })}

@@ -49,6 +49,9 @@
   --spacing-lg: 2rem;
   --spacing-xl: 3rem;
   
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-numeric: 'Space Grotesk', 'Heebo', sans-serif;
+
   /* Border Radius - Square corners or very slight rounding */
   --radius-sm: 3px;
   --radius-md: 4px;
@@ -114,7 +117,9 @@ body {
   background: var(--bg-primary);
   direction: rtl;
   text-align: right;
-  padding: 0;
+  padding-block-start: 0;
+  padding-inline: 0;
+  padding-bottom: var(--tt-cookie-offset, 0px);
   overflow-x: hidden;
   overflow-x: clip;
 }

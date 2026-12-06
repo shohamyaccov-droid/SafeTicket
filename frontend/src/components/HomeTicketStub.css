@@ -91,8 +91,10 @@
   border: 1px solid #D6E4FF;
   border-radius: 18px;
   min-height: 150px;
-  box-shadow: 0 12px 32px rgba(37, 99, 235, 0.1);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  box-shadow: none;
+  --mx: 50%;
+  --my: 30%;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   color: inherit;
   text-align: start;
   text-decoration: none;
@@ -101,9 +103,23 @@
   -webkit-user-select: none;
 }
 
-.tk:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 22px 44px rgba(37, 99, 235, 0.22);
+.tk::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(160px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.42), transparent 62%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tk:hover {
+    transform: translateY(-3px);
+  }
+
+  .tk:hover::after {
+    opacity: 1;
+  }
 }
 
 .tk-hit {
@@ -158,24 +174,48 @@
   user-select: none;
 }
 
+.ta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.38));
+}
+
 .ta > *:not(.lt) {
   position: relative;
+  z-index: 1;
 }
 
 .ta .n {
   font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 42px;
   font-weight: 700;
   line-height: 1;
 }
 
+.ta .n-num {
+  font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.ta .n--when,
 .ta .n--dates {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  font-size: 30px;
   line-height: 0.95;
+}
+
+.ta .n--when .n-num {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+
+.ta .n--dates {
+  font-size: 30px;
 }
 
 .ta .n-unit {

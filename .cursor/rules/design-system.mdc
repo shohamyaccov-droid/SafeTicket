@@ -1,0 +1,37 @@
+---
+description: Editorial live-event visual system for every TradeTix UI change
+alwaysApply: true
+---
+
+# TradeTix design system — Editorial Live-Event Trust
+
+Follow this on every UI change. Do not restyle legal copy, `legalConfig.js`, the cookie banner, checkout fee labels, or API calls as part of a visual pass.
+
+## Brand
+
+- Direction: editorial live-event trust. Crisp layered surfaces, `1px solid` hairline borders, strong WCAG AA contrast.
+- Keep the existing TradeTix palette (`--primary-blue` `#0045af`, light surfaces, Hebrew-first).
+- Translucent glass only where it helps a control stay readable. No loud purple-cyan SaaS gradients, no identical 3-box icon grids, no heavy drop shadows, no cluttered badges.
+
+## Type and RTL
+
+- Hebrew display (`Heebo` / `Assistant`): tracking `-0.02em`, line-height `1.08–1.18`, clear size steps from hero to section to body.
+- Prices (₪), dates, seat and block numbers, and countdowns: `Space Grotesk` with `font-variant-numeric: tabular-nums`.
+- RTL throughout. Use logical properties (`margin-inline`, `padding-inline`, `inset-inline`) for spacing, borders, arrows, and motion.
+
+## Atmosphere
+
+- No Three.js or other 3D/WebGL on commerce pages.
+- Depth comes from GPU-friendly layers: a subtle radial Light Veil, an SVG film-grain overlay at `opacity: 0.03–0.04` with `pointer-events: none`, and hairline inner highlights.
+
+## Motion
+
+- Animate only `transform` and `opacity`. Easing: `cubic-bezier(0.22, 1, 0.36, 1)`.
+- Entrance stagger is `40–60ms` via `IntersectionObserver`. No scroll-jacking.
+- When `prefers-reduced-motion: reduce` or `tradetix_a11y_prefs_v1` sets `a11y-no-animations` on the document, disable or simplify motion. Content must stay visible. Never leave an element at `opacity: 0`.
+
+## Mobile conversion
+
+- Hover effects (sheen, tilt, lift) only inside `@media (hover: hover) and (pointer: fine)`.
+- No horizontal overflow at `390x844` or `1440x900`.
+- Keep tap targets at least 44px and do not cover the search field, cookie banner, or checkout actions.

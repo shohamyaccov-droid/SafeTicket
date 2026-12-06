@@ -7,7 +7,6 @@ import './BecomeSellerModal.css';
 
 const initialBank = {
   account_holder_name: '',
-  id_number: '',
   bank_name_or_code: '',
   branch_number: '',
   account_number: '',
@@ -59,10 +58,6 @@ export default function BecomeSellerModal({
     if (name.length < 2) {
       fe.account_holder_name = 'נא להזין שם בעל חשבון.';
     }
-    const idRaw = bank.id_number.replace(/[\s-]/g, '');
-    if (!/^\d+$/.test(idRaw) || idRaw.length < 5 || idRaw.length > 9) {
-      fe.id_number = 'נא להזין מספר תעודת זהות תקין (ספרות בלבד).';
-    }
     if (payoutMethod === 'bank') {
       if (!bank.bank_name_or_code.trim()) {
         fe.bank_name_or_code = 'נא לציין בנק (שם או מספר).';
@@ -105,14 +100,12 @@ export default function BecomeSellerModal({
     setSaving(true);
     try {
       await authAPI.getCsrf();
-      const idNorm = bank.id_number.replace(/[\s-]/g, '');
       const bitNorm = phone.replace(/\D/g, '').replace(/^972/, '0');
       await authAPI.upgradeToSeller({
         phone_number: phone.trim(),
         payout_method: payoutMethod,
         bit_phone_number: payoutMethod === 'bit' ? bitNorm : '',
         account_holder_name: bank.account_holder_name.trim(),
-        id_number: idNorm,
         bank_name_or_code: payoutMethod === 'bank' ? bank.bank_name_or_code.trim() : '',
         branch_number: payoutMethod === 'bank' ? bank.branch_number.trim() : '',
         account_number: payoutMethod === 'bank' ? bank.account_number.trim() : '',
@@ -217,21 +210,6 @@ export default function BecomeSellerModal({
               {fieldErrors.account_holder_name ? (
                 <span className="become-seller-field-error">{fieldErrors.account_holder_name}</span>
               ) : null}
-            </label>
-
-            <label className="become-seller-label">
-              תעודת זהות
-              <input
-                type="text"
-                dir="ltr"
-                inputMode="numeric"
-                value={bank.id_number}
-                onChange={(e) => setBankField('id_number', e.target.value)}
-                required
-                placeholder="9 ספרות"
-                autoComplete="off"
-              />
-              {fieldErrors.id_number ? <span className="become-seller-field-error">{fieldErrors.id_number}</span> : null}
             </label>
 
             {payoutMethod === 'bank' ? (

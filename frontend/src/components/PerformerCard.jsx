@@ -1,5 +1,6 @@
 /* eslint-disable react/prop-types */
 import { Link } from 'react-router-dom';
+import { formatTicketStubDate } from '../utils/eventLocalTime';
 import HomeTicketStub from './HomeTicketStub';
 
 export default function PerformerCard({
@@ -15,10 +16,10 @@ export default function PerformerCard({
   gradientIndex = 0,
 }) {
   void totalTickets;
-  void singleEvent;
 
   const isMulti = eventCount > 1;
-  const count = eventCount > 0 ? eventCount : null;
+  const count = eventCount > 1 ? eventCount : null;
+  const when = !isMulti && eventCount === 1 ? formatTicketStubDate(singleEvent?.date) : null;
 
   const ctaLabel = waitlistOnly
     ? 'הצטרף לרשימת ההמתנה'
@@ -66,6 +67,8 @@ export default function PerformerCard({
       title={performerName}
       city={city}
       count={count}
+      dateLabel={when?.primary || ''}
+      dateSub={when?.sub || ''}
       gradientIndex={gradientIndex}
       href={href || undefined}
       onActivate={href ? undefined : onNavigate}

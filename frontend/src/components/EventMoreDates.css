@@ -1,0 +1,60 @@
+.event-date-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  overflow-x: auto;
+  padding-block: 2px 4px;
+  scrollbar-width: thin;
+}
+
+.event-date-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  color: #1e293b;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.event-date-pill.is-current {
+  border: 2px solid #0045af;
+  background: #0045af;
+  color: #fff;
+}
+
+.event-date-pill__date {
+  font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.event-date-pill__urgent {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .event-date-pill__urgent {
+    font-size: 11px;
+  }
+}

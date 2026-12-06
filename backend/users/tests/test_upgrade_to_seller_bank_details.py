@@ -41,7 +41,7 @@ class UpgradeToSellerBankDetailsTests(TestCase):
         self.assertEqual(self.buyer.role, 'seller')
         data = json.loads(self.buyer.payout_details)
         self.assertEqual(data['account_holder_name'], 'ישראל ישראלי')
-        self.assertEqual(data['id_number'], '123456782')
+        self.assertNotIn('id_number', data)
         self.assertEqual(data['bank_name_or_code'], '10')
         self.assertEqual(data['branch_number'], '123')
         self.assertEqual(data['account_number'], '987654')
@@ -49,6 +49,15 @@ class UpgradeToSellerBankDetailsTests(TestCase):
         self.assertEqual(self.buyer.bank_name, '10')
         self.assertEqual(self.buyer.branch_number, '123')
         self.assertEqual(self.buyer.account_number, '987654')
+
+    def test_upgrade_allows_omitted_id_number(self):
+        self.client.force_authenticate(self.buyer)
+        payload = _valid_payload()
+        payload.pop('id_number')
+        res = self.client.post(UPGRADE_URL, payload, format='json')
+        self.assertEqual(res.status_code, 200, res.content)
+        self.buyer.refresh_from_db()
+        self.assertNotIn('id_number', json.loads(self.buyer.payout_details))
 
     def test_rejects_invalid_id_number(self):
         self.client.force_authenticate(self.buyer)

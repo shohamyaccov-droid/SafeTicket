@@ -45,15 +45,27 @@ export default function HomeTicketStub({
   title,
   city = '',
   count = null,
+  dateLabel = '',
+  dateSub = '',
   gradientIndex = 0,
   href = '',
   onActivate,
   children,
 }) {
   const letter = ticketInitial(title);
-  const hasCount = typeof count === 'number' && Number.isFinite(count) && count > 0;
+  const when = String(dateLabel || '').trim();
+  const hasCount = !when && typeof count === 'number' && Number.isFinite(count) && count > 1;
   const cityLabel = String(city || '').trim();
   const displayTitle = titleWithoutRepeatedCity(title, cityLabel);
+
+  const onPointerMove = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = ((event.clientX - rect.left) / rect.width) * 100;
+    const y = ((event.clientY - rect.top) / rect.height) * 100;
+    event.currentTarget.style.setProperty('--mx', `${x}%`);
+    event.currentTarget.style.setProperty('--my', `${y}%`);
+  };
 
   const inner = (
     <>
@@ -64,10 +76,15 @@ export default function HomeTicketStub({
           </span>
         ) : null}
         <span className="l">מועדים קרובים</span>
-        {hasCount ? (
+        {when ? (
+          <span className="n n--when">
+            <span className="n-num">{when}</span>
+            {dateSub ? <span className="n-unit">{dateSub}</span> : null}
+          </span>
+        ) : hasCount ? (
           <span className="n n--dates">
             <span className="n-num">{count}</span>
-            <span className="n-unit">{count === 1 ? 'תאריך' : 'תאריכים'}</span>
+            <span className="n-unit">תאריכים</span>
           </span>
         ) : (
           <span className="n n--soon">בקרוב</span>
@@ -86,7 +103,7 @@ export default function HomeTicketStub({
 
   if (href) {
     return (
-      <article className="tk" role="listitem">
+      <article className="tk" role="listitem" onPointerMove={onPointerMove}>
         <Link to={href} className="tk-hit" aria-label={title}>
           {inner}
         </Link>
@@ -100,6 +117,7 @@ export default function HomeTicketStub({
       role="link"
       tabIndex={0}
       aria-label={title}
+      onPointerMove={onPointerMove}
       onClick={(e) => {
         if (e.target.closest('a, button')) return;
         onActivate?.();

@@ -1,5 +1,6 @@
 /* eslint-disable react/prop-types */
 import { Link } from 'react-router-dom';
+import { formatTicketStubDate } from '../utils/eventLocalTime';
 import { eventHref } from '../utils/eventSeo';
 import { sellTicketsPathForEvent } from '../utils/sellEventPrefill';
 import HomeTicketStub from './HomeTicketStub';
@@ -22,12 +23,13 @@ export default function EventCard({
 
   const title = event.name || 'אירוע';
   const city = String(event.city || '').trim();
-  const count =
+  const datesCount =
     typeof dateVariantCount === 'number' && Number.isFinite(dateVariantCount) && dateVariantCount > 0
       ? dateVariantCount
       : event?.date
         ? 1
-        : null;
+        : 0;
+  const when = datesCount === 1 ? formatTicketStubDate(event?.date) : null;
   const buyHref = eventHref(event);
   const sellHref = sellTicketsPathForEvent(event);
 
@@ -35,7 +37,9 @@ export default function EventCard({
     <HomeTicketStub
       title={title}
       city={city}
-      count={count}
+      count={datesCount > 1 ? datesCount : null}
+      dateLabel={when?.primary || ''}
+      dateSub={when?.sub || ''}
       gradientIndex={gradientIndex}
       onActivate={onNavigate}
     >
