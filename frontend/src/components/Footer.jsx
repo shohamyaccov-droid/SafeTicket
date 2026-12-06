@@ -94,6 +94,15 @@ const Footer = () => {
               <li>
                 <Link to="/">אירועים</Link>
               </li>
+              <li>
+                <Link to="/today">הופעות היום</Link>
+              </li>
+              <li>
+                <Link to="/last-minute">הדקה ה-90</Link>
+              </li>
+              <li>
+                <Link to="/venues">אולמות והיכלים</Link>
+              </li>
             </ul>
           </div>
         </div>

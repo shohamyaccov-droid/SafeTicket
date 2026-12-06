@@ -1,0 +1,7 @@
+{{ recipient_name }},
+
+תודה שהשתמשת ב-TradeTix עבור {{ event_name }}.
+אם הכרטיס היה תקין, 20 שניות של משוב יעזרו לאחרים לקנות בראש שקט.
+
+Trustpilot: {{ trustpilot_url }}
+{% if google_url %}Google: {{ google_url }}{% endif %}

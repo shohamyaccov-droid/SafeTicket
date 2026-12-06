@@ -114,6 +114,15 @@ function sendHtml(res, html, cacheControl) {
 
 const app = express();
 
+const INDEXNOW_KEY = (process.env.INDEXNOW_KEY || 'tradetixindexnow2026').trim();
+
+app.get(`/${INDEXNOW_KEY}.txt`, (_req, res) => {
+  res
+    .type('text/plain; charset=utf-8')
+    .set('Cache-Control', 'public, max-age=3600')
+    .send(INDEXNOW_KEY);
+});
+
 app.get('/robots.txt', (_req, res) => {
   res
     .type('text/plain; charset=utf-8')
@@ -134,7 +143,7 @@ app.get('/llms.txt', (_req, res) => {
     .send(fs.readFileSync(file, 'utf8'));
 });
 
-const SITEMAP_STATIC_PATHS = ['/', '/how-it-works', '/how-to-sell', '/faq', '/safe-ticket-buying-guide', '/facebook-vs-tradetix', '/about', '/contact', '/terms', '/privacy', '/refunds', '/buyer-guarantee', '/accessibility', '/sell/new'];
+const SITEMAP_STATIC_PATHS = ['/', '/today', '/last-minute', '/venues', '/venues/pais-arena-jerusalem', '/venues/menora-mivtachim', '/venues/park-hayarkon', '/venues/caesarea-amphitheater', '/venues/bloomfield-stadium', '/venues/live-park-rishon', '/how-it-works', '/how-to-sell', '/faq', '/safe-ticket-buying-guide', '/facebook-vs-tradetix', '/about', '/contact', '/terms', '/privacy', '/refunds', '/buyer-guarantee', '/accessibility', '/sell/new'];
 
 function sitemapLoc(pathname) {
   return pathname === '/' ? `${PUBLIC_ORIGIN}/` : `${PUBLIC_ORIGIN}${pathname}`;

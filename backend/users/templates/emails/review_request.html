@@ -1,0 +1,20 @@
+{% extends "emails/base.html" %}
+{% block title %}איך הייתה ההופעה? — {{ site_name }}{% endblock %}
+{% block preheader %}20 שניות של משוב עוזרות לאחרים לקנות בראש שקט.{% endblock %}
+{% block hero_title %}איך הייתה ההופעה?{% endblock %}
+{% block hero_subtitle %}תודה שהשתמשת ב-TradeTix.{% endblock %}
+{% block content %}
+  <p style="margin:0 0 16px;font-size:16px;">{{ recipient_name }},</p>
+  <p style="margin:0 0 18px;font-size:16px;">
+    תודה שהשתמשת ב-TradeTix עבור <strong>{{ event_name }}</strong>.
+    אם הכרטיס היה תקין, 20 שניות של משוב יעזרו לאחרים לקנות בראש שקט.
+  </p>
+  <div style="margin:24px 0;text-align:right;">
+    <a href="{{ trustpilot_url }}" style="display:inline-block;min-height:44px;padding:12px 22px;background:#0045af;color:#ffffff;text-decoration:none;border-radius:999px;font-weight:700;">כתבו ביקורת ב-Trustpilot</a>
+  </div>
+  {% if google_url %}
+  <div style="margin:8px 0 18px;text-align:right;">
+    <a href="{{ google_url }}" style="display:inline-block;min-height:44px;padding:12px 22px;background:#ffffff;color:#0045af;text-decoration:none;border-radius:999px;border:1px solid #0045af;font-weight:700;">ביקורת בגוגל</a>
+  </div>
+  {% endif %}
+{% endblock %}

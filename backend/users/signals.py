@@ -6,12 +6,13 @@ Marketplace offer/order emails are not sent via signals: see users.notifications
 """
 import logging
 
+from django.db import transaction
 from django.db.models import Q
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
 
-from .models import Order, Ticket, TicketAlert
+from .models import Event, Order, Ticket, TicketAlert
 from .payout_ledger import ensure_seller_payout_for_order
 from .ticket_alert_matching import (
     listing_available_quantity,
@@ -79,6 +80,25 @@ def create_seller_payout_ledger_on_paid_order(sender, instance, **kwargs):
             'create_seller_payout_ledger_on_paid_order: suppressed error order_id=%s',
             instance.pk,
         )
+
+
+@receiver(post_save, sender=Event)
+def notify_indexnow_on_event_save(sender, instance, **kwargs):
+    """Ping IndexNow after an event is saved. Never blocks the save."""
+    update_fields = kwargs.get('update_fields')
+    if update_fields is not None and set(update_fields) <= {'view_count', 'updated_at'}:
+        return
+    try:
+        from users.indexnow import event_indexnow_urls, notify_indexnow
+
+        urls = event_indexnow_urls(instance)
+
+        def _ping():
+            notify_indexnow(urls)
+
+        transaction.on_commit(_ping)
+    except Exception:
+        logger.exception('notify_indexnow_on_event_save: suppressed error event_id=%s', instance.pk)
 
 
 

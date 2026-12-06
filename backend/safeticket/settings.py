@@ -728,6 +728,15 @@ PUBLIC_SITE_ORIGIN = (
     _PUBLIC_FROM_ENV
     or ('' if DEBUG else _PROD_WEB_ORIGIN)
 ).rstrip('/')
+
+# IndexNow (Bing / ChatGPT Search). The key is public verification text, not a secret.
+# Set INDEXNOW_KEY in production and serve https://<host>/<INDEXNOW_KEY>.txt
+# No ping is sent unless INDEXNOW_ENABLED=true. The test runner never pings.
+INDEXNOW_KEY = (os.environ.get('INDEXNOW_KEY') or 'tradetixindexnow2026').strip()
+INDEXNOW_ENABLED = (os.environ.get('INDEXNOW_ENABLED') or '').strip().lower() in ('1', 'true', 'yes')
+INDEXNOW_HOST = (os.environ.get('INDEXNOW_HOST') or 'https://www.tradetix.co.il').strip().rstrip('/')
+# Optional Google review link for the post-event email. Leave empty until the profile is live.
+GOOGLE_BUSINESS_REVIEW_URL = (os.environ.get('GOOGLE_BUSINESS_REVIEW_URL') or '').strip()
 # Transactional templates: users/templates/emails/*.html (+ .txt); sent via users.notifications.
 
 # Cache for OTP storage (10 min TTL). LocMem is per-worker; set REDIS_URL on Render for shared cache.

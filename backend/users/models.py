@@ -912,6 +912,16 @@ class Order(models.Model):
         default=0,
         help_text='Platform keep after affiliate split (15% without coupon; 5% with coupon)',
     )
+    review_request_sent_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='When the buyer post-event review email was sent. Null means not sent.',
+    )
+    seller_review_request_sent_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='When the seller post-event review email was sent. Null means not sent.',
+    )
 
     def covers_ticket(self, ticket_id):
         """True if this order includes the given ticket (FK or JSON list; int/str safe)."""

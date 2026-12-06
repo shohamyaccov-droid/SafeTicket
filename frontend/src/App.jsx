@@ -57,6 +57,10 @@ const BuyerGuaranteePage = lazy(() => import('./pages/BuyerGuaranteePage'));
 const AccessibilityPage = lazy(() => import('./pages/AccessibilityPage'));
 const CancelTransactionPage = lazy(() => import('./pages/CancelTransactionPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const TodayEventsPage = lazy(() => import('./pages/TodayEventsPage'));
+const LastMinuteEventsPage = lazy(() => import('./pages/LastMinuteEventsPage'));
+const VenuesIndexPage = lazy(() => import('./pages/VenuesIndexPage'));
+const VenueLandingPage = lazy(() => import('./pages/VenueLandingPage'));
 const PaymeCheckoutSuccess = lazy(() => import('./pages/PaymeCheckoutSuccess'));
 const PaymeCheckoutCancel = lazy(() => import('./pages/PaymeCheckoutCancel'));
 const PaymeCheckoutFailure = lazy(() => import('./pages/PaymeCheckoutFailure'));
@@ -336,6 +340,10 @@ function App() {
                 }
               />
               <Route path="/admin/verification" element={routeElement(<AdminVerificationPage />, <DashboardSkeleton />)} />
+              <Route path="/today" element={routeElement(<TodayEventsPage />)} />
+              <Route path="/last-minute" element={routeElement(<LastMinuteEventsPage />)} />
+              <Route path="/venues" element={routeElement(<VenuesIndexPage />)} />
+              <Route path="/venues/:slug" element={routeElement(<VenueLandingPage />)} />
               <Route path="/faq" element={routeElement(<FAQ />)} />
               <Route path="/how-it-works" element={routeElement(<HowItWorksPage />)} />
               <Route path="/how-to-sell" element={routeElement(<HowToSellPage />)} />

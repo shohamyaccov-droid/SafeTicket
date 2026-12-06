@@ -654,3 +654,26 @@ def send_seller_reminder_email(
             'dashboard_url': _dashboard_url(),
         },
     )
+
+
+def send_review_request_email(to_email: str, recipient_name: str, event_name: str) -> bool:
+    """One short Hebrew review request. Returns False instead of raising."""
+    trustpilot = 'https://www.trustpilot.com/evaluate/tradetix.co.il'
+    google = (getattr(settings, 'GOOGLE_BUSINESS_REVIEW_URL', '') or '').strip()
+    try:
+        sent = send_branded_email(
+            subject='איך הייתה ההופעה? 20 שניות שיעזרו לאחרים לקנות בראש שקט 🙌',
+            to_email=to_email,
+            template_basename='review_request',
+            fail_silently=True,
+            context={
+                'recipient_name': recipient_name or 'היי',
+                'event_name': event_name,
+                'trustpilot_url': trustpilot,
+                'google_url': google,
+            },
+        )
+        return int(sent or 0) > 0
+    except Exception:
+        logger.exception('send_review_request_email failed recipient=%s', to_email)
+        return False

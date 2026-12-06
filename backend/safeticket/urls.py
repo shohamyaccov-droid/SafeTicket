@@ -53,6 +53,13 @@ def llms_txt(_request):
     return HttpResponse('TradeTix llms.txt missing', status=404, content_type='text/plain; charset=utf-8')
 
 
+def indexnow_key_file(_request, key):
+    expected = (getattr(settings, 'INDEXNOW_KEY', '') or '').strip()
+    if not expected or key != expected:
+        raise Http404
+    return HttpResponse(expected, content_type='text/plain; charset=utf-8')
+
+
 def sitemap_xml(_request):
     from users.seo import cached_sitemap_xml
 
@@ -132,6 +139,7 @@ urlpatterns = [
         name='apple_pay_domain_association',
     ),
     path('robots.txt', robots_txt, name='robots_txt'),
+    re_path(r'^(?P<key>[A-Za-z0-9-]{8,128})\.txt$', indexnow_key_file, name='indexnow_key_file'),
     path('llms.txt', llms_txt, name='llms_txt'),
     path('sitemap.xml', sitemap_xml, name='sitemap_xml'),
     path('admin/', admin.site.urls),

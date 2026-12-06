@@ -728,6 +728,7 @@ def _organization_json_ld(origin: str) -> dict[str, Any]:
             'email': 'tradetix.support@gmail.com',
             'availableLanguage': ['Hebrew', 'he'],
         },
+        'sameAs': ['https://www.trustpilot.com/review/tradetix.co.il'],
     }
 
 
@@ -954,6 +955,11 @@ def get_static_page_seo(path: str) -> dict[str, Any] | None:
         route = route.rstrip('/') or '/'
     origin = frontend_origin()
     og_image = f'{origin}/og-share.png'
+    from users.geo_pages import geo_static_page
+
+    geo = geo_static_page(route, origin)
+    if geo:
+        return geo
     if route == '/how-it-works':
         page = _load_content_json('how-it-works.json')
         return {
@@ -1195,6 +1201,15 @@ SITEMAP_STATIC_PATHS = (
     '/safe-ticket-buying-guide',
     '/facebook-vs-tradetix',
     '/sell/new',
+    '/today',
+    '/last-minute',
+    '/venues',
+    '/venues/pais-arena-jerusalem',
+    '/venues/menora-mivtachim',
+    '/venues/park-hayarkon',
+    '/venues/caesarea-amphitheater',
+    '/venues/bloomfield-stadium',
+    '/venues/live-park-rishon',
 )
 
 

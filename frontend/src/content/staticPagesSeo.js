@@ -1,6 +1,7 @@
 import { createRequire } from 'module';
 import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from '../utils/siteSeo.js';
 import { buildHowItWorksCrawlerHtml, buildHowToJsonLd } from './howItWorksRender.js';
+import { buildOrganizationJsonLd, geoLandingSeo } from './geoLandingSeo.js';
 
 const require = createRequire(import.meta.url);
 const howItWorks = require('./how-it-works.json');
@@ -162,20 +163,7 @@ function buildGuideSeo(page, origin) {
 }
 
 function buildHomeOrganizationJsonLd(origin) {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'Organization',
-    name: 'TradeTix',
-    url: `${origin}/`,
-    logo: `${origin}/icon-512.png`,
-    email: 'tradetix.support@gmail.com',
-    contactPoint: {
-      '@type': 'ContactPoint',
-      contactType: 'customer support',
-      email: 'tradetix.support@gmail.com',
-      availableLanguage: ['Hebrew', 'he'],
-    },
-  };
+  return buildOrganizationJsonLd(origin);
 }
 
 function buildHomeCrawlerHtml() {
@@ -196,6 +184,23 @@ function withBreadcrumb(payload, origin, path, name) {
 export function getStaticPageSeo(pathname, origin) {
   const path = pathname === '' ? '/' : pathname.startsWith('/') ? pathname : `/${pathname}`;
   const base = String(origin || 'https://tradetix.co.il').replace(/\/$/, '');
+  const geo = geoLandingSeo(path, base);
+  if (geo) {
+    return withBreadcrumb(
+      {
+        seo_title: geo.seo_title,
+        seo_description: geo.seo_description,
+        canonical_url: geo.canonical_url,
+        og_image: geo.og_image,
+        json_ld: geo.json_ld,
+        extra_json_ld: geo.extra_json_ld,
+        crawler_html: geo.crawler_html,
+      },
+      base,
+      path,
+      geo.crumb,
+    );
+  }
   if (path === '/how-it-works') {
     return withBreadcrumb(
       {
