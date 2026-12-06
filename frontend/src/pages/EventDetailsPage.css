@@ -2853,3 +2853,282 @@ a.event-hero-artist:hover {
   padding: 0 1rem;
 }
 
+/* Mobile map sheet — hidden on desktop so the split layout stays unchanged */
+.event-mobile-sticky-header,
+.event-sheet-handle,
+.event-map-return-pill,
+.venue-map-recede-overlay,
+.venue-map-sentinel {
+  display: none;
+}
+
+.venue-map-recede {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: center top;
+}
+
+@media (max-width: 767px) {
+  .event-details-container--no-map .venue-map-sticky-container {
+    display: none;
+  }
+
+  .event-details-container--map-sheet {
+    --event-sheet-top: calc(var(--event-nav-offset, 0px) + var(--event-sticky-header-h, 52px));
+    padding-top: 0;
+    padding-inline: 0;
+    overflow-x: clip;
+  }
+
+  .event-details-container--map-sheet .event-header {
+    display: none;
+  }
+
+  .event-details-container--map-sheet .event-mobile-sticky-header {
+    display: flex;
+    position: sticky;
+    top: var(--event-nav-offset, 0px);
+    z-index: 30;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.35rem 0.75rem;
+    padding-top: calc(0.35rem + env(safe-area-inset-top, 0px));
+    min-height: 52px;
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+    box-sizing: border-box;
+  }
+
+  .event-mobile-sticky-back {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #0045af;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .event-mobile-sticky-copy {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .event-mobile-sticky-title {
+    margin: 0;
+    font-family: 'Heebo', 'Assistant', sans-serif;
+    font-size: 0.98rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .event-mobile-sticky-meta {
+    margin: 0.1rem 0 0;
+    font-family: 'Space Grotesk', 'Assistant', sans-serif;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    color: #475569;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .event-details-container--map-sheet.is-map-scrolled .event-map-return-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 0.7rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 999px;
+    background: #fff;
+    color: #0045af;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .event-details-container--map-sheet .tickets-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    overflow: visible;
+  }
+
+  .event-details-container--map-sheet .event-tickets-section,
+  .event-details-container--map-sheet .tickets-split-container,
+  .event-details-container--map-sheet .event-details-map-list-stack {
+    display: contents;
+  }
+
+  .event-details-container--map-sheet .venue-map-sentinel {
+    display: block;
+    order: 1;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .event-details-container--map-sheet .venue-map-sticky-container {
+    order: 1;
+    position: sticky;
+    top: var(--event-sheet-top);
+    z-index: 10;
+    height: clamp(250px, 40vh, 360px);
+    height: clamp(250px, 40dvh, 360px);
+    min-height: 250px;
+    max-height: 360px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #f8fafc;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    align-self: stretch;
+  }
+
+  .event-details-container--map-sheet .venue-map-recede-overlay {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: #0f172a;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .event-details-container--map-sheet .venue-map-card,
+  .event-details-container--map-sheet .venue-map-card-content,
+  .event-details-container--map-sheet .venue-map-sticky-container .interactive-map-container,
+  .event-details-container--map-sheet .venue-map-sticky-container .venue-map-wrapper,
+  .event-details-container--map-sheet .tickets-split-container--ramat-gan .venue-map-card,
+  .event-details-container--map-sheet .tickets-split-container--ramat-gan .venue-map-card-content,
+  .event-details-container--map-sheet .tickets-split-container--ramat-gan .ramat-gan-map-scroll-wrapper,
+  .event-details-container--map-sheet .tickets-split-container--ramat-gan .interactive-stadium-map,
+  .event-details-container--map-sheet .tickets-split-container--ramat-gan .interactive-stadium-map__canvas-wrap {
+    min-height: 0 !important;
+    max-height: none !important;
+    height: 100% !important;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .event-details-container--map-sheet .venue-map-card {
+    border: 0;
+    overflow: hidden;
+  }
+
+  .event-details-container--map-sheet .venue-map-card-header {
+    display: none;
+  }
+
+  .event-details-container--map-sheet .venue-map-footer-label {
+    display: none;
+  }
+
+  .event-details-container--map-sheet .venue-map-card-content,
+  .event-details-container--map-sheet .bloomfield-concert-map-scroll-wrapper,
+  .event-details-container--map-sheet .ramat-gan-map-scroll-wrapper {
+    touch-action: pan-x pan-y pinch-zoom;
+    overflow: hidden;
+  }
+
+  .event-details-container--map-sheet .event-sheet-cap {
+    order: 2;
+    position: sticky;
+    top: var(--event-sheet-top);
+    z-index: 25;
+    margin-top: -16px;
+    margin-bottom: 0;
+    padding-top: 0.15rem;
+    background: #fff;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+  }
+
+  .event-details-container--map-sheet.is-map-scrolled .event-sheet-cap {
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .event-details-container--map-sheet .event-sheet-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0.35rem 0 0.15rem;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .event-sheet-handle-pill {
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 9999px;
+    background: #d1d5db;
+  }
+
+  .event-details-container--map-sheet .section-title-row {
+    order: 3;
+    position: relative;
+    z-index: 20;
+    margin: 0;
+    padding: 0.35rem 0.85rem 0.15rem;
+    background: #fff;
+  }
+
+  .event-details-container--map-sheet .tickets-list-container {
+    order: 4;
+    position: relative;
+    z-index: 20;
+    margin: 0;
+    padding-inline: 0.75rem;
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    background: #fff;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .event-details-container--map-sheet .section-title-row.event-sheet-cap + .tickets-split-container,
+  .event-details-container--map-sheet .tickets-list-container {
+    background: #fff;
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .event-details-container--map-sheet .venue-map-recede {
+    transform: none !important;
+  }
+
+  .event-details-container--map-sheet .venue-map-recede-overlay {
+    opacity: 0 !important;
+  }
+}
+
+html.a11y-no-animations .event-details-container--map-sheet .venue-map-recede {
+  transform: none !important;
+}
+
+html.a11y-no-animations .event-details-container--map-sheet .venue-map-recede-overlay {
+  opacity: 0 !important;
+}
+

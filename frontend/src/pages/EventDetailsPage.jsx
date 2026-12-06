@@ -976,12 +976,94 @@ const EventDetailsPage = () => {
   const isSultansPoolVenue =
     canonicalVenueForMap === VENUE_SULTANS_POOL ||
     isSultansPoolVenueName(event?.venue_detail?.name);
+  const hasVenueMap = Boolean(
+    isMenoraVenue ||
+    isBloomfieldVenue ||
+    isJerusalemArenaVenue ||
+    isRamatGanVenue ||
+    isCaesareaVenue ||
+    isSultansPoolVenue ||
+    (event?.venue && VENUE_MAPS[event.venue]) ||
+    (event?.venue_detail?.name && VENUE_MAPS[event.venue_detail.name])
+  );
+  const eventPageRef = useRef(null);
+
+  const revealVenueMap = useCallback(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      || document.documentElement.classList.contains('a11y-no-animations');
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }, []);
 
   useEffect(() => {
     setRamatGanSectionFilter(null);
     setRamatGanSelectedSectionId(null);
     setSultansPoolActiveZone(null);
   }, [eventKey]);
+
+  useEffect(() => {
+    if (!hasVenueMap) return undefined;
+    const root = eventPageRef.current;
+    if (!root) return undefined;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let raf = 0;
+
+    const apply = () => {
+      const nav = document.querySelector('.navbar');
+      const navH = nav ? Math.round(nav.getBoundingClientRect().height) : 0;
+      root.style.setProperty('--event-nav-offset', `${navH}px`);
+      const header = root.querySelector('.event-mobile-sticky-header');
+      const headerH = header ? Math.round(header.getBoundingClientRect().height) : 0;
+      root.style.setProperty('--event-sticky-header-h', `${headerH}px`);
+
+      const recede = root.querySelector('.venue-map-recede');
+      const overlay = root.querySelector('.venue-map-recede-overlay');
+      const mapBox = root.querySelector('.venue-map-sticky-container');
+      const reduceMotion = motionMq.matches
+        || document.documentElement.classList.contains('a11y-no-animations');
+      if (!mq.matches || !recede || !mapBox) {
+        if (recede) recede.style.transform = '';
+        if (overlay) overlay.style.opacity = '0';
+        root.classList.remove('is-map-scrolled');
+        return;
+      }
+      const mapH = mapBox.getBoundingClientRect().height || 280;
+      const stickLine = navH + headerH;
+      const anchor = root.querySelector('.venue-map-sentinel') || mapBox;
+      const mapDocTop = anchor.getBoundingClientRect().top + window.scrollY;
+      const traveled = window.scrollY - (mapDocTop - stickLine);
+      const progress = Math.min(1, Math.max(0, traveled / mapH));
+      if (reduceMotion) {
+        recede.style.transform = '';
+        if (overlay) overlay.style.opacity = '0';
+      } else {
+        const scale = 1 - 0.05 * progress;
+        const shift = -16 * progress;
+        recede.style.transform = `translate3d(0, ${shift.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        if (overlay) overlay.style.opacity = (0.15 * progress).toFixed(3);
+      }
+      root.classList.toggle('is-map-scrolled', progress > 0.4);
+    };
+
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        apply();
+      });
+    };
+
+    apply();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    mq.addEventListener?.('change', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      mq.removeEventListener?.('change', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [hasVenueMap, eventKey]);
 
   const ramatGanActiveListingsSummary = useMemo(
     () => (isRamatGanVenue ? buildRamatGanActiveListingsSummary(ticketGroups) : {}),
@@ -1294,7 +1376,10 @@ const EventDetailsPage = () => {
     : `כרטיסים ל${eventName}`;
 
   return (
-    <article className="event-details-container">
+    <article
+      ref={eventPageRef}
+      className={`event-details-container${hasVenueMap ? ' event-details-container--map-sheet' : ' event-details-container--no-map'}`}
+    >
       <PageSeo
         title={documentTitle}
         description={metaDescription}
@@ -1308,6 +1393,29 @@ const EventDetailsPage = () => {
         <meta name="twitter:image" content={ogImageAbsolute} />
       </Helmet>
       <EventJsonLd jsonLd={event.json_ld} event={event} tickets={tickets} />
+      {hasVenueMap ? (
+        <div className="event-mobile-sticky-header" dir="rtl">
+          <button
+            type="button"
+            className="event-mobile-sticky-back"
+            onClick={() => navigate(-1)}
+            aria-label="חזרה לעמוד הקודם"
+          >
+            →
+          </button>
+          <div className="event-mobile-sticky-copy">
+            <p className="event-mobile-sticky-title">{event.name}</p>
+            <p className="event-mobile-sticky-meta">
+              <span>{formatEventDateTimeWithLocality(event.date, event)}</span>
+              <span aria-hidden="true"> · </span>
+              <span>{formatEventLocation(event)}</span>
+            </p>
+          </div>
+          <button type="button" className="event-map-return-pill" onClick={revealVenueMap}>
+            מפת אולם
+          </button>
+        </div>
+      ) : null}
       <header className="event-header">
         <BreadcrumbNav items={eventBreadcrumbs} />
         <button type="button" onClick={() => navigate(-1)} className="back-button" aria-label="חזרה לעמוד הקודם">
@@ -1395,7 +1503,12 @@ const EventDetailsPage = () => {
       <div className="tickets-section">
         {/* Filters and Sort Bar — hidden when the event has no tickets at all */}
         {tickets.length > 0 ? (
-        <div className="filters-sort-bar event-details-filters-sort-bar">
+        <div className={`filters-sort-bar event-details-filters-sort-bar${hasVenueMap ? ' event-sheet-cap' : ''}`}>
+          {hasVenueMap ? (
+            <button type="button" className="event-sheet-handle" onClick={revealVenueMap} aria-label="חזרה למפת האולם">
+              <span className="event-sheet-handle-pill" aria-hidden="true" />
+            </button>
+          ) : null}
           {/* Mobile Filter Toggle Button */}
           <button
             type="button"
@@ -1495,7 +1608,12 @@ const EventDetailsPage = () => {
         ) : null}
 
         <section className="event-tickets-section" aria-labelledby="event-tickets-heading">
-        <div className="section-title-row">
+        <div className={`section-title-row${hasVenueMap && tickets.length === 0 ? ' event-sheet-cap' : ''}`}>
+          {hasVenueMap && tickets.length === 0 ? (
+            <button type="button" className="event-sheet-handle" onClick={revealVenueMap} aria-label="חזרה למפת האולם">
+              <span className="event-sheet-handle-pill" aria-hidden="true" />
+            </button>
+          ) : null}
           <h2 id="event-tickets-heading" className="section-title">כרטיסים זמינים</h2>
           <div className="live-refresh-controls">
             <span className="live-indicator" title="עדכון אוטומטי כל 15 שניות">
@@ -1529,8 +1647,11 @@ const EventDetailsPage = () => {
             display:contents on this wrapper — see EventDetailsPage.css).
           */}
           <div className="event-details-map-list-stack">
+          {/* Static anchor so the mobile recede effect ignores sticky visual offset */}
+          <div className="venue-map-sentinel" aria-hidden="true" />
           {/* Sticky Map Container (Left side in RTL) */}
-          <aside className="venue-map-sticky-container max-md:sticky max-md:top-0 max-md:z-40 max-md:border-b max-md:border-slate-200 max-md:shadow-[0_4px_12px_rgba(15,23,42,0.08)]" aria-label="מפת אולם">
+          <aside className="venue-map-sticky-container" aria-label="מפת אולם">
+            <div className="venue-map-recede">
             <div className="venue-map-card">
               <div className="venue-map-card-header">
                 <h3>
@@ -1675,6 +1796,8 @@ const EventDetailsPage = () => {
                   })()}
                   <p className="venue-map-footer-label" aria-hidden="true">מפת האולם</p>
                 </div>
+            </div>
+            <div className="venue-map-recede-overlay" aria-hidden="true" />
             </div>
           </aside>
 
