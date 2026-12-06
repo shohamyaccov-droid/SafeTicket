@@ -81,6 +81,55 @@
   min-height: 420px;
 }
 
+.hero-light-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hero-light-veil__orb {
+  position: absolute;
+  width: min(46vw, 520px);
+  height: min(46vw, 520px);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 69, 175, 0.55) 0%, rgba(0, 69, 175, 0) 68%);
+  transform: translate3d(0, 0, 0);
+  animation: hero-veil-drift 16s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+
+.hero-light-veil__orb--a {
+  inset-inline-start: -8%;
+  top: -18%;
+}
+
+.hero-light-veil__orb--b {
+  inset-inline-end: -10%;
+  bottom: -28%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0) 70%);
+  animation-duration: 20s;
+  animation-direction: alternate-reverse;
+}
+
+.hero-light-veil__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes hero-veil-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-6%, 5%, 0); }
+}
+
+.hero-stack,
+.hero-buyer-guarantee {
+  position: relative;
+  z-index: 2;
+}
+
 /* BuyerGuarantee: in-flow ≤1279px (avoids overlapping centered search); collapsed aside + absolute card ≥1280px */
 .hero-buyer-guarantee {
   width: 100%;
@@ -125,10 +174,10 @@
   }
 
   .hero-title {
-    font-size: 1.32rem;
-    margin-bottom: 0.55rem;
+    font-size: 1.55rem;
+    margin-bottom: 0.7rem;
     letter-spacing: -0.02em;
-    line-height: 1.25;
+    line-height: 1.14;
   }
 
   .hero-blessing {
@@ -165,6 +214,16 @@
   .hero-search-section {
     background-attachment: scroll;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-light-veil__orb {
+    animation: none;
+  }
+}
+
+html.a11y-no-animations .hero-light-veil__orb {
+  animation: none;
 }
 
 .hero-stack {
@@ -305,13 +364,37 @@
 }
 
 .hero-title {
-  font-size: 2.5rem;
-  font-weight: 700;
+  font-size: clamp(1.7rem, 4vw, 3.1rem);
+  font-weight: 800;
   color: #ffffff;
-  margin-bottom: 2rem;
+  margin: 0 0 1.15rem;
   font-family: 'Heebo', 'Assistant', sans-serif;
   direction: rtl;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+
+.hero-trust-signals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-trust-signals li {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(8, 18, 40, 0.38);
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
 }
 
 .search-wrapper {

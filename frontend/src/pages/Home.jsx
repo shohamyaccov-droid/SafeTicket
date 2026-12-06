@@ -11,6 +11,8 @@ import EmptyState from '../components/EmptyState';
 import EventCard from '../components/EventCard';
 import PerformerCard from '../components/PerformerCard';
 import BuyerGuarantee from '../components/BuyerGuarantee';
+import NumeralSteps from '../components/NumeralSteps';
+import { ESCROW_RELEASE_HOURS, SELLER_FEE_PERCENT } from '../config/legalConfig';
 import { toastError } from '../utils/toast';
 import {
   groupEventsByPerformer,
@@ -547,6 +549,11 @@ const Home = () => {
       )}
 
       <section className="hero-search-section">
+        <div className="hero-light-veil" aria-hidden="true">
+          <span className="hero-light-veil__orb hero-light-veil__orb--a" />
+          <span className="hero-light-veil__orb hero-light-veil__orb--b" />
+          <span className="hero-light-veil__grain" />
+        </div>
         <div className="hero-stack">
           <div className="hero-content">
             <span className="hero-sabbath-badge">אתר שומר שבת</span>
@@ -586,51 +593,17 @@ const Home = () => {
                 />
               </svg>
             </div>
+            <ul className="hero-trust-signals">
+              <li>נאמנות {ESCROW_RELEASE_HOURS} שעות אחרי האירוע</li>
+              <li>עמלת מוכר {SELLER_FEE_PERCENT}%</li>
+            </ul>
           </div>
         </div>
         <aside className="hero-buyer-guarantee" aria-label="ביטחון קונים">
           <BuyerGuarantee />
         </aside>
-        <ol className="hero-trust-ribbon" aria-label="שלושת השלבים עם TradeTix">
-          <li className="hero-trust-item">
-            <span className="hero-trust-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
-                <path d="M20 20L16.5 16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            </span>
-            <span className="hero-trust-text">1. חיפוש</span>
-            <span className="hero-trust-sep" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <path d="M15 6L9 12L15 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </span>
-          </li>
-          <li className="hero-trust-item">
-            <span className="hero-trust-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path d="M12 3L20 7V12C20 16.418 16.418 20 12 21C7.582 20 4 16.418 4 12V7L12 3Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-                <path d="M9 12L11 14L15 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </span>
-            <span className="hero-trust-text">2. אימות</span>
-            <span className="hero-trust-sep" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <path d="M15 6L9 12L15 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </span>
-          </li>
-          <li className="hero-trust-item">
-            <span className="hero-trust-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path d="M4 10L12 4L20 10V20H4V10Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-                <path d="M9 20V12H15V20" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-              </svg>
-            </span>
-            <span className="hero-trust-text">3. כניסה</span>
-          </li>
-        </ol>
       </section>
+      <NumeralSteps />
 
       <section ref={resultsRef} className="home-layout" aria-label="אירועים ואמנים">
         {inventoryEvents.length === 0 &&

@@ -1,10 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { openCookieSettings, readCookieConsent, writeCookieConsent } from '../utils/cookieConsent';
 import './CookieBanner.css';
 
 export default function CookieBanner() {
   const [open, setOpen] = useState(() => !readCookieConsent());
+  const bannerRef = useRef(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!open) {
+      root.style.removeProperty('--tt-cookie-offset');
+      return undefined;
+    }
+    const el = bannerRef.current;
+    if (!el) return undefined;
+    const apply = () => {
+      root.style.setProperty('--tt-cookie-offset', `${el.offsetHeight + 24}px`);
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--tt-cookie-offset');
+    };
+  }, [open]);
 
   useEffect(() => {
     const onOpen = () => setOpen(true);
@@ -20,7 +41,7 @@ export default function CookieBanner() {
   };
 
   return (
-    <div className="cookie-banner" dir="rtl" role="dialog" aria-label="הגדרות עוגיות">
+    <div ref={bannerRef} className="cookie-banner" dir="rtl" role="dialog" aria-label="הגדרות עוגיות">
       <p>
         אנו משתמשים בעוגיות חיוניות להפעלת האתר ובעוגיות מדידה ושיווק (Google, Meta, PostHog) לשיפור
         השירות והתאמת מודעות. המשך הגלישה מהווה הסכמה, וניתן להשבית עוגיות לא-חיוניות בכל עת.{' '}

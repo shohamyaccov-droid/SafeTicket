@@ -1026,7 +1026,7 @@ def get_static_page_seo(path: str) -> dict[str, Any] | None:
                 f'<p>{_xml_attr(DEFAULT_SITE_DESCRIPTION)}</p>'
                 '<p>TradeTix היא זירת מסחר בטוחה לכרטיסים יד שנייה בישראל. '
                 'קנייה ומכירה עם תשלום מאובטח והגנה על הכסף.</p>'
-                '<ol><li>חיפוש</li><li>אימות</li><li>כניסה</li></ol>'
+                '<ol><li>בחירת כרטיס ומושב ותשלום מאובטח</li><li>קבלת הכרטיס דיגיטלית מיד</li><li>הכסף עובר למוכר 36 שעות אחרי תום האירוע</li></ol>'
                 '</article>'
             ),
         }

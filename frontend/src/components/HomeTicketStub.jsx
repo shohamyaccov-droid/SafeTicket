@@ -55,6 +55,15 @@ export default function HomeTicketStub({
   const cityLabel = String(city || '').trim();
   const displayTitle = titleWithoutRepeatedCity(title, cityLabel);
 
+  const onPointerMove = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = ((event.clientX - rect.left) / rect.width) * 100;
+    const y = ((event.clientY - rect.top) / rect.height) * 100;
+    event.currentTarget.style.setProperty('--mx', `${x}%`);
+    event.currentTarget.style.setProperty('--my', `${y}%`);
+  };
+
   const inner = (
     <>
       <div className="ta" style={{ background: ticketGradient(gradientIndex) }}>
@@ -86,7 +95,7 @@ export default function HomeTicketStub({
 
   if (href) {
     return (
-      <article className="tk" role="listitem">
+      <article className="tk" role="listitem" onPointerMove={onPointerMove}>
         <Link to={href} className="tk-hit" aria-label={title}>
           {inner}
         </Link>
@@ -100,6 +109,7 @@ export default function HomeTicketStub({
       role="link"
       tabIndex={0}
       aria-label={title}
+      onPointerMove={onPointerMove}
       onClick={(e) => {
         if (e.target.closest('a, button')) return;
         onActivate?.();

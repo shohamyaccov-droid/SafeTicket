@@ -1,0 +1,128 @@
+.numeral-steps {
+  width: min(960px, calc(100% - 1.5rem));
+  margin: 1.25rem auto 0.25rem;
+  padding: 1rem;
+  box-sizing: border-box;
+  direction: rtl;
+  background: #fff;
+  border: 1px solid #d6e4ff;
+  border-radius: 16px;
+}
+
+.numeral-steps__title {
+  margin: 0 0 0.85rem;
+  font-family: 'Heebo', 'Assistant', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  color: #0b1b4a;
+}
+
+.numeral-steps__tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.numeral-steps__tab {
+  position: relative;
+  min-height: 64px;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #d6e4ff;
+  border-radius: 12px;
+  background: #f8fbff;
+  color: #0b1b4a;
+  text-align: start;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.numeral-steps__tab.is-active {
+  border-color: #0045af;
+  background: #f3f7ff;
+}
+
+.numeral-steps__num {
+  display: block;
+  font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: #0045af;
+}
+
+.numeral-steps__label {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.numeral-steps__track {
+  height: 2px;
+  margin: 0.75rem 0;
+  background: #e5eefc;
+  overflow: hidden;
+}
+
+.numeral-steps__track span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: right center;
+  background: #0045af;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.numeral-steps__panel {
+  min-height: 3.2rem;
+}
+
+.numeral-steps__panel p {
+  margin: 0;
+  color: #1f2937;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 640px) {
+  .numeral-steps {
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .numeral-steps__title {
+    margin-bottom: 0.55rem;
+    font-size: 1.15rem;
+  }
+
+  .numeral-steps__tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0.4rem;
+  }
+
+  .numeral-steps__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .numeral-steps__track span {
+    transition: none;
+  }
+}
+
+html.a11y-no-animations .numeral-steps__track span {
+  transition: none;
+}
