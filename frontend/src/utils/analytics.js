@@ -10,6 +10,7 @@
  */
 
 import { API_URL } from '../services/api';
+import { nonEssentialAllowed } from './cookieConsent';
 import { trackGa4Event } from './ga4';
 import {
   trackMetaInitiateCheckout,
@@ -107,6 +108,7 @@ export function _resetAnalyticsConversionGuardsForTests() {
  * @param {object} [data]  Optional extra context (e.g. { event_id: 12 })
  */
 export function trackEvent(eventType, path, data = {}) {
+  if (!nonEssentialAllowed()) return;
   try {
     const payload = {
       session_id: getSessionId(),

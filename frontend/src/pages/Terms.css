@@ -66,3 +66,22 @@
 .not-found-home-link:hover {
   background: #1d4ed8;
 }
+
+.terms-card {
+  overflow-wrap: anywhere;
+}
+
+.terms-table {
+  width: 100%;
+  border-collapse: collapse;
+  display: block;
+  overflow-x: auto;
+}
+
+.terms-table th,
+.terms-table td {
+  border: 1px solid #e5e7eb;
+  padding: 0.55rem;
+  text-align: right;
+  vertical-align: top;
+}

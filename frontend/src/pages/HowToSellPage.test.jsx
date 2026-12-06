@@ -57,12 +57,12 @@ describe('HowToSellPage', () => {
     expect(jsonLd['@type']).toBe('FAQPage');
     expect(jsonLd.mainEntity).toHaveLength(3);
     expect(jsonLd.mainEntity[0].name).toBe('איך למכור כרטיס להופעה בצורה בטוחה?');
-    expect(jsonLd.mainEntity[0].acceptedAnswer.text).toContain('שומרת את הכסף בנאמנות (SafePay)');
+    expect(jsonLd.mainEntity[0].acceptedAnswer.text).toContain('שומרת את הכסף בנאמנות');
     expect(jsonLd.mainEntity[1].name).toBe('מה עושים אם נתקעתי עם כרטיס וזמן הביטול עבר?');
     expect(jsonLd.mainEntity[1].acceptedAnswer.text).toContain('0% עמלה');
     expect(jsonLd.mainEntity[2].name).toBe('כמה עולה למכור כרטיס להופעה?');
     expect(jsonLd.mainEntity[2].acceptedAnswer.text).toBe(
-      'ב-TradeTix מכירת הכרטיס היא בחינם - 0% עמלה למוכרים. הקונה נושא בעמלת הפלטפורמה.',
+      'ב-TradeTix מכירת הכרטיס היא בחינם - 0% עמלה למוכרים. הקונה משלם בנפרד דמי ניהול ותפעול האתר.',
     );
   });
 });

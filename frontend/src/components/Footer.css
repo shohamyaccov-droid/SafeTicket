@@ -73,6 +73,17 @@
   font-weight: 600;
 }
 
+.footer-cookie-settings {
+  background: transparent;
+  color: #e5e7eb;
+  border: 1px solid #6b7280;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 0.4rem 0.8rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .footer-shabbat {
   margin-top: 0.45rem !important;
   font-size: 0.8rem;

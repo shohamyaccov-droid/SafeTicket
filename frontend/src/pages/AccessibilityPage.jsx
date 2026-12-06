@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom';
 import PageSeo from '../components/PageSeo';
 import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
+import { LAST_UPDATED_HE, SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '../config/legalConfig';
 import './Terms.css';
-
-const ACCESSIBILITY_EMAIL = 'tradetix.support@gmail.com';
 
 /**
  * הצהרת נגישות — ת״י 5568 / WCAG 2.0 AA.
@@ -21,7 +20,7 @@ const AccessibilityPage = () => {
       <article className="terms-card">
         <h1 className="terms-title">הצהרת נגישות</h1>
         <p style={{ textAlign: 'center', color: '#6b7280', marginBottom: '2rem' }}>
-          עודכן לאחרונה: ספטמבר 2026
+          עודכן לאחרונה: {LAST_UPDATED_HE}
         </p>
 
         <section className="terms-section">
@@ -34,8 +33,7 @@ const AccessibilityPage = () => {
         <section className="terms-section">
           <h2>התאמות נגישות באתר</h2>
           <p>
-            האתר הותאם בהתאם להנחיות הנגישות לתקן הישראלי (ת&quot;י 5568) ולרמת AA. האתר תומך בניווט
-            מקלדת, התאמת ניגודיות צבעים, ותגיות תיאור לתמונות וממשקים.
+            השירות מקוון בלבד, בלי קבלת קהל פיזית. האתר פועל מימין לשמאל, עם ניווט מקלדת, ותפריט נגישות שנשמר במפתח tradetix_a11y_prefs_v1. היעד הוא ת&quot;י 5568 ורמת WCAG 2.0 AA.
           </p>
           <p>
             בנוסף, בכל עמודי האתר זמין תפריט נגישות (הגדלת טקסט, ניגודיות גבוהה, הדגשת קישורים ועוד)
@@ -48,7 +46,8 @@ const AccessibilityPage = () => {
           <p>
             אם נתקלתם בקושי כלשהו או בבעיית נגישות באתר, נשמח שתעדכנו אותנו כדי שנפעל לתקן זאת בהקדם.
             ניתן לפנות אלינו דרך עמוד <Link to="/contact">צור קשר</Link> באתר, או בדוא״ל{' '}
-            <a href={`mailto:${ACCESSIBILITY_EMAIL}`}>{ACCESSIBILITY_EMAIL}</a>
+            <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+            {' '}או בוואטסאפ <a href={SUPPORT_WHATSAPP_URL}>{SUPPORT_WHATSAPP_DISPLAY}</a>
             {' '}(נא לציין בנושא: &quot;נגישות&quot;).
           </p>
         </section>

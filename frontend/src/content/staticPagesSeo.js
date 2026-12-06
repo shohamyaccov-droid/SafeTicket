@@ -293,7 +293,7 @@ export function getStaticPageSeo(pathname, origin) {
         crawler_html:
           `<article class="seo-crawler-snapshot">` +
           `<h1>מכירת כרטיס ב-TradeTix</h1>` +
-          `<p>0% עמלה למוכרים, אימות טלפון חובה, והכסף נשמר בנאמנות SafePay עד לאחר ההופעה.</p>` +
+          `<p>0% עמלה למוכרים, אימות טלפון חובה, והכסף נשמר בנאמנות עד 36 שעות לאחר ההופעה.</p>` +
           `<section><h2>איך למכור כרטיס ב-3 צעדים</h2><ol>${steps}</ol></section>` +
           faqs +
           `</article>`,

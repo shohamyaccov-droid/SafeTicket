@@ -325,7 +325,7 @@ export default function BecomeSellerModal({
               data-e2e="escrow-terms-checkbox"
             />
             <span>
-              אני מסכים לקבל את התשלום רק לאחר קיום האירוע, בהתאם לתקנון האתר
+              אני מסכים/ה שהתמורה תועבר אליי בנאמנות 36 שעות לאחר תום האירוע בכפוף לתנאי השימוש.
             </span>
           </label>
           {fieldErrors.acceptedEscrow ? (

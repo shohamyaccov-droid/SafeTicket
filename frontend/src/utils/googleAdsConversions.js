@@ -3,6 +3,8 @@
  * Never throws — ads tracking must not break listing or checkout UI.
  */
 
+import { nonEssentialAllowed } from './cookieConsent';
+
 export const GOOGLE_ADS_AW_ID = 'AW-18350905085';
 export const GOOGLE_ADS_SELLER_LISTING_SEND_TO = `${GOOGLE_ADS_AW_ID}/QVV8COaZ0tYcEP2tsq5E`;
 /**
@@ -21,6 +23,7 @@ let ensuredGtag = false;
  */
 export function ensureGoogleAdsTag() {
   try {
+    if (!nonEssentialAllowed()) return false;
     if (typeof window === 'undefined' || typeof document === 'undefined') return false;
     if (ensuredGtag && typeof window.gtag === 'function') return true;
     if (typeof window.gtag === 'function') {

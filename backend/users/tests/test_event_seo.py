@@ -331,7 +331,8 @@ class EventSlugAndSeoTests(TestCase):
         self.assertEqual(seo['json_ld']['@type'], 'FAQPage')
         self.assertIn('<ol>', seo['crawler_html'])
         self.assertIn('0% עמלה', seo['crawler_html'])
-        self.assertIn('SafePay', seo['crawler_html'])
+        self.assertIn('נאמנות', seo['crawler_html'])
+        self.assertNotIn('SafePay', seo['crawler_html'])
         self.assertIn('אימות טלפון', seo['crawler_html'])
 
     def test_faq_crawler_html_lists_questions(self):

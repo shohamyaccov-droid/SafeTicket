@@ -5,6 +5,7 @@
  * can mirror events when configured. Safe to call from any route — never throws.
  */
 import ReactGA from 'react-ga4';
+import { nonEssentialAllowed } from './cookieConsent';
 
 export const GA4_MEASUREMENT_ID = 'G-D0P22V9YLH';
 
@@ -29,6 +30,7 @@ export function initGa4() {
     if (initialized) return true;
     if (typeof window === 'undefined') return false;
     if (!isGa4ProductionHost(window.location.hostname)) return false;
+    if (!nonEssentialAllowed()) return false;
 
     ReactGA.initialize(GA4_MEASUREMENT_ID, {
       gaOptions: {
@@ -48,6 +50,7 @@ export function initGa4() {
  */
 export function pushDataLayerEvent(eventName, params = {}) {
   try {
+    if (!nonEssentialAllowed()) return;
     if (typeof window === 'undefined') return;
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({
@@ -82,6 +85,7 @@ export function trackGa4Pageview(pathname, search = '') {
  */
 export function trackGa4Event(eventName, params = {}) {
   try {
+    if (!nonEssentialAllowed()) return;
     if (!eventName) return;
     const clean = { ...params };
     // Prefer numbers for monetary fields when provided as strings.

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { contactAPI } from '../services/api';
 import { apiErrorMessageHe } from '../utils/apiErrors';
 import PageSeo from '../components/PageSeo';
+import PrivacyNoticeSnippet from '../components/PrivacyNoticeSnippet';
+import { SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '../config/legalConfig';
 import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
 import './Contact.css';
 
@@ -85,6 +87,10 @@ const Contact = () => {
         </div>
       )}
 
+      <p className="contact-error" role="note">
+        זמן מענה: יום עסקים אחד, ראשון עד שישי. האתר שומר שבת. בעיה בכניסה לאירוע עכשיו — וואטסאפ{' '}
+        <a href={SUPPORT_WHATSAPP_URL}>{SUPPORT_WHATSAPP_DISPLAY}</a>.
+      </p>
       <form className="contact-form" onSubmit={handleSubmit}>
         {error && (
           <div className="contact-error">
@@ -157,6 +163,7 @@ const Contact = () => {
           {isSubmitting ? 'שולח...' : 'שלח הודעה'}
         </button>
       </form>
+      <PrivacyNoticeSnippet />
     </article>
   );
 };

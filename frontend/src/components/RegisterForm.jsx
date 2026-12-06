@@ -6,6 +6,7 @@ import { toastError, toastSuccess } from '../utils/toast';
 import { apiErrorMessageHe } from '../utils/apiErrors';
 import { isValidRequiredEmail, isValidRequiredPhone, validateRequiredEmail, validateRequiredPhone } from '../utils/contactValidation';
 import MarketingConsentCheckbox from './MarketingConsentCheckbox';
+import PrivacyNoticeSnippet from './PrivacyNoticeSnippet';
 import './MarketingConsentCheckbox.css';
 import '../pages/Auth.css';
 
@@ -241,6 +242,7 @@ export default function RegisterForm({ onSuccess, onRequestLogin, idPrefix = 're
           checked={Boolean(formData.agreed_to_marketing)}
           onChange={(next) => setFormData((prev) => ({ ...prev, agreed_to_marketing: next }))}
         />
+        <PrivacyNoticeSnippet />
         <button
           type="submit"
           disabled={

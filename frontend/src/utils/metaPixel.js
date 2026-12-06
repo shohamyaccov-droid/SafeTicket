@@ -5,6 +5,8 @@
  * plus conversion events (Lead / InitiateCheckout / ViewContent).
  * Standard Purchase fires only on `/checkout/payme/success`.
  */
+import { nonEssentialAllowed } from './cookieConsent';
+
 export const META_PIXEL_ID = '1267663240931005';
 /** Meta standard Purchase may fire only on this PayMe return route. */
 export const META_PURCHASE_PATH = '/checkout/payme/success';
@@ -38,6 +40,7 @@ function oncePerSession(dedupeKey) {
 /** Ensure fbq exists and the pixel is initialized exactly once. */
 export function ensureMetaPixel() {
   if (typeof window === 'undefined') return false;
+  if (!nonEssentialAllowed()) return false;
   try {
     if (typeof window.fbq === 'function') {
       if (!ensured) {

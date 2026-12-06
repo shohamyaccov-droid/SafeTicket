@@ -21,6 +21,7 @@ import {
 import { displayEventVenueName, formatEventLocation } from '../utils/eventLocalTime';
 import SellCompletionModal from '../components/SellCompletionModal';
 import MarketingConsentCheckbox from '../components/MarketingConsentCheckbox';
+import PrivacyNoticeSnippet from '../components/PrivacyNoticeSnippet';
 import TicketUploadWizard from '../components/TicketUploadWizard';
 import OptionalSeatingDisclosure from '../components/OptionalSeatingDisclosure';
 import ListingCreatedSuccessView from './ListingCreatedSuccessView';
@@ -2231,6 +2232,7 @@ const Sell = () => {
             checked={sellerMarketing}
             onChange={setSellerMarketing}
           />
+          <PrivacyNoticeSnippet />
 
           <div className="sell-wizard-actions">
             <button

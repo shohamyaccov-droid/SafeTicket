@@ -1,0 +1,59 @@
+.cookie-banner {
+  position: fixed;
+  z-index: 14000;
+  inset-inline: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  max-width: 720px;
+  margin-inline: auto;
+  box-sizing: border-box;
+  padding: 1rem 1.1rem;
+  border-radius: 16px;
+  background: #0f172a;
+  color: #f8fafc;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28);
+}
+
+.cookie-banner p {
+  margin: 0 0 0.85rem;
+  line-height: 1.55;
+  font-size: 0.92rem;
+}
+
+.cookie-banner a {
+  color: #bfdbfe;
+}
+
+.cookie-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.cookie-banner__primary,
+.cookie-banner__secondary {
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border-radius: 10px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.cookie-banner__primary {
+  border: none;
+  background: #0045af;
+  color: #fff;
+}
+
+.cookie-banner__secondary {
+  border: 1px solid #cbd5e1;
+  background: transparent;
+  color: #e2e8f0;
+}
+
+.privacy-notice-snippet {
+  margin: 0.75rem 0 0;
+  color: #64748b;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}

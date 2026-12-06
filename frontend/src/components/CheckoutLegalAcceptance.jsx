@@ -2,6 +2,9 @@
  * Mandatory legal acceptance before payment.
  * Links open Terms / Refunds in a new tab.
  */
+import { CHECKOUT_FEE_DISCLOSURE } from '../config/legalConfig';
+import PrivacyNoticeSnippet from './PrivacyNoticeSnippet';
+
 export default function CheckoutLegalAcceptance({
   checked,
   onChange,
@@ -31,11 +34,13 @@ export default function CheckoutLegalAcceptance({
           </a>
         </span>
       </label>
+      <p className="checkout-legal-acceptance__disclosure">{CHECKOUT_FEE_DISCLOSURE}</p>
       {error ? (
         <p id={`${id}-error`} className="checkout-legal-acceptance__error" role="alert">
           {error}
         </p>
       ) : null}
+      <PrivacyNoticeSnippet />
     </div>
   );
 }

@@ -1214,7 +1214,7 @@ const Dashboard = () => {
                                 )}
                                 {purchase.buyer_service_fee != null && Number(purchase.buyer_service_fee) > 0 && (
                                   <div className="detail-row">
-                                    <span className="detail-label">דמי שירות ותפעול:</span>
+                                    <span className="detail-label">דמי ניהול ותפעול האתר:</span>
                                     <span className="detail-value">{paySym}{formatAmountForCurrency(purchase.buyer_service_fee, payCur)}</span>
                                   </div>
                                 )}

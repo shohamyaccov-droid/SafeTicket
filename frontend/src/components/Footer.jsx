@@ -1,4 +1,15 @@
 import { Link } from 'react-router-dom';
+import { openCookieSettings } from '../utils/cookieConsent';
+import {
+  BUSINESS_LOCATION,
+  BUSINESS_NAME,
+  BUSINESS_STATUS,
+  ESCROW_RELEASE_HOURS,
+  PAYMENT_SERVICES_EXEMPTION_NOTICE,
+  SUPPORT_EMAIL,
+  SUPPORT_WHATSAPP_DISPLAY,
+  SUPPORT_WHATSAPP_URL,
+} from '../config/legalConfig';
 import './Footer.css';
 
 const Footer = () => {
@@ -7,16 +18,13 @@ const Footer = () => {
       <div className="footer-container">
         <div className="footer-content">
           <div className="footer-section">
-            <h3>TradeTix</h3>
-            <p>זירת מסחר מאובטחת לכרטיסים — שוק משני בישראל</p>
-            <p className="footer-entity">
-              TradeTix (טריידטיקס) · פרטי רישום ב־
-              <Link to="/about">אודות</Link>
+            <h3>{BUSINESS_NAME}</h3>
+            <p>
+              {BUSINESS_NAME} — זירת תיווך מאובטחת לכרטיסים יד שנייה בישראל (שוק משני בין אנשים פרטיים; האתר אינו הקופה הראשית ואינו מפיק האירועים). הכסף נשמר בנאמנות ומשתחרר למוכר {ESCROW_RELEASE_HOURS} שעות לאחר תום האירוע.
             </p>
-            <p className="footer-buyer-protection">
-              <Link to="/buyer-guarantee">הגנת הקונה</Link>
-              {' — '}
-              הכסף בנאמנות ומשוחרר למוכר 36 שעות לאחר תום האירוע
+            <p className="footer-entity">
+              מפעיל האתר: {BUSINESS_NAME} ({BUSINESS_STATUS}) · {BUSINESS_LOCATION} · {SUPPORT_EMAIL} · וואטסאפ:{' '}
+              <a href={SUPPORT_WHATSAPP_URL}>{SUPPORT_WHATSAPP_DISPLAY}</a> · אתר שומר שבת.
             </p>
           </div>
 
@@ -91,11 +99,13 @@ const Footer = () => {
         </div>
 
         <div className="footer-bottom">
-          <p className="footer-secondary-disclaimer">
-            TradeTix היא זירת מסחר משנית לכרטיסים ואינה הקופה הראשית של האירועים. מחירי הכרטיסים נקבעים על ידי המוכרים ועשויים להיות גבוהים או נמוכים מהמחיר הנקוב של הכרטיס.
-          </p>
+          <p className="footer-secondary-disclaimer">{PAYMENT_SERVICES_EXEMPTION_NOTICE}</p>
           <p>&copy; {new Date().getFullYear()} TradeTix. כל הזכויות שמורות.</p>
-          <p className="footer-shabbat">אתר שומר שבת.</p>
+          <p>
+            <button type="button" className="footer-cookie-settings" onClick={openCookieSettings}>
+              הגדרות עוגיות
+            </button>
+          </p>
           <p className="footer-legal-links">
             <Link to="/terms">תקנון ותנאי שימוש</Link>
             {' · '}

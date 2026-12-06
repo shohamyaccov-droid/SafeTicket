@@ -7,6 +7,7 @@ import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { formatEventDatePill } from '../utils/eventLocalTime';
 import { selectRelatedShowDates } from '../utils/eventSchedule';
 import MarketingConsentCheckbox from './MarketingConsentCheckbox';
+import PrivacyNoticeSnippet from './PrivacyNoticeSnippet';
 import './WaitlistSignupModal.css';
 
 function validateEmail(em) {
@@ -290,6 +291,7 @@ export default function WaitlistSignupModal({ event, artist, relatedEvents, onCl
             checked={agreedToMarketing}
             onChange={setAgreedToMarketing}
           />
+          <PrivacyNoticeSnippet />
           </div>
           <footer className="waitlist-modal-footer">
             <button

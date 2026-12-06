@@ -3,15 +3,25 @@ import { Link } from 'react-router-dom';
 import { contactAPI } from '../services/api';
 import { apiErrorMessageHe } from '../utils/apiErrors';
 import PageSeo from '../components/PageSeo';
+import PrivacyNoticeSnippet from '../components/PrivacyNoticeSnippet';
 import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
+import {
+  DISPUTE_WINDOW_HOURS,
+  ESCROW_RELEASE_HOURS,
+  LAST_UPDATED_HE,
+  SUPPORT_WHATSAPP_DISPLAY,
+  SUPPORT_WHATSAPP_URL,
+} from '../config/legalConfig';
 import './Terms.css';
 import './Contact.css';
 
 const INITIAL = {
   fullName: '',
-  idNumber: '',
-  orderOrPhone: '',
+  email: '',
+  phone: '',
+  orderNumber: '',
   reason: '',
+  details: '',
 };
 
 /**
@@ -36,16 +46,15 @@ export default function CancelTransactionPage() {
     setSuccess(false);
     try {
       const message = [
-        'בקשת ביטול עסקה (טופס /cancel-transaction)',
-        `שם מלא: ${form.fullName.trim()}`,
-        `תעודת זהות: ${form.idNumber.trim()}`,
-        `מספר הזמנה / טלפון: ${form.orderOrPhone.trim()}`,
-        `סיבת הביטול: ${form.reason.trim()}`,
+        'פניית תמיכה (טופס ביטול עסקה)',
+        `טלפון: ${form.phone.trim()}`,
+        `סיבה: ${form.reason.trim()}`,
+        `פירוט: ${form.details.trim()}`,
       ].join('\n');
       await contactAPI.createContactMessage({
         name: form.fullName.trim(),
-        email: 'cancel-request@tradetix.local',
-        order_number: form.orderOrPhone.trim().slice(0, 100),
+        email: form.email.trim(),
+        order_number: form.orderNumber.trim().slice(0, 100),
         message,
       });
       setSuccess(true);
@@ -68,7 +77,7 @@ export default function CancelTransactionPage() {
       <article className="terms-card">
         <h1 className="terms-title">מדיניות ביטולים והחזרים / טופס ביטול עסקה</h1>
         <p style={{ textAlign: 'center', color: '#6b7280', marginBottom: '1.5rem' }}>
-          עודכן לאחרונה: ספטמבר 2026
+          עודכן לאחרונה: {LAST_UPDATED_HE}
         </p>
 
         <section className="terms-section">
@@ -88,8 +97,10 @@ export default function CancelTransactionPage() {
 
         <section className="terms-section">
           <h2>טופס ביטול עסקה מקוון</h2>
-          <p>
-            מלאו את הפרטים להלן. נבחן את הבקשה בהתאם לדין ולתקנון ונחזור אליכם בהקדם האפשרי.
+          <p className="contact-error" role="note">
+            בעיה בכניסה לאירוע עכשיו? פנו מיד בוואטסאפ{' '}
+            <a href={SUPPORT_WHATSAPP_URL}>{SUPPORT_WHATSAPP_DISPLAY}</a> כדי להקפיא את שחרור התשלום ({ESCROW_RELEASE_HOURS} שעות).
+            שליחת הטופס פותחת פניית תמיכה, לא ביטול אוטומטי. נחזור בתוך יום עסקים אחד. יש לדווח על כרטיס שנדחה בשער עד {DISPUTE_WINDOW_HOURS} שעות מסיום האירוע.
           </p>
 
           {success ? (
@@ -118,48 +129,36 @@ export default function CancelTransactionPage() {
               />
             </div>
             <div className="form-group">
-              <label htmlFor="cancel-idNumber">תעודת זהות *</label>
-              <input
-                id="cancel-idNumber"
-                name="idNumber"
-                type="text"
-                inputMode="numeric"
-                required
-                autoComplete="off"
-                value={form.idNumber}
-                onChange={onChange}
-                disabled={busy}
-              />
+              <label htmlFor="cancel-email">אימייל *</label>
+              <input id="cancel-email" name="email" type="email" required autoComplete="email" value={form.email} onChange={onChange} disabled={busy} />
             </div>
             <div className="form-group">
-              <label htmlFor="cancel-orderOrPhone">מספר הזמנה / טלפון *</label>
-              <input
-                id="cancel-orderOrPhone"
-                name="orderOrPhone"
-                type="text"
-                required
-                autoComplete="tel"
-                value={form.orderOrPhone}
-                onChange={onChange}
-                disabled={busy}
-              />
+              <label htmlFor="cancel-phone">טלפון *</label>
+              <input id="cancel-phone" name="phone" type="tel" required autoComplete="tel" value={form.phone} onChange={onChange} disabled={busy} />
             </div>
             <div className="form-group">
-              <label htmlFor="cancel-reason">סיבת הביטול *</label>
-              <textarea
-                id="cancel-reason"
-                name="reason"
-                required
-                rows={4}
-                value={form.reason}
-                onChange={onChange}
-                disabled={busy}
-              />
+              <label htmlFor="cancel-order">מספר הזמנה *</label>
+              <input id="cancel-order" name="orderNumber" type="text" required value={form.orderNumber} onChange={onChange} disabled={busy} />
+            </div>
+            <div className="form-group">
+              <label htmlFor="cancel-reason">סיבת הפנייה *</label>
+              <select id="cancel-reason" name="reason" required value={form.reason} onChange={onChange} disabled={busy}>
+                <option value="">בחרו</option>
+                <option value="ביטול או דחיית תאריך אירוע">ביטול או דחיית תאריך אירוע</option>
+                <option value="בעיה בכניסה לאירוע – דחוף">בעיה בכניסה לאירוע – דחוף</option>
+                <option value="בקשת ביטול עסקה">בקשת ביטול עסקה</option>
+                <option value="אחר">אחר</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label htmlFor="cancel-details">פירוט *</label>
+              <textarea id="cancel-details" name="details" required rows={4} value={form.details} onChange={onChange} disabled={busy} />
             </div>
             <button type="submit" className="contact-submit-btn" disabled={busy}>
-              {busy ? 'שולח…' : 'שליחת בקשת ביטול'}
+              {busy ? 'שולח…' : 'שליחת פנייה'}
             </button>
           </form>
+          <PrivacyNoticeSnippet />
         </section>
       </article>
     </div>

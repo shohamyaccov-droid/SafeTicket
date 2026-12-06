@@ -1,4 +1,4 @@
-.safepay-trust-line {
+.buyer-trust-line {
   display: flex;
   align-items: flex-start;
   gap: 0.55rem;
@@ -14,13 +14,13 @@
   text-align: right;
 }
 
-.safepay-trust-line--compact {
+.buyer-trust-line--compact {
   margin: 0.65rem 0 0;
   padding: 0.55rem 0.65rem;
   font-size: 0.75rem;
 }
 
-.safepay-trust-line__badge {
+.buyer-trust-line__badge {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -32,5 +32,4 @@
   color: #fff;
   font-size: 0.65rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
 }

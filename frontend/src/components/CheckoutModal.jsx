@@ -34,7 +34,7 @@ import CheckoutLegalAcceptance, {
 import MarketingConsentCheckbox from './MarketingConsentCheckbox';
 import ShabbatModal from './ShabbatModal';
 import BuyerIdentityInlineForm from './BuyerIdentityInlineForm';
-import SafePayTrustLine from './SafePayTrustLine';
+import BuyerTrustLine from './BuyerTrustLine';
 import CheckoutBuyerProtection, { CheckoutEscrowNote } from './CheckoutBuyerProtection';
 import CheckoutSecureBadges from './CheckoutSecureBadges';
 import { buyerMissingPaymeFields } from '../utils/buyerPaymeIdentity';
@@ -2101,20 +2101,20 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                       <p><strong>מחיר מוסכם (למוכר):</strong> {paySym}{formatAmountForCurrency(resolvedOrderData.final_negotiated_price, payIso)}</p>
                     )}
                     {resolvedOrderData?.buyer_service_fee != null && Number(resolvedOrderData.buyer_service_fee) > 0 && (
-                      <p><strong>עמלת שירות והגנת קונה ({feeConfig.serviceFeePercent}%):</strong> {paySym}{formatAmountForCurrency(resolvedOrderData.buyer_service_fee, payIso)}</p>
+                      <p><strong>דמי ניהול ותפעול האתר ({feeConfig.serviceFeePercent}%):</strong> {paySym}{formatAmountForCurrency(resolvedOrderData.buyer_service_fee, payIso)}</p>
                     )}
                     <p><strong>סך הכל לתשלום:</strong> {paySym}{formatAmountForCurrency(resolvedOrderData.total_paid_by_buyer ?? resolvedOrderData.total_amount, payIso)}</p>
                   </>
                 ) : resolvedPaid ? (
                   <>
-                    <p><strong>מחיר כרטיס:</strong> {paySym}{formatAmountForCurrency(resolvedPaid.baseAmount, payIso)}</p>
-                    <p><strong>עמלת שירות והגנת קונה ({feeConfig.serviceFeePercent}%):</strong> {paySym}{formatAmountForCurrency(grossServiceFee, payIso)}</p>
+                    <p><strong>מחיר הכרטיס:</strong> {paySym}{formatAmountForCurrency(resolvedPaid.baseAmount, payIso)}</p>
+                    <p><strong>דמי ניהול ותפעול האתר ({feeConfig.serviceFeePercent}%):</strong> {paySym}{formatAmountForCurrency(grossServiceFee, payIso)}</p>
                     <p><strong>סך הכל לתשלום:</strong> {paySym}{formatAmountForCurrency(resolvedPaid.totalAmount, payIso)}</p>
                   </>
                 ) : (
                   <>
-                    <p><strong>מחיר כרטיס:</strong> {paySym}{(negotiatedBundleBreakdown || listBreakdown)?.baseAmount != null ? formatAmountForCurrency((negotiatedBundleBreakdown || listBreakdown).baseAmount, payIso) : '—'}</p>
-                    <p><strong>עמלת שירות והגנת קונה ({feeConfig.serviceFeePercent}%):</strong> {paySym}{formatAmountForCurrency(grossServiceFee, payIso)}</p>
+                    <p><strong>מחיר הכרטיס:</strong> {paySym}{(negotiatedBundleBreakdown || listBreakdown)?.baseAmount != null ? formatAmountForCurrency((negotiatedBundleBreakdown || listBreakdown).baseAmount, payIso) : '—'}</p>
+                    <p><strong>דמי ניהול ותפעול האתר ({feeConfig.serviceFeePercent}%):</strong> {paySym}{formatAmountForCurrency(grossServiceFee, payIso)}</p>
                     <p><strong>סך הכל לתשלום:</strong> {paySym}{(negotiatedBundleBreakdown || listBreakdown)?.totalAmount != null ? formatAmountForCurrency((negotiatedBundleBreakdown || listBreakdown).totalAmount, payIso) : '—'}</p>
                   </>
                 )}
@@ -2307,7 +2307,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
               />
             </div>
           </div>
-          <SafePayTrustLine />
+          <BuyerTrustLine />
 
           {isLocalDev ? (
             <button
@@ -2420,11 +2420,11 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                     </div>
                   )}
                   <div className="price-row">
-                    <span>מחיר כרטיס:</span>
+                    <span>מחיר הכרטיס:</span>
                     <span>{curSym}{negotiatedBundleBreakdown ? formatAmountForCurrency(negotiatedBundleBreakdown.baseAmount, checkoutCurrency) : formatAmountForCurrency(0, checkoutCurrency)}</span>
                   </div>
                   <div className="price-row">
-                    <span>עמלת שירות והגנת קונה ({feePercentLabel}%):</span>
+                    <span>דמי ניהול ותפעול האתר ({feePercentLabel}%):</span>
                     <span>{curSym}{formatAmountForCurrency(grossServiceFee, checkoutCurrency)}</span>
                   </div>
                   {appliedCoupon ? (
@@ -2441,7 +2441,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
               ) : (
                 <>
                   <div className="price-row">
-                    <span>מחיר כרטיס:</span>
+                    <span>מחיר הכרטיס:</span>
                     <span>{curSym}{formatAmountForCurrency(standardReceiptBaseTotal, checkoutCurrency)}</span>
                   </div>
                   <div className="price-row">
@@ -2455,7 +2455,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                     </div>
                   )}
                   <div className="price-row">
-                    <span>עמלת שירות והגנת קונה ({feePercentLabel}%):</span>
+                    <span>דמי ניהול ותפעול האתר ({feePercentLabel}%):</span>
                     <span>{curSym}{formatAmountForCurrency(grossServiceFee, checkoutCurrency)}</span>
                   </div>
                   {appliedCoupon ? (
@@ -2690,7 +2690,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
           </svg>
           <h2>סיכום והמשך לתשלום</h2>
         </div>
-        <SafePayTrustLine />
+        <BuyerTrustLine />
         
         
           <div className="ticket-summary">
@@ -2771,11 +2771,11 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                     </div>
                   )}
                   <div className="price-row">
-                    <span>מחיר כרטיס:</span>
+                    <span>מחיר הכרטיס:</span>
                     <span>{curSym}{negotiatedBundleBreakdown ? formatAmountForCurrency(negotiatedBundleBreakdown.baseAmount, checkoutCurrency) : formatAmountForCurrency(0, checkoutCurrency)}</span>
                   </div>
                   <div className="price-row">
-                    <span>עמלת שירות והגנת קונה ({feePercentLabel}%):</span>
+                    <span>דמי ניהול ותפעול האתר ({feePercentLabel}%):</span>
                     <span>{curSym}{formatAmountForCurrency(grossServiceFee, checkoutCurrency)}</span>
                   </div>
                   {appliedCoupon ? (
@@ -2792,7 +2792,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
               ) : (
                 <>
                   <div className="price-row">
-                    <span>מחיר כרטיס:</span>
+                    <span>מחיר הכרטיס:</span>
                     <span>{curSym}{formatAmountForCurrency(standardReceiptBaseTotal, checkoutCurrency)}</span>
                   </div>
                   <div className="price-row">
@@ -2806,7 +2806,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                     </div>
                   )}
                   <div className="price-row">
-                    <span>עמלת שירות והגנת קונה ({feePercentLabel}%):</span>
+                    <span>דמי ניהול ותפעול האתר ({feePercentLabel}%):</span>
                     <span>{curSym}{formatAmountForCurrency(grossServiceFee, checkoutCurrency)}</span>
                   </div>
                   {appliedCoupon ? (

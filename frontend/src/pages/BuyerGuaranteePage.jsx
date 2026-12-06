@@ -1,114 +1,45 @@
 import { Link } from 'react-router-dom';
 import PageSeo from '../components/PageSeo';
 import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
+import {
+  BUYER_FEE_LABEL,
+  DISPUTE_WINDOW_HOURS,
+  ESCROW_RELEASE_HOURS,
+  LAST_UPDATED_HE,
+  SELLER_FEE_PERCENT,
+  SUPPORT_EMAIL,
+  SUPPORT_WHATSAPP_DISPLAY,
+  SUPPORT_WHATSAPP_URL,
+} from '../config/legalConfig';
 import './Terms.css';
 
-/**
- * הגנת הקונה — נוסח משפטי מיושר עם תקנון + מטריצת החזרים.
- */
 const BuyerGuaranteePage = () => {
   const meta = getStaticPageMeta('/buyer-guarantee');
   return (
     <div className="terms-container">
-      <PageSeo
-        title={meta.title}
-        description={meta.description}
-        path="/buyer-guarantee"
-        breadcrumbs={staticPageBreadcrumbs('/buyer-guarantee')}
-      />
+      <PageSeo title={meta.title} description={meta.description} path="/buyer-guarantee" breadcrumbs={staticPageBreadcrumbs('/buyer-guarantee')} />
       <article className="terms-card">
-        <h1 className="terms-title">הגנת הקונה של TradeTix — קונים בראש שקט</h1>
-        <p style={{ textAlign: 'center', color: '#6b7280', marginBottom: '2rem' }}>
-          עודכן לאחרונה: ספטמבר 2026 · כפוף ל
-          <Link to="/terms"> תקנון</Link> ול
-          <Link to="/refunds">מדיניות ההחזרים</Link>
-        </p>
-
+        <h1 className="terms-title">הגנת הקונה</h1>
+        <p style={{ textAlign: 'center', color: '#6b7280' }}>עודכן לאחרונה: {LAST_UPDATED_HE}</p>
         <section className="terms-section">
-          <h2>הגנת הקונה בקצרה</h2>
-          <ul>
-            <li>
-              <strong>הכסף שלכם נשמר בנאמנות:</strong> אנחנו מגנים עליכם מעקיצות. הכסף נשמר
-              בנאמנות ומשוחרר למוכר 36 שעות לאחר תום האירוע, בכפוף לתקינות הכרטיס ולהיעדר תלונה מבוססת.
-            </li>
-            <li>
-              <strong>סריקה ואימות כרטיסים:</strong> כל כרטיס שמועלה לפלטפורמה עובר בדיקת מערכת
-              אוטומטית למניעת כפילויות. ברגע שכרטיס נמכר, הברקוד ננעל ולא ניתן למכור אותו שוב באתר.
-            </li>
-            <li>
-              <strong>רכישה מאובטחת:</strong> הסליקה מתבצעת בתקן האבטחה המחמיר ביותר (PCI-DSS) על ידי
-              חברת אשראי חיצונית. פרטי האשראי שלכם לעולם אינם נשמרים בשרתי האתר.
-            </li>
-            <li>
-              <strong>החזר בביטול אירוע:</strong> החזר מלא (או זיכוי, בהתאם לתקנון) ישירות לאמצעי
-              התשלום במקרה של ביטול סופי של האירוע על ידי ההפקה.
-            </li>
-          </ul>
-        </section>
-
-        <section className="terms-section">
-          <h2>עקרון הליבה</h2>
           <p>
-            עסקאות שנעשו באתר TradeTix מגובות במודל נאמנות ובהליך טיפול במחלוקות. אנחנו בית
-            העסק הרשום מול הקונה בתשלום, אך <strong>איננו המפיקים</strong> של האירוע.
-          </p>
-          <p>
-            כספי הקונה מוחזקים בנאמנות ואינם משוחררים למוכר באופן מיידי — אלא רק לאחר{' '}
-            <strong>36 שעות מסיום האירוע</strong>, בכפוף לתקינות העסקה ולהיעדר תלונה מבוססת.
+            כספי הכרטיס נשמרים בנאמנות ומשתחררים למוכר {ESCROW_RELEASE_HOURS} שעות אחרי תום האירוע, אם הכרטיס תקין ולא נפתחה מחלוקת.
+            בביטול אירוע, בדחיית תאריך או בכרטיס שנדחה בשער — יוחזר 100% ממחיר הכרטיס. {BUYER_FEE_LABEL} נגבים בנפרד ואינם מוחזרים.
+            אין ביטול חרטה אחרי מסירה דיגיטלית, מבלי לגרוע מזכויות קוגנטיות לפי חוק הגנת הצרכן. אפשר למכור מחדש בעמלת מוכר {SELLER_FEE_PERCENT}%.
           </p>
         </section>
-
         <section className="terms-section">
-          <h2>1) אספקת כרטיס בזמן</h2>
-          <p>
-            אם לא קיבלתם כרטיס דיגיטלי שניתן לשימוש במועד שנמסר, פנו אלינו לפני האירוע דרך{' '}
-            <Link to="/contact">צור קשר</Link>. נפעל להשלמת האספקה או — אם לא ניתן לספק כרטיס תקף —
-            להחזר של הסכום ששולם ל-TradeTix (כולל דמי שירות), בהתאם לנסיבות.
-          </p>
-        </section>
-
-        <section className="terms-section">
-          <h2>2) כרטיס שלא עבר בכניסה</h2>
-          <ul>
-            <li>צרו קשר מיד מהמקום (או עד שעה אחת מסיום האירוע).</li>
-            <li>צרפו תיעוד: סרטון/צילום של הסריקה והודעת השגיאה.</li>
+          <h2>איך פותחים מחלוקת בשער האירוע?</h2>
+          <ol>
+            <li>דווחו בהקדם, ולא יאוחר מ-{DISPUTE_WINDOW_HOURS} שעות מסיום האירוע.</li>
+            <li>צרפו ראיה סבירה מהמקום: סרטון, צילום שגיאה, או אישור בכתב או בהקלטה.</li>
             <li>
-              במקרה מאומת: <strong>החזר מלא</strong> של הסכום ששולם ל-TradeTix; המוכר לא יקבל תמלוג.
+              וואטסאפ <a href={SUPPORT_WHATSAPP_URL}>{SUPPORT_WHATSAPP_DISPLAY}</a> או{' '}
+              <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
             </li>
-          </ul>
-        </section>
-
-        <section className="terms-section">
-          <h2>3) ביטול אירוע (לא דחייה)</h2>
+          </ol>
           <p>
-            אם המארגן מבטל את האירוע סופית וללא מועד חדש מחייב — תקבלו{' '}
-            <strong>החזר מלא</strong> של מה ששולם ל-TradeTix (או זיכוי שווה ערך, אלא אם הדין מחייב
-            החזר כספי). יעד: עד 10 ימי עסקים מאישור הביטול בפלטפורמה.
-          </p>
-        </section>
-
-        <section className="terms-section">
-          <h2>4) דחייה / מועד חדש</h2>
-          <p>
-            הכרטיס נשאר בתוקף למועד החדש. <strong>אין החזר אוטומטי</strong> בשל דחייה בלבד. ניתן למכור
-            מחדש באתר אם אינכם יכולים להגיע.
-          </p>
-        </section>
-
-        <section className="terms-section">
-          <h2>מה לא כלול</h2>
-          <ul>
-            <li>טעות בבחירת מושבים מצד הקונה.</li>
-            <li>אי הגעה לאירוע או שינוי תוכנייה שאינו ביטול סופי.</li>
-            <li>נזקים עקיפים (נסיעות, מלון, אובדן הנאה) — בכפוף לדין.</li>
-          </ul>
-        </section>
-
-        <section className="terms-section">
-          <h2>מסמכים מלאים</h2>
-          <p>
-            <Link to="/refunds">ביטולים והחזרים</Link> · <Link to="/terms">תקנון</Link> ·{' '}
-            <Link to="/faq">שאלות נפוצות</Link> · <Link to="/contact">צור קשר</Link>.
+            הפירוט המלא ב<Link to="/terms">תקנון</Link> וב<Link to="/refunds">מדיניות ההחזרים</Link>.
           </p>
         </section>
       </article>

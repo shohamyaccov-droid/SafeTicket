@@ -11,6 +11,7 @@ import Register from './pages/Register';
 import AdminRoute from './components/AdminRoute';
 import FloatingWhatsApp from './components/FloatingWhatsApp';
 import Footer from './components/Footer';
+import CookieBanner from './components/CookieBanner';
 import AccessibilityWidget from './components/AccessibilityWidget';
 import LaunchPromoBanner from './components/LaunchPromoBanner';
 import ScrollToTop from './components/ScrollToTop';
@@ -236,6 +237,7 @@ function AppChrome({ children }) {
       {!isSellerFunnel && <Navbar />}
       <main id="main-content">{children}</main>
       {!isSellerFunnel && <Footer />}
+      <CookieBanner />
       {!isSellerFunnel && <FloatingWhatsApp />}
       <AccessibilityWidget />
     </div>
