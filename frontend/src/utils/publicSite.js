@@ -1,6 +1,14 @@
 /** Apex production origin for canonical / Open Graph URLs (never Render staging). */
 export const PUBLIC_SITE_ORIGIN = 'https://tradetix.co.il';
 
+/** Bump when og-share.png changes so WhatsApp, Facebook, and Reddit refetch it. */
+export const OG_SHARE_IMAGE_PATH = '/og-share.png?v=2';
+
+export function ogShareImageUrl(origin = PUBLIC_SITE_ORIGIN) {
+  const base = String(origin || PUBLIC_SITE_ORIGIN).replace(/\/$/, '');
+  return `${base}${OG_SHARE_IMAGE_PATH}`;
+}
+
 const STAGING_HOST_RE = /https?:\/\/safeticket-web\.onrender\.com/i;
 const WWW_HOST_RE = /https?:\/\/www\.tradetix\.co\.il/i;
 

@@ -1,4 +1,5 @@
 import { GEO_VENUES, venueBySlug } from '../data/venuesGeo';
+import { ogShareImageUrl } from '../utils/publicSite.js';
 import { buildOrganizationJsonLd } from '../config/geoConfig';
 import { eventHref } from '../utils/eventSeo';
 
@@ -103,7 +104,7 @@ export function geoLandingSeo(pathname, origin) {
       seo_title: TODAY_PAGE.title,
       seo_description: TODAY_PAGE.description,
       canonical_url: `${base}/today`,
-      og_image: `${base}/og-share.png`,
+      og_image: ogShareImageUrl(base),
       json_ld: faqJsonLd([
         {
           question: 'אילו אירועים מופיעים היום?',
@@ -119,7 +120,7 @@ export function geoLandingSeo(pathname, origin) {
       seo_title: LAST_MINUTE_PAGE.title,
       seo_description: LAST_MINUTE_PAGE.description,
       canonical_url: `${base}/last-minute`,
-      og_image: `${base}/og-share.png`,
+      og_image: ogShareImageUrl(base),
       json_ld: faqJsonLd(LAST_MINUTE_PAGE.faqs),
       crawler_html: crawlerArticle(LAST_MINUTE_PAGE.h1, LAST_MINUTE_PAGE.intro, LAST_MINUTE_PAGE.faqs),
       crumb: 'הדקה ה-90',
@@ -131,7 +132,7 @@ export function geoLandingSeo(pathname, origin) {
       seo_title: VENUES_INDEX.title,
       seo_description: VENUES_INDEX.description,
       canonical_url: `${base}/venues`,
-      og_image: `${base}/og-share.png`,
+      og_image: ogShareImageUrl(base),
       json_ld: {
         '@context': 'https://schema.org',
         '@type': 'ItemList',
@@ -153,7 +154,7 @@ export function geoLandingSeo(pathname, origin) {
       seo_title: `כרטיסים ל${venue.name} | TradeTix`,
       seo_description: venue.overview,
       canonical_url: `${base}/venues/${venue.slug}`,
-      og_image: `${base}/og-share.png`,
+      og_image: ogShareImageUrl(base),
       json_ld: placeJsonLd(venue, base),
       extra_json_ld: [faqJsonLd(venue.faqs)],
       crawler_html: crawlerArticle(venue.name, `${venue.overview} ${venue.tips}`, venue.faqs),

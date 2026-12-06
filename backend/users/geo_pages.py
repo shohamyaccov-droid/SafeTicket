@@ -12,7 +12,7 @@ def _article(title: str, intro: str) -> str:
 
 
 def geo_static_page(route: str, origin: str) -> dict | None:
-    og_image = f'{origin}/og-share.png'
+    og_image = f'{origin}/og-share.png?v=2'
     if route == '/today':
         intro = (
             'אירועים שתאריכם היום לפי שעון ישראל. הכרטיס נשלח דיגיטלית מיד אחרי התשלום, '

@@ -72,7 +72,7 @@ import {
   normalizeArtistEventsPayload,
   pickNextUpcomingEvent,
 } from '../utils/eventSchedule';
-import { PUBLIC_SITE_ORIGIN, toPublicAbsoluteUrl } from '../utils/publicSite';
+import { ogShareImageUrl, PUBLIC_SITE_ORIGIN, toPublicAbsoluteUrl } from '../utils/publicSite';
 import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE, eventDocumentTitle } from '../utils/siteSeo';
 import {
   filterMarketplaceTickets,
@@ -99,7 +99,7 @@ import { defaultListingQuantity, listingAvailabilityLabel, listingQuantityOption
 import './EventDetailsPage.css';
 
 /** Absolute URL for OG/Twitter when the SPA has no event image yet. */
-const defaultOgImageUrl = () => `${PUBLIC_SITE_ORIGIN}/og-share.png`;
+const defaultOgImageUrl = () => ogShareImageUrl();
 
 /** Seller id from API may be a numeric PK or nested object — compare robustly to current user. */
 const isCurrentUserSellerOfTicket = isCurrentUserOwnListing;

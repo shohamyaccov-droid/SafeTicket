@@ -381,7 +381,7 @@ def build_event_json_ld(event, *, request=None) -> dict[str, Any]:
     canonical = event_canonical_url(event)
     image_url = first_resolved_image_url_for_event(request, event) if request is not None else None
     if not image_url:
-        image_url = f'{frontend_origin()}/og-share.png'
+        image_url = f'{frontend_origin()}/og-share.png?v=2'
 
     venue_name = ''
     try:
@@ -474,7 +474,7 @@ def build_event_seo_payload(event, *, request=None) -> dict[str, Any]:
     except Exception:
         image = None
     if not image:
-        image = f'{frontend_origin()}/og-share.png'
+        image = f'{frontend_origin()}/og-share.png?v=2'
 
     crumb_items: list[tuple[str, str]] = [('דף הבית', '/')]
     if getattr(event, 'artist_id', None) and getattr(event, 'artist', None):
@@ -585,7 +585,7 @@ def build_artist_json_ld(artist, *, request=None, upcoming_events=None) -> dict[
     canonical = artist_canonical_url(artist)
     image_url = first_resolved_image_url_for_artist(request, artist) if request is not None else None
     if not image_url:
-        image_url = f'{frontend_origin()}/og-share.png'
+        image_url = f'{frontend_origin()}/og-share.png?v=2'
     data: dict[str, Any] = {
         '@context': 'https://schema.org',
         '@type': 'MusicGroup',
@@ -624,7 +624,7 @@ def build_artist_seo_payload(artist, *, request=None) -> dict[str, Any]:
     except Exception:
         image = None
     if not image:
-        image = f'{origin}/og-share.png'
+        image = f'{origin}/og-share.png?v=2'
 
     return {
         'slug': slug,
@@ -954,7 +954,7 @@ def get_static_page_seo(path: str) -> dict[str, Any] | None:
     if route != '/' :
         route = route.rstrip('/') or '/'
     origin = frontend_origin()
-    og_image = f'{origin}/og-share.png'
+    og_image = f'{origin}/og-share.png?v=2'
     from users.geo_pages import geo_static_page
 
     geo = geo_static_page(route, origin)

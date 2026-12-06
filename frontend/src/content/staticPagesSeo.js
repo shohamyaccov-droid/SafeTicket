@@ -1,4 +1,5 @@
 import { createRequire } from 'module';
+import { ogShareImageUrl } from '../utils/publicSite.js';
 import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from '../utils/siteSeo.js';
 import { buildHowItWorksCrawlerHtml, buildHowToJsonLd } from './howItWorksRender.js';
 import { buildOrganizationJsonLd, geoLandingSeo } from './geoLandingSeo.js';
@@ -152,7 +153,7 @@ function buildGuideSeo(page, origin) {
       seo_title: page.title,
       seo_description: page.description,
       canonical_url: `${origin}${page.path}`,
-      og_image: `${origin}/og-share.png`,
+      og_image: ogShareImageUrl(origin),
       json_ld: buildGeoFaqJsonLd(page.faqs),
       crawler_html: buildGuideCrawlerHtml(page),
     },
@@ -207,7 +208,7 @@ export function getStaticPageSeo(pathname, origin) {
         seo_title: howItWorks.h1,
         seo_description: howItWorks.description,
         canonical_url: `${base}/how-it-works`,
-        og_image: `${base}/og-share.png`,
+        og_image: ogShareImageUrl(base),
         json_ld: buildHowToJsonLd(howItWorks),
         extra_json_ld: [buildGeoFaqJsonLd(geoAnswers.items)],
         crawler_html: buildHowItWorksCrawlerHtml({ ...howItWorks, answers: geoAnswers.items }),
@@ -223,7 +224,7 @@ export function getStaticPageSeo(pathname, origin) {
         seo_title: howToSell.title,
         seo_description: howToSell.description,
         canonical_url: `${base}/how-to-sell`,
-        og_image: `${base}/og-share.png`,
+        og_image: ogShareImageUrl(base),
         json_ld: buildHowToSellFaqJsonLd(howToSell),
         crawler_html: buildHowToSellCrawlerHtml(howToSell),
       },
@@ -238,7 +239,7 @@ export function getStaticPageSeo(pathname, origin) {
         seo_title: faqCrawler.title,
         seo_description: faqCrawler.description,
         canonical_url: `${base}/faq`,
-        og_image: `${base}/og-share.png`,
+        og_image: ogShareImageUrl(base),
         json_ld: buildFaqJsonLd(faqCrawler),
         crawler_html: buildFaqCrawlerHtml(faqCrawler),
       },
@@ -253,7 +254,7 @@ export function getStaticPageSeo(pathname, origin) {
         seo_title: DEFAULT_SITE_TITLE,
         seo_description: DEFAULT_SITE_DESCRIPTION,
         canonical_url: `${base}/`,
-        og_image: `${base}/og-share.png`,
+        og_image: ogShareImageUrl(base),
         json_ld: {
           '@context': 'https://schema.org',
           '@type': 'WebSite',
@@ -293,7 +294,7 @@ export function getStaticPageSeo(pathname, origin) {
         seo_title: meta.title || 'מכירת כרטיס להופעה ב-0% עמלה | TradeTix',
         seo_description: meta.description || howToSell.description,
         canonical_url: `${base}/sell/new`,
-        og_image: `${base}/og-share.png`,
+        og_image: ogShareImageUrl(base),
         json_ld: buildHowToSellFaqJsonLd(howToSell),
         crawler_html:
           `<article class="seo-crawler-snapshot">` +
@@ -315,7 +316,7 @@ export function getStaticPageSeo(pathname, origin) {
         seo_title: meta.title,
         seo_description: meta.description,
         canonical_url: `${base}${path}`,
-        og_image: `${base}/og-share.png`,
+        og_image: ogShareImageUrl(base),
         json_ld: {
           '@context': 'https://schema.org',
           '@type': 'WebPage',

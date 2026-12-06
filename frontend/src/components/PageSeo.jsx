@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { Helmet } from 'react-helmet-async';
-import { PUBLIC_SITE_ORIGIN, toPublicAbsoluteUrl } from '../utils/publicSite';
+import { ogShareImageUrl, toPublicAbsoluteUrl } from '../utils/publicSite';
 import { buildBreadcrumbJsonLd } from '../utils/breadcrumbSeo';
 import JsonLdScript from './JsonLdScript';
 
@@ -27,7 +27,8 @@ export default function PageSeo({
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={canonical} />
-        <meta property="og:image" content={`${PUBLIC_SITE_ORIGIN}/og-share.png`} />
+        <meta property="og:image" content={ogShareImageUrl()} />
+        <meta name="twitter:image" content={ogShareImageUrl()} />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />

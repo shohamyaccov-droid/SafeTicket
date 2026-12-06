@@ -43,7 +43,7 @@ function injectSeo(html, seo) {
   const title = esc(seo.seo_title || 'TradeTix');
   const description = esc(seo.seo_description || '');
   const canonical = esc(seo.canonical_url || '');
-  const ogImage = esc(seo.og_image || `${PUBLIC_ORIGIN}/og-share.png`);
+  const ogImage = esc(seo.og_image || `${PUBLIC_ORIGIN}/og-share.png?v=2`);
   const scripts = [];
   const pushLd = (data, id) => {
     if (!data) return;
