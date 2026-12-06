@@ -34,6 +34,33 @@ export function localityLabelFromTicketLike(obj) {
 /**
  * Compact artist-page row: "13 באוגוסט 2026 | 20:30" (no seconds, timezone, or locality suffix).
  */
+/**
+ * Stub face for a single show: "06.12" plus היום / מחר / weekday + hour.
+ * Returns null when the value is not a date.
+ */
+export function formatTicketStubDate(dateString, now = new Date()) {
+  if (!dateString) return null;
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return null;
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const start = (value) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+  const diffDays = Math.round((start(date) - start(now)) / 86400000);
+  let sub = '';
+  if (diffDays === 0) sub = 'היום';
+  else if (diffDays === 1) sub = 'מחר';
+  else {
+    const weekday = new Intl.DateTimeFormat('he-IL', { weekday: 'short' }).format(date);
+    const hour = new Intl.DateTimeFormat('he-IL', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(date);
+    sub = `${weekday} ${hour}`;
+  }
+  return { primary: `${day}.${month}`, sub };
+}
+
 /** Compact date switcher label, e.g. "13.10". */
 export function formatEventDatePill(dateString) {
   if (!dateString) return '';

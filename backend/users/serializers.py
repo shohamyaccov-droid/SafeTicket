@@ -409,7 +409,9 @@ class UpgradeToSellerSerializer(serializers.Serializer):
     payout_method = serializers.ChoiceField(choices=['bank', 'bit'], required=False, default='bank')
     bit_phone_number = serializers.CharField(max_length=20, required=False, allow_blank=True, allow_null=True)
     account_holder_name = serializers.CharField(max_length=200, required=True, trim_whitespace=True)
-    id_number = serializers.CharField(max_length=20, required=True, trim_whitespace=True)
+    id_number = serializers.CharField(
+        max_length=20, required=False, allow_blank=True, allow_null=True, trim_whitespace=True,
+    )
     bank_name_or_code = serializers.CharField(max_length=120, required=False, allow_blank=True, trim_whitespace=True)
     branch_number = serializers.CharField(max_length=20, required=False, allow_blank=True, trim_whitespace=True)
     account_number = serializers.CharField(max_length=30, required=False, allow_blank=True, trim_whitespace=True)
@@ -440,12 +442,12 @@ class UpgradeToSellerSerializer(serializers.Serializer):
         return s
 
     def validate_id_number(self, value):
-        raw = (value or '').replace('-', '').replace(' ', '')
-        if not raw.isdigit():
+        if value in (None, ''):
+            return ''
+        raw = str(value).replace('-', '').replace(' ', '')
+        if not raw.isdigit() or not (5 <= len(raw) <= 9):
             raise serializers.ValidationError('תעודת זהות חייבת להכיל ספרות בלבד.')
-        if not (5 <= len(raw) <= 9):
-            raise serializers.ValidationError('נא להזין מספר זיהות תקין.')
-        return raw
+        return ''
 
     def validate_branch_number(self, value):
         s = (value or '').strip()
@@ -476,6 +478,7 @@ class UpgradeToSellerSerializer(serializers.Serializer):
         return s
 
     def validate(self, attrs):
+        attrs.pop('id_number', None)
         payout_method = attrs.get('payout_method') or 'bank'
         bit_phone = attrs.get('bit_phone_number', '')
 
@@ -486,7 +489,6 @@ class UpgradeToSellerSerializer(serializers.Serializer):
                 'payout_method': 'bit',
                 'bit_phone_number': bit_phone,
                 'account_holder_name': attrs['account_holder_name'].strip(),
-                'id_number': attrs['id_number'],
             }
         else:
             if not attrs.get('bank_name_or_code'):
@@ -498,7 +500,6 @@ class UpgradeToSellerSerializer(serializers.Serializer):
             payload = {
                 'payout_method': 'bank',
                 'account_holder_name': attrs['account_holder_name'].strip(),
-                'id_number': attrs['id_number'],
                 'bank_name_or_code': attrs['bank_name_or_code'].strip(),
                 'branch_number': attrs['branch_number'],
                 'account_number': attrs['account_number'],

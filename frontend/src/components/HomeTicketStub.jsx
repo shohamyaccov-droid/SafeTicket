@@ -45,13 +45,16 @@ export default function HomeTicketStub({
   title,
   city = '',
   count = null,
+  dateLabel = '',
+  dateSub = '',
   gradientIndex = 0,
   href = '',
   onActivate,
   children,
 }) {
   const letter = ticketInitial(title);
-  const hasCount = typeof count === 'number' && Number.isFinite(count) && count > 0;
+  const when = String(dateLabel || '').trim();
+  const hasCount = !when && typeof count === 'number' && Number.isFinite(count) && count > 1;
   const cityLabel = String(city || '').trim();
   const displayTitle = titleWithoutRepeatedCity(title, cityLabel);
 
@@ -73,10 +76,15 @@ export default function HomeTicketStub({
           </span>
         ) : null}
         <span className="l">מועדים קרובים</span>
-        {hasCount ? (
+        {when ? (
+          <span className="n n--when">
+            <span className="n-num">{when}</span>
+            {dateSub ? <span className="n-unit">{dateSub}</span> : null}
+          </span>
+        ) : hasCount ? (
           <span className="n n--dates">
             <span className="n-num">{count}</span>
-            <span className="n-unit">{count === 1 ? 'תאריך' : 'תאריכים'}</span>
+            <span className="n-unit">תאריכים</span>
           </span>
         ) : (
           <span className="n n--soon">בקרוב</span>

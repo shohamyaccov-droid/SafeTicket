@@ -56,8 +56,9 @@ describe('EventCard dual CTAs and FOMO', () => {
     expect(screen.getByText('הופעה אחרונה')).toBeInTheDocument();
     expect(screen.getByText('תל אביב')).toBeInTheDocument();
     expect(screen.getByText('מועדים קרובים')).toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.getByText('תאריך')).toBeInTheDocument();
+    expect(screen.getByText('10.09')).toBeInTheDocument();
+    expect(screen.queryByText('תאריך')).not.toBeInTheDocument();
+    expect(screen.queryByText('1 תאריך')).not.toBeInTheDocument();
   });
 
   it('drops a repeated city from the visible title and keeps the city line', () => {

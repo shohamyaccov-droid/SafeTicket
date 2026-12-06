@@ -200,13 +200,22 @@
   font-variant-numeric: tabular-nums;
 }
 
+.ta .n--when,
 .ta .n--dates {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  font-size: 30px;
   line-height: 0.95;
+}
+
+.ta .n--when .n-num {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+
+.ta .n--dates {
+  font-size: 30px;
 }
 
 .ta .n-unit {
