@@ -211,23 +211,23 @@
   }
 }
 
-/* ——— Wide desktop: absolute, physical left — narrow card stays clear of centered search ——— */
+/* ——— Wide desktop: in-flow column beside the search, not pinned to the edge ——— */
 @media (min-width: 1280px) {
   .buyer-guarantee {
-    position: absolute;
-    left: max(1.25rem, env(safe-area-inset-left, 0px));
+    position: static;
+    left: auto;
     right: auto;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 10;
-    width: 280px;
-    max-width: 280px;
+    top: auto;
+    transform: none;
+    z-index: 4;
+    width: 100%;
+    max-width: 360px;
     box-sizing: border-box;
   }
 
   .buyer-guarantee__panel {
-    padding: 1.85rem 1.5rem;
-    max-width: 280px;
+    padding: 1.25rem 1.15rem;
+    max-width: 100%;
     box-sizing: border-box;
   }
 
@@ -239,10 +239,10 @@
 
   .buyer-guarantee__title {
     margin: 0 0 0.45rem;
-    font-size: 0.84rem;
+    font-size: 1.05rem;
     font-weight: 800;
-    line-height: 1.35;
-    letter-spacing: -0.015em;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
     color: #ffffff;
   }
 
@@ -312,8 +312,8 @@
     clip: auto;
     white-space: normal;
     border: none;
-    font-size: 0.64rem;
-    line-height: 1.42;
+    font-size: 0.86rem;
+    line-height: 1.4;
     font-weight: 500;
     color: #f1f5f9;
   }

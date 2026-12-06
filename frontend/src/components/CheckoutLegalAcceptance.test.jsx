@@ -18,12 +18,14 @@ describe('CheckoutLegalAcceptance', () => {
       <CheckoutLegalAcceptance checked={false} onChange={onChange} error="" />
     );
 
-    const terms = screen.getByRole('link', { name: 'התקנון' });
-    const refunds = screen.getByRole('link', { name: 'מדיניות ההחזרים' });
-    expect(terms).toHaveAttribute('href', '/terms');
-    expect(terms).toHaveAttribute('target', '_blank');
-    expect(refunds).toHaveAttribute('href', '/refunds');
-    expect(refunds).toHaveAttribute('target', '_blank');
+    const terms = screen.getAllByRole('link', { name: 'התקנון' });
+    const refunds = screen.getAllByRole('link', { name: 'מדיניות ההחזרים' });
+    const privacy = screen.getByRole('link', { name: 'מדיניות הפרטיות' });
+    expect(terms[0]).toHaveAttribute('href', '/terms');
+    expect(terms[0]).toHaveAttribute('target', '_blank');
+    expect(refunds[0]).toHaveAttribute('href', '/refunds');
+    expect(privacy).toHaveAttribute('href', '/privacy');
+    expect(screen.getByText(/נגבים בנפרד ואינם מוחזרים/)).toBeInTheDocument();
 
     expect(validateLegalAcceptance(false)).not.toBe('');
 

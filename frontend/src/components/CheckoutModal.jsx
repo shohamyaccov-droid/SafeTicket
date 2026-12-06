@@ -390,10 +390,14 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
   const holdExpiredRef = useRef(false);
   const [pendingPaymeOrderId, setPendingPaymeOrderId] = useState(null);
   const [paymeSaleUrl, setPaymeSaleUrl] = useState('');
+  const [paymeRedirectSeconds, setPaymeRedirectSeconds] = useState(5);
   const pendingPaymeOrderIdRef = useRef(null);
   const paymeConfirmTokenRef = useRef('');
+  const paymeSaleUrlRef = useRef('');
   const paymeTabRef = useRef(null);
   const paymePollTimerRef = useRef(null);
+  const paymeRedirectTimerRef = useRef(null);
+  const paymeRedirectStartedRef = useRef(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   /** True while Close/X is releasing the hold — in-flight reserve must unlock when it lands. */
@@ -1139,17 +1143,11 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
         paymeConfirmTokenRef.current = orderTok ? String(orderTok) : '';
         pendingPaymeOrderIdRef.current = pendingId;
         setPendingPaymeOrderId(pendingId);
+        paymeSaleUrlRef.current = redirectUrl;
         setPaymeSaleUrl(redirectUrl);
-
-        let tab = paymeTab && !paymeTab.closed ? paymeTab : null;
-        if (tab) {
-          if (!navigatePaymeTab(tab, redirectUrl)) {
-            tab = openPaymeCheckoutTab(redirectUrl);
-          }
-        } else {
-          tab = openPaymeCheckoutTab(redirectUrl);
-        }
-        paymeTabRef.current = tab;
+        paymeRedirectStartedRef.current = false;
+        setPaymeRedirectSeconds(5);
+        paymeTabRef.current = paymeTab && !paymeTab.closed ? paymeTab : null;
         awaitingPaymeRef.current = true;
         setAwaitingPayme(true);
         paymeHandoffStarted = true;
@@ -1448,12 +1446,31 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
     }
   };
 
+  const clearPaymeRedirectTimer = () => {
+    if (paymeRedirectTimerRef.current != null) {
+      window.clearInterval(paymeRedirectTimerRef.current);
+      paymeRedirectTimerRef.current = null;
+    }
+  };
+
+  const launchPaymeRedirect = () => {
+    if (!awaitingPaymeRef.current || paymeRedirectStartedRef.current) return;
+    const url = paymeSaleUrlRef.current;
+    if (!url) return;
+    paymeRedirectStartedRef.current = true;
+    const tab = paymeTabRef.current;
+    if (tab && !tab.closed && navigatePaymeTab(tab, url)) return;
+    const opened = openPaymeCheckoutTab(url);
+    if (opened) paymeTabRef.current = opened;
+  };
+
   const goToPaymeSuccess = (orderId) => {
     transactionCompleteRef.current = true;
     reservationRef.current = false;
     awaitingPaymeRef.current = false;
     isProcessingPaymentRef.current = false;
     paymentSubmittingRef.current = false;
+    clearPaymeRedirectTimer();
     stopPaymeWaitPolling();
     setAwaitingPayme(false);
     clearPaymePendingOrder();
@@ -1462,6 +1479,8 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
   };
 
   const cancelPaymeWaitAndUnlock = async ({ keepalive = false } = {}) => {
+    clearPaymeRedirectTimer();
+    paymeRedirectStartedRef.current = true;
     stopPaymeWaitPolling();
     awaitingPaymeRef.current = false;
     setAwaitingPayme(false);
@@ -1510,9 +1529,32 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
     pendingPaymeOrderIdRef.current = null;
     paymeConfirmTokenRef.current = '';
     setPendingPaymeOrderId(null);
+    paymeSaleUrlRef.current = '';
     setPaymeSaleUrl('');
     return { paid: false };
   };
+
+  useEffect(() => {
+    if (!awaitingPayme || !paymeSaleUrl) return undefined;
+    paymeRedirectStartedRef.current = false;
+    setPaymeRedirectSeconds(5);
+    let left = 5;
+    paymeRedirectTimerRef.current = window.setInterval(() => {
+      if (!awaitingPaymeRef.current) {
+        clearPaymeRedirectTimer();
+        return;
+      }
+      left -= 1;
+      if (left <= 0) {
+        clearPaymeRedirectTimer();
+        setPaymeRedirectSeconds(0);
+        launchPaymeRedirect();
+        return;
+      }
+      setPaymeRedirectSeconds(left);
+    }, 1000);
+    return () => clearPaymeRedirectTimer();
+  }, [awaitingPayme, paymeSaleUrl]);
 
   useEffect(() => {
     if (!awaitingPayme || pendingPaymeOrderId == null) return undefined;
@@ -1531,6 +1573,8 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
           return;
         }
         if (isCancelledOrderStatus(s)) {
+          clearPaymeRedirectTimer();
+          paymeRedirectStartedRef.current = true;
           awaitingPaymeRef.current = false;
           isProcessingPaymentRef.current = false;
           paymentSubmittingRef.current = false;
@@ -2006,6 +2050,11 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
           <p className="checkout-modal-brand">TradeTix</p>
           <div className="payme-waiting-spinner" role="status" aria-label="ממתינים להשלמת התשלום" />
           <h2>ממתינים להשלמת התשלום</h2>
+          <p className="payme-redirect-countdown" aria-live="polite">
+            {paymeRedirectSeconds > 0
+              ? `מעבירים אתכם ל-PayMe בעוד ${paymeRedirectSeconds}...`
+              : 'מעבירים אתכם ל-PayMe...'}
+          </p>
           <p className="payme-waiting-copy">
             הכרטיס שמור עבורכם. לחצו על הכפתור למטה כדי לעבור לעמוד התשלום (אם העמוד לא נפתח אוטומטית) — ההזמנה תתעדכן כאן אוטומטית מיד לאחר האישור.
           </p>

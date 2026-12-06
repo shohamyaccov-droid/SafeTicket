@@ -338,8 +338,8 @@ describe('CheckoutModal PayMe waiting room', () => {
 
   it('opens PayMe in a new tab and keeps a waiting screen with cancel', async () => {
     await startPaymeWait();
-    expect(openPaymeCheckoutTab).toHaveBeenCalledWith('https://payme.test/hosted');
-    expect(screen.queryByText(/PayMe/)).not.toBeInTheDocument();
+    expect(openPaymeCheckoutTab).not.toHaveBeenCalled();
+    expect(screen.getByText('מעבירים אתכם ל-PayMe בעוד 5...')).toBeInTheDocument();
     const payLink = screen.getByRole('link', { name: /מעבר לעמוד התשלום/ });
     expect(payLink).toHaveAttribute('href', 'https://payme.test/hosted');
     expect(payLink).toHaveAttribute('target', '_blank');
@@ -348,6 +348,18 @@ describe('CheckoutModal PayMe waiting room', () => {
     expect(init.failure_url).toContain('/checkout/cancel');
     expect(init.failure_url).toContain('order_id=77');
     expect(init.failure_url).toContain('token=tok-1');
+  });
+
+  it('redirects to PayMe when the five second countdown ends', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await startPaymeWait();
+      expect(openPaymeCheckoutTab).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(openPaymeCheckoutTab).toHaveBeenCalledWith('https://payme.test/hosted');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('jumps the waiting-room timer to ten minutes', async () => {

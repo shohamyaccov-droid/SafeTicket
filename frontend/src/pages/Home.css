@@ -264,28 +264,44 @@ html.a11y-no-animations .hero-light-veil__orb {
 }
 
 @media (min-width: 1280px) {
+  .hero-search-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    align-items: center;
+    column-gap: 2.5rem;
+    padding-inline: 3rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .hero-light-veil {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .hero-stack,
   .hero-buyer-guarantee {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 0;
-    flex: 0 0 0;
-    min-height: 0;
-    height: 0;
-    overflow: visible;
-    pointer-events: none;
-  }
-
-  .hero-buyer-guarantee .buyer-guarantee {
-    pointer-events: auto;
-  }
-
-  .hero-trust-ribbon {
-    margin-top: auto;
+    grid-row: 1;
   }
 
   .hero-stack {
-    min-height: min(340px, 65vh);
+    grid-column: 1;
+    min-height: 0;
+  }
+
+  .hero-buyer-guarantee {
+    grid-column: 2;
+    width: 100%;
+    max-width: 360px;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    justify-self: stretch;
+    pointer-events: auto;
+    z-index: 4;
+  }
+
+  .hero-content {
+    max-width: 720px;
   }
 }
 
@@ -296,12 +312,7 @@ html.a11y-no-animations .hero-light-veil__orb {
   flex: 0 0 auto;
 }
 
-/* Wide desktop: shorter search + headline column clears absolute BuyerGuarantee (~280px inset) */
-@media (min-width: 1280px) {
-  .hero-content {
-    max-width: 640px;
-  }
-}
+/* Wide desktop column width is set with the hero grid above. */
 
 /* Slim trust ribbon — below hero, blends into header area */
 .hero-trust-ribbon {
@@ -962,7 +973,8 @@ html.a11y-no-animations .hero-light-veil__orb {
   .hero-search-section {
     padding: 4rem 1.5rem;
     background-attachment: scroll;
-    height: 450px !important;
+    height: auto !important;
+    min-height: 0;
   }
   
   .trending-events-section {
@@ -1135,8 +1147,9 @@ html.a11y-no-animations .hero-light-veil__orb {
   }
   
   .hero-search-section {
-    height: 350px !important;
-    padding: 2.5rem 1rem;
+    height: auto !important;
+    min-height: 0;
+    padding: 1.35rem 0.85rem 0.85rem;
   }
 
   .trending-events-grid {

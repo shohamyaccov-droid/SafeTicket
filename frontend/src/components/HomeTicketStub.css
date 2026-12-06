@@ -25,6 +25,7 @@
 .home-ticket-heading {
   min-width: 0;
   flex: 1 1 auto;
+  padding-inline-start: 3.25rem;
 }
 
 .home-ticket-sub {
@@ -376,6 +377,10 @@
 
   .home-ticket-section .h2 {
     font-size: 22px;
+  }
+
+  .home-ticket-heading {
+    padding-inline-start: 4rem;
   }
 
   .home-ticket-head {

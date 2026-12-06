@@ -19,7 +19,7 @@
 
 .a11y-widget {
   position: fixed;
-  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--tt-cookie-offset, 0px) + 0.75rem + env(safe-area-inset-bottom, 0px));
   right: calc(1.25rem + env(safe-area-inset-right, 0px));
   z-index: 870;
   direction: rtl;
