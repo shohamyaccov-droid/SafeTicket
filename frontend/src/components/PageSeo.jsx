@@ -9,11 +9,15 @@ export default function PageSeo({
   description,
   path = '/',
   jsonLd = null,
+  extraJsonLd = null,
   breadcrumbs = null,
   robots = 'index, follow',
 }) {
   const canonical = toPublicAbsoluteUrl(path.startsWith('/') ? path : `/${path}`);
-  const crumbId = `breadcrumb-jsonld-${path.replace(/\W+/g, '-')}`;
+  const routeKey = path.replace(/\W+/g, '-') || 'home';
+  const primaryId = path === '/' ? 'tradetix-jsonld' : `page-jsonld-${routeKey}`;
+  const crumbId = `breadcrumb-jsonld-${routeKey}`;
+  const extras = Array.isArray(extraJsonLd) ? extraJsonLd.filter(Boolean) : [];
   return (
     <>
       <Helmet>
@@ -33,7 +37,14 @@ export default function PageSeo({
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
       </Helmet>
-      {jsonLd ? <JsonLdScript id={`page-jsonld-${path.replace(/\W+/g, '-')}`} data={jsonLd} /> : null}
+      {jsonLd ? <JsonLdScript id={primaryId} data={jsonLd} /> : null}
+      {extras.map((node, index) => (
+        <JsonLdScript
+          key={`${node?.['@type'] || 'extra'}-${index}`}
+          id={`tradetix-extra-jsonld-${index}`}
+          data={node}
+        />
+      ))}
       {Array.isArray(breadcrumbs) && breadcrumbs.length ? (
         <JsonLdScript id={crumbId} data={buildBreadcrumbJsonLd(breadcrumbs)} />
       ) : null}

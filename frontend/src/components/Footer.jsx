@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { openCookieSettings } from '../utils/cookieConsent';
 import {
+  BUSINESS_ID,
   BUSINESS_LOCATION,
   BUSINESS_NAME,
   BUSINESS_STATUS,
@@ -23,7 +24,7 @@ const Footer = () => {
               {BUSINESS_NAME} — זירת תיווך מאובטחת לכרטיסים יד שנייה בישראל (שוק משני בין אנשים פרטיים; האתר אינו הקופה הראשית ואינו מפיק האירועים). הכסף נשמר בנאמנות ומשתחרר למוכר {ESCROW_RELEASE_HOURS} שעות לאחר תום האירוע.
             </p>
             <p className="footer-entity">
-              מפעיל האתר: {BUSINESS_NAME} ({BUSINESS_STATUS}) · {BUSINESS_LOCATION} · {SUPPORT_EMAIL} · וואטסאפ:{' '}
+              מפעיל האתר: {BUSINESS_NAME} ({BUSINESS_STATUS}, ע.פ. {BUSINESS_ID}) · {BUSINESS_LOCATION} · {SUPPORT_EMAIL} · וואטסאפ:{' '}
               <a href={SUPPORT_WHATSAPP_URL}>{SUPPORT_WHATSAPP_DISPLAY}</a> · אתר שומר שבת.
             </p>
           </div>

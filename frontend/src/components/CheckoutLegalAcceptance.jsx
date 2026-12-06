@@ -3,6 +3,7 @@
  * Links open Terms / Refunds in a new tab.
  */
 import { DEFAULT_BUYER_FEE_PERCENT } from '../config/legalConfig';
+import PrivacyNoticeSnippet from './PrivacyNoticeSnippet';
 
 export default function CheckoutLegalAcceptance({
   checked,
@@ -34,13 +35,14 @@ export default function CheckoutLegalAcceptance({
         </span>
       </label>
       <p className="checkout-legal-acceptance__disclosure">
-        דמי ניהול ותפעול האתר ({DEFAULT_BUYER_FEE_PERCENT}%) נגבים בנפרד ואינם מוחזרים; ביטול או כרטיס לא תקף מזכים ב-100% ממחיר הכרטיס, לפי{' '}
+        דמי ניהול ותפעול האתר ({DEFAULT_BUYER_FEE_PERCENT}%) נגבים בנפרד ואינם מוחזרים; בביטול אירוע, בדחיית תאריך (לא שינוי שעה באותו יום) או בכרטיס לא תקף מוחזר 100% ממחיר הכרטיס, לפי{' '}
         <a href="/terms" target="_blank" rel="noopener noreferrer">התקנון</a>
         {', '}
         <a href="/refunds" target="_blank" rel="noopener noreferrer">מדיניות ההחזרים</a>
         {' ו'}
         <a href="/privacy" target="_blank" rel="noopener noreferrer">מדיניות הפרטיות</a>.
       </p>
+      <PrivacyNoticeSnippet variant="checkout" />
       {error ? (
         <p id={`${id}-error`} className="checkout-legal-acceptance__error" role="alert">
           {error}

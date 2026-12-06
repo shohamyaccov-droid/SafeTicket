@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { eventHref } from '../utils/eventSeo';
 import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from '../utils/siteSeo';
+import { PUBLIC_SITE_ORIGIN } from '../utils/publicSite';
+import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '../config/geoConfig';
 import PageSeo from '../components/PageSeo';
 import { artistAPI, eventAPI } from '../services/api';
 import { createListFetchAbort } from '../utils/listFetch';
@@ -63,6 +65,21 @@ function formatEventDateHe(iso) {
 
 const HOME_PAGE_TITLE = DEFAULT_SITE_TITLE;
 const HOME_PAGE_DESCRIPTION = DEFAULT_SITE_DESCRIPTION;
+const HOME_WEBSITE_JSON_LD = buildWebSiteJsonLd(PUBLIC_SITE_ORIGIN, HOME_PAGE_DESCRIPTION);
+const HOME_ORGANIZATION_JSON_LD = buildOrganizationJsonLd(PUBLIC_SITE_ORIGIN);
+
+function HomeSeo() {
+  return (
+    <PageSeo
+      title={HOME_PAGE_TITLE}
+      description={HOME_PAGE_DESCRIPTION}
+      path="/"
+      breadcrumbs={[{ name: 'דף הבית', path: '/' }]}
+      jsonLd={HOME_WEBSITE_JSON_LD}
+      extraJsonLd={[HOME_ORGANIZATION_JSON_LD]}
+    />
+  );
+}
 
 const Home = () => {
   const navigate = useNavigate();
@@ -376,12 +393,7 @@ const Home = () => {
   if (loading) {
     return (
       <div className="home-container home-container--loading">
-        <PageSeo
-          title={HOME_PAGE_TITLE}
-          description={HOME_PAGE_DESCRIPTION}
-          path="/"
-          breadcrumbs={[{ name: 'דף הבית', path: '/' }]}
-        />
+        <HomeSeo />
         <EventsPageSkeleton variant="home" />
       </div>
     );
@@ -529,12 +541,7 @@ const Home = () => {
 
   return (
     <div className="home-container">
-      <PageSeo
-        title={HOME_PAGE_TITLE}
-        description={HOME_PAGE_DESCRIPTION}
-        path="/"
-        breadcrumbs={[{ name: 'דף הבית', path: '/' }]}
-      />
+      <HomeSeo />
       {loadError && (
         <div className="home-fetch-banner" role="alert">
           <p>

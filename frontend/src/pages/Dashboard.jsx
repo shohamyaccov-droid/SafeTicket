@@ -197,10 +197,6 @@ const AccountSettingsTab = () => {
     }
   };
 
-  const handleChangePassword = () => {
-    toastSuccess('שינוי סיסמה – בקרוב באפליקציה');
-  };
-
   return (
     <div className="settings-tab">
       <h2 className="section-title">הגדרות חשבון</h2>
@@ -269,7 +265,15 @@ const AccountSettingsTab = () => {
         <section className="settings-section">
           <h3 className="settings-section-title">אבטחה</h3>
           <div className="settings-security">
-            <button type="button" className="secondary-button change-password-btn" onClick={handleChangePassword}>
+            <p className="settings-section-hint" id="change-password-note">
+              שינוי סיסמה אינו זמין כרגע באזור האישי.
+            </p>
+            <button
+              type="button"
+              className="secondary-button change-password-btn"
+              disabled
+              aria-describedby="change-password-note"
+            >
               שינוי סיסמה
             </button>
           </div>
@@ -1600,7 +1604,7 @@ const Dashboard = () => {
                               )}
                             </div>
                           </div>
-                          <p className="payout-note">הכספים נשמרים בנאמנות ואינם משוחררים למוכר מיד עם המכירה. שחרור תמלוגים מתבצע 36 שעות לאחר קיום האירוע, בכפוף לתקינות הכרטיסים וסטטוס העסקה.</p>
+                          <p className="payout-note">הכספים נשמרים בנאמנות ואינם משוחררים למוכר מיד עם המכירה. שחרור תמורה למוכר מתבצע 36 שעות לאחר קיום האירוע, בכפוף לתקינות הכרטיסים וסטטוס העסקה.</p>
                         </div>
                       </div>
                     )}

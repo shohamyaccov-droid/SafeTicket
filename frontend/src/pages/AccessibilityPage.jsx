@@ -45,7 +45,7 @@ const AccessibilityPage = () => {
           <h2>יצירת קשר בנושאי נגישות</h2>
           <p>
             אם נתקלתם בקושי כלשהו או בבעיית נגישות באתר, נשמח שתעדכנו אותנו כדי שנפעל לתקן זאת בהקדם.
-            ניתן לפנות אלינו דרך עמוד <Link to="/contact">צור קשר</Link> באתר, או בדוא״ל{' '}
+            רכז הנגישות הוא שהם יעקב. ניתן לפנות דרך עמוד <Link to="/contact">צור קשר</Link> באתר, או בדוא״ל{' '}
             <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
             {' '}או בוואטסאפ <a href={SUPPORT_WHATSAPP_URL}>{SUPPORT_WHATSAPP_DISPLAY}</a>
             {' '}(נא לציין בנושא: &quot;נגישות&quot;).

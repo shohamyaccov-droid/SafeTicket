@@ -2,7 +2,7 @@ import { createRequire } from 'module';
 import { ogShareImageUrl } from '../utils/publicSite.js';
 import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from '../utils/siteSeo.js';
 import { buildHowItWorksCrawlerHtml, buildHowToJsonLd } from './howItWorksRender.js';
-import { buildOrganizationJsonLd, geoLandingSeo } from './geoLandingSeo.js';
+import { buildOrganizationJsonLd, buildWebSiteJsonLd, geoLandingSeo } from './geoLandingSeo.js';
 
 const require = createRequire(import.meta.url);
 const howItWorks = require('./how-it-works.json');
@@ -255,19 +255,7 @@ export function getStaticPageSeo(pathname, origin) {
         seo_description: DEFAULT_SITE_DESCRIPTION,
         canonical_url: `${base}/`,
         og_image: ogShareImageUrl(base),
-        json_ld: {
-          '@context': 'https://schema.org',
-          '@type': 'WebSite',
-          name: 'TradeTix',
-          url: `${base}/`,
-          description: DEFAULT_SITE_DESCRIPTION,
-          inLanguage: 'he-IL',
-          potentialAction: {
-            '@type': 'SearchAction',
-            target: `${base}/?q={search_term_string}`,
-            'query-input': 'required name=search_term_string',
-          },
-        },
+        json_ld: buildWebSiteJsonLd(base, DEFAULT_SITE_DESCRIPTION),
         extra_json_ld: [buildHomeOrganizationJsonLd(base)],
         crawler_html: buildHomeCrawlerHtml(),
       },

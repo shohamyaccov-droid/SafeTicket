@@ -22,6 +22,30 @@
   color: #6b7280;
 }
 
+.contact-channels {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: -1rem 0 1.5rem;
+}
+
+.contact-channel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #fff;
+  color: #0045af;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
 .contact-success {
   background: #d1fae5;
   border: 1px solid #10b981;

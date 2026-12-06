@@ -41,10 +41,10 @@
 
 /* Main Content Layout */
 .ticket-selection-content {
-  max-width: 1400px;
+  max-width: 920px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 1fr 400px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
   direction: rtl;
 }

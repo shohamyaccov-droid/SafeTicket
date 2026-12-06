@@ -3,7 +3,7 @@ import { contactAPI } from '../services/api';
 import { apiErrorMessageHe } from '../utils/apiErrors';
 import PageSeo from '../components/PageSeo';
 import PrivacyNoticeSnippet from '../components/PrivacyNoticeSnippet';
-import { SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '../config/legalConfig';
+import { SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '../config/legalConfig';
 import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
 import './Contact.css';
 
@@ -65,6 +65,10 @@ const Contact = () => {
         <h1>צור קשר</h1>
         <p>אנחנו כאן לעזור לך. שלח לנו הודעה ונחזור אליך בהקדם</p>
       </header>
+      <div className="contact-channels" aria-label="דרכי יצירת קשר">
+        <a className="contact-channel" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+        <a className="contact-channel" href={SUPPORT_WHATSAPP_URL}>וואטסאפ {SUPPORT_WHATSAPP_DISPLAY}</a>
+      </div>
 
       {showSuccess && (
         <div className="contact-success">

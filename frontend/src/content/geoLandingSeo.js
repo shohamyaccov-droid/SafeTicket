@@ -1,6 +1,6 @@
 import { GEO_VENUES, venueBySlug } from '../data/venuesGeo';
 import { ogShareImageUrl } from '../utils/publicSite.js';
-import { buildOrganizationJsonLd } from '../config/geoConfig';
+import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '../config/geoConfig';
 import { eventHref } from '../utils/eventSeo';
 
 export const TODAY_PAGE = {
@@ -164,4 +164,4 @@ export function geoLandingSeo(pathname, origin) {
   return null;
 }
 
-export { buildOrganizationJsonLd };
+export { buildOrganizationJsonLd, buildWebSiteJsonLd };

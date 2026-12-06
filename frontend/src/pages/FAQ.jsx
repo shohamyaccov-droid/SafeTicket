@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import useBuyerServiceFeePercent from '../hooks/useBuyerServiceFeePercent';
 import { formatBuyerFeePercent } from '../services/pricingSettings';
 import PageSeo from '../components/PageSeo';
-import { DEFAULT_SITE_TITLE } from '../utils/siteSeo';
-import { staticPageBreadcrumbs } from '../content/staticPageMeta';
+import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
 import './FAQ.css';
 import geoAnswers from '../content/geo-answers.json';
 
@@ -51,9 +50,9 @@ const FAQ = () => {
       ),
     },
     {
-      question: 'מדיניות כרטיס מזויף / לא תקף (Fake Ticket Policy)',
+      question: 'מדיניות כרטיס לא תקף / מזויף',
       plainAnswer:
-        'אם הכרטיס נדחה בכניסה פנו לתמיכה מהמקום עם תיעוד. במקרה מאומת מגיע החזר מלא והמוכר לא יקבל תמלוג.',
+        'אם הכרטיס נדחה בכניסה פנו לתמיכה מהמקום עם תיעוד. במקרה מאומת מגיע החזר מלא ולא יועבר תשלום למוכר.',
       answer: (
         <>
           אם הכרטיס נדחה בכניסה: (1) פנו לתמיכה מיד, ולא יאוחר מ-12 שעות מסיום האירוע; (2) צרפו ראיה
@@ -124,6 +123,8 @@ const FAQ = () => {
     },
   ];
 
+  const faqMeta = getStaticPageMeta('/faq');
+
   const toggleFAQ = (index) => {
     setOpenIndex((prev) => (prev === index ? null : index));
   };
@@ -131,8 +132,8 @@ const FAQ = () => {
   return (
     <div className="faq-container">
       <PageSeo
-        title={`שאלות ותשובות | ${DEFAULT_SITE_TITLE}`}
-        description="תשובות על רכישת כרטיסים, הגנת הקונה, עמלות, ביטול אירוע ומסירת PDF ב-TradeTix."
+        title={faqMeta.title}
+        description={faqMeta.description}
         path="/faq"
         breadcrumbs={staticPageBreadcrumbs('/faq')}
         jsonLd={{
