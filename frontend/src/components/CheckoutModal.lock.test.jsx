@@ -183,7 +183,7 @@ describe('CheckoutModal submit lock', () => {
     fireEvent.click(payBtn);
 
     await waitFor(() => expect(orderAPI.createOrder).toHaveBeenCalledTimes(1));
-    expect(screen.getByRole('button', { name: /מעביר ל-PayMe/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /מעבירים לעמוד התשלום/ })).toBeDisabled();
 
     resolveCreate({ data: { id: 77 } });
     await waitFor(() => expect(paymentAPI.mockPaymentSuccess).toHaveBeenCalledTimes(1));
@@ -329,14 +329,18 @@ describe('CheckoutModal PayMe waiting room', () => {
     const view = renderCheckout();
     const payBtn = await acceptTermsAndFindPayButton();
     fireEvent.click(payBtn);
-    expect(await screen.findByRole('heading', { name: 'ממתינים לתשלום' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'ממתינים להשלמת התשלום' })).toBeInTheDocument();
     return view;
   }
 
   it('opens PayMe in a new tab and keeps a waiting screen with cancel', async () => {
     await startPaymeWait();
     expect(openPaymeCheckoutTab).toHaveBeenCalledWith('https://payme.test/hosted');
-    expect(screen.getByRole('button', { name: 'ביטול ושחרור כרטיס' })).toBeInTheDocument();
+    expect(screen.queryByText(/PayMe/)).not.toBeInTheDocument();
+    const payLink = screen.getByRole('link', { name: /מעבר לעמוד התשלום/ });
+    expect(payLink).toHaveAttribute('href', 'https://payme.test/hosted');
+    expect(payLink).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('button', { name: 'ביטול הזמנה' })).toBeInTheDocument();
     const init = paymentAPI.paymeInitCheckout.mock.calls[0][0];
     expect(init.failure_url).toContain('/checkout/cancel');
     expect(init.failure_url).toContain('order_id=77');
@@ -349,9 +353,9 @@ describe('CheckoutModal PayMe waiting room', () => {
     expect(screen.getByText(/10:00|09:59/)).toBeInTheDocument();
   });
 
-  it('unlocks immediately when ביטול ושחרור כרטיס is clicked', async () => {
+  it('unlocks immediately when ביטול הזמנה is clicked', async () => {
     const { onClose } = await startPaymeWait();
-    await userEvent.click(screen.getByRole('button', { name: 'ביטול ושחרור כרטיס' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ביטול הזמנה' }));
     await waitFor(() => expect(orderAPI.cancelPendingPayment).toHaveBeenCalled());
     expect(ticketAPI.releaseReservationKeepalive).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();

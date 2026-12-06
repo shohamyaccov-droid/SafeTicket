@@ -1160,7 +1160,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
       await authAPI.getCsrf().catch(() => {});
 
       if (import.meta.env.PROD) {
-        throw new Error('תשלום חייב לעבור דרך PayMe. רעננו את העמוד ונסו שוב.');
+        throw new Error('תשלום חייב לעבור דרך עמוד התשלום המאובטח. רעננו את העמוד ונסו שוב.');
       }
 
       const confirmPayload = { mock_payment_ack: true };
@@ -2004,16 +2004,14 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
         >
           <button type="button" className="close-button" onClick={handleClose} aria-label="סגירה">×</button>
           <p className="checkout-modal-brand">TradeTix</p>
-          <div className="payme-waiting-spinner" role="status" aria-label="ממתינים לתשלום" />
-          <h2>ממתינים לתשלום</h2>
+          <div className="payme-waiting-spinner" role="status" aria-label="ממתינים להשלמת התשלום" />
+          <h2>ממתינים להשלמת התשלום</h2>
           <p className="payme-waiting-copy">
-            פתחנו את PayMe בחלון חדש. השלימו את התשלום שם — העמוד הזה יתעדכן אוטומטית כשהתשלום יאושר.
+            הכרטיס שמור עבורכם. לחצו על הכפתור למטה כדי לעבור לעמוד התשלום (אם העמוד לא נפתח אוטומטית) — ההזמנה תתעדכן כאן אוטומטית מיד לאחר האישור.
           </p>
-          <div className="reservation-notice reservation-timer-top">
+          <div className="reservation-notice reservation-timer-top payme-waiting-timer">
             <div>
-              <span className="checkout-reservation-banner-label">
-                רכישה ישירה: הכרטיס שמור ל-10 דקות · זמן נותר:
-              </span>
+              <span className="checkout-reservation-banner-label">הכרטיס שמור ל-10 דקות</span>
               <span
                 className={`timer-countdown ${
                   timeRemaining < 60 ? 'timer-warning' : ''
@@ -2026,25 +2024,29 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
           {pendingPaymeOrderId ? (
             <p className="payme-waiting-order">מספר הזמנה: #{pendingPaymeOrderId}</p>
           ) : null}
-          {paymeSaleUrl ? (
+          <div className="payme-waiting-actions">
+            {paymeSaleUrl ? (
+              <a
+                className="payme-waiting-pay"
+                href={paymeSaleUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" strokeWidth="2" />
+                  <path d="M8 11V8.2a4 4 0 0 1 8 0V11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+                מעבר לעמוד התשלום
+              </a>
+            ) : null}
             <button
               type="button"
-              className="checkout-button payme-waiting-reopen"
-              onClick={() => {
-                const tab = openPaymeCheckoutTab(paymeSaleUrl);
-                if (tab) paymeTabRef.current = tab;
-              }}
+              className="payme-waiting-cancel"
+              onClick={handleClose}
             >
-              פתחו שוב את חלון התשלום
+              ביטול הזמנה
             </button>
-          ) : null}
-          <button
-            type="button"
-            className="payme-waiting-cancel"
-            onClick={handleClose}
-          >
-            ביטול ושחרור כרטיס
-          </button>
+          </div>
         </div>
       </div>
     ));
@@ -2269,7 +2271,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
           {autoStartPayme && !showIdentityForm ? (
             <p className="checkout-autostart-status" role="status">
               {loading || paymentPhase !== 'idle'
-                ? 'יוצרים הזמנה ומעבירים ל-PayMe…'
+                ? 'יוצרים הזמנה ומעבירים לעמוד התשלום…'
                 : error
                   ? error
                   : 'שומרים את הכרטיס ומעבירים לתשלום…'}
@@ -2322,7 +2324,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                     <span className="button-spinner" aria-hidden />
                   </>
                 )
-                : 'סימולציית תשלום - עוקף PayMe'}
+                : 'סימולציית תשלום (פיתוח)'}
             </button>
           ) : null}
 
@@ -2545,7 +2547,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                 </div>
 
                 <p className="payment-note">
-                  <small>מצב פיתוח פנימי בלבד. בסביבת production התשלום מתבצע דרך PayMe המאובטח.</small>
+                  <small>מצב פיתוח פנימי בלבד. בסביבת production התשלום מתבצע בעמוד התשלום המאובטח.</small>
                 </p>
               </>
             ) : null}
@@ -2629,7 +2631,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                     : paymentPhase === 'redirecting'
                       ? (
                         <>
-                          מעביר ל-PayMe… <span className="button-spinner" aria-hidden />
+                          מעבירים לעמוד התשלום… <span className="button-spinner" aria-hidden />
                         </>
                       )
                       : paymentPhase === 'confirming_payment'
@@ -2873,7 +2875,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
               >
               {loading || infoStepBusy ? (
                 <>
-                  מעביר ל-PayMe… <span className="button-spinner" aria-hidden />
+                  מעבירים לעמוד התשלום… <span className="button-spinner" aria-hidden />
                 </>
               ) : reservationInitializing || (!skipCartReserveForNegotiatedOffer && !reservationActive) ? (
                 'שומר כרטיס…'
@@ -2993,7 +2995,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                 >
                 {loading || infoStepBusy ? (
                   <>
-                    מעביר ל-PayMe… <span className="button-spinner" aria-hidden />
+                    מעבירים לעמוד התשלום… <span className="button-spinner" aria-hidden />
                   </>
                 ) : reservationInitializing || (!skipCartReserveForNegotiatedOffer && !reservationActive) ? (
                   'שומר כרטיס…'

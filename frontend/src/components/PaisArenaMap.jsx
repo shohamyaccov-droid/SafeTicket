@@ -222,7 +222,7 @@ export default function PaisArenaMap({
 
   return (
     <div className="relative w-full max-h-[min(560px,74vh)] min-h-[240px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm aspect-[402/349]">
-      <div className="absolute top-2 right-2 z-[5] flex flex-col gap-1 rounded-md bg-white/95 px-2 py-1.5 text-[11px] font-semibold text-slate-700 shadow-md" dir="rtl">
+      <div className="absolute bottom-2 right-2 z-[5] flex flex-col gap-1 rounded-md bg-white/95 px-2 py-1.5 text-[11px] font-semibold text-slate-700 shadow-md" dir="rtl">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-sm border border-slate-300 bg-[#f3f4f6]" aria-hidden="true" />
           תחתון (אולם)
@@ -235,7 +235,7 @@ export default function PaisArenaMap({
       <div className="absolute top-2 left-2 z-[5] flex flex-col overflow-hidden rounded-md shadow-md">
         <button
           type="button"
-          className="flex h-9 w-9 items-center justify-center border-0 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
+          className="flex h-11 w-11 items-center justify-center border-0 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
           onClick={panZoom.zoomIn}
           aria-label="התקרבות"
         >
@@ -243,7 +243,7 @@ export default function PaisArenaMap({
         </button>
         <button
           type="button"
-          className="flex h-9 w-9 items-center justify-center border-t border-slate-200 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
+          className="flex h-11 w-11 items-center justify-center border-t border-slate-200 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
           onClick={panZoom.zoomOut}
           aria-label="התרחקות"
         >

@@ -51,8 +51,8 @@ export default function EventMoreDates({ event, relatedEvents }) {
           const hasTickets = (Number(ev.tickets_count) || 0) > 0;
           const key = ev.id ?? ev.slug ?? ev.date;
           const className = current
-            ? 'shrink-0 rounded-full border-2 border-[#0045af] bg-[#0045af] px-3.5 py-2 text-sm font-extrabold text-white shadow-md shadow-sky-200'
-            : 'shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-800 shadow-sm transition hover:border-[#0045af] hover:text-[#0045af]';
+            ? 'inline-flex min-h-11 shrink-0 items-center rounded-full border-2 border-[#0045af] bg-[#0045af] px-3.5 py-2 text-sm font-extrabold text-white shadow-md shadow-sky-200'
+            : 'inline-flex min-h-11 shrink-0 items-center rounded-full border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-800 shadow-sm transition hover:border-[#0045af] hover:text-[#0045af]';
           
           // Badge wrapper with absolute positioning
           const dateButtonContent = (

@@ -25,7 +25,7 @@ export default function CheckoutSecureBadges() {
           <circle cx="15" cy="12" r="6" fill="#F79E1B" />
           <circle cx="25" cy="12" r="6" fill="#FF5F00" />
         </svg>
-        <span className="checkout-secure-badges__payme">PayMe</span>
+        <span className="checkout-secure-badges__payme">מאובטח</span>
       </div>
       <p className="checkout-secure-badges__copy">
         הסליקה מאובטחת. פרטי האשראי אינם נשמרים במערכת.
