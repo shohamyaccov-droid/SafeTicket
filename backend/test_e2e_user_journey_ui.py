@@ -44,8 +44,9 @@ class E2EUserJourneyUITest(TestCase):
         self.assertIn('user', data)
         self.assertEqual(data['user']['username'], 'journey_user')
 
-        # Step 3: Click Logout - POST /api/users/logout/
-        r3 = self.client.post('/api/users/logout/')
+        # Step 3: Click Logout - POST /api/users/logout/ (cookie auth + CSRF)
+        csrf = self.client.get('/api/users/csrf/')
+        r3 = self.client.post('/api/users/logout/', HTTP_X_CSRFTOKEN=csrf.json()['csrfToken'])
         self.assertEqual(r3.status_code, 200, f'Logout must return 200. Got: {r3.content.decode()}')
         # Cookies must be cleared
         for name in ('access_token', 'refresh_token'):

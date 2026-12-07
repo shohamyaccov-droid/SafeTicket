@@ -68,6 +68,65 @@ MOCK_PAYME_SALE_TIMEOUT = {
 }
 
 
+def payme_confirm_side_effect(mock):
+    """Honor an explicit lookup result. Inject the order charge when success omits a price.
+
+    unittest ignores return_value once side_effect is set, so this reads return_value
+    at call time. Failed, missing, and priced results are returned unchanged.
+    """
+
+    def _side(*args, **kwargs):
+        rv = mock.return_value
+        if isinstance(rv, dict):
+            raw = rv.get('raw') if isinstance(rv.get('raw'), dict) else {}
+            has_amount = any(
+                raw.get(key) not in (None, '')
+                for key in (
+                    'sale_price',
+                    'price',
+                    'amount',
+                    'transaction_total',
+                    'payme_transaction_total',
+                    'buyer_total',
+                )
+            )
+            if (
+                rv.get('ok') is False
+                or not rv.get('found', False)
+                or rv.get('status') != 'success'
+                or has_amount
+            ):
+                return rv
+        from decimal import Decimal
+
+        from users.models import Order
+
+        ids = [
+            str(value).strip()
+            for value in (kwargs.get('payme_sale_id'), kwargs.get('payme_transaction_id'))
+            if value
+        ]
+        order = None
+        if ids:
+            order = Order.objects.filter(payme_transaction_id__in=ids).order_by('-id').first()
+        if order is None and Order.objects.count() == 1:
+            order = Order.objects.first()
+        priced = {'sale_status': 'completed'}
+        if order is not None:
+            total = order.total_paid_by_buyer if order.total_paid_by_buyer is not None else order.total_amount
+            if total is not None:
+                priced['sale_price'] = int((Decimal(str(total)) * Decimal('100')).quantize(Decimal('1')))
+        return {
+            'ok': True,
+            'found': True,
+            'status': 'success',
+            'raw': priced,
+            'error': None,
+        }
+
+    return _side
+
+
 class MockPayMeSaleConfirmMixin:
     """Fulfillment is gated on get-sales/get-transactions; tests mock that lookup."""
 
@@ -87,7 +146,7 @@ class MockPayMeSaleConfirmMixin:
         if mock is not None:
             mock.reset_mock(return_value=True, side_effect=True)
             mock.return_value = dict(MOCK_PAYME_SALE_SUCCESS)
-            mock.side_effect = None
+            mock.side_effect = payme_confirm_side_effect(mock)
 
 
 def _ipn_ids_from_payload(payload: dict) -> tuple[str, str]:

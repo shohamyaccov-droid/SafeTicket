@@ -61,12 +61,46 @@ def clear_jwt_cookies(response):
     response.delete_cookie(REFRESH_TOKEN_COOKIE, path='/', samesite=ss)
 
 
+_UNSAFE_METHODS = frozenset({'POST', 'PUT', 'PATCH', 'DELETE'})
+
+
+def _origin_allowed(django_request) -> bool:
+    """Missing Origin is allowed (webhooks, curl). A present Origin must be trusted."""
+    origin = (django_request.META.get('HTTP_ORIGIN') or '').strip().rstrip('/')
+    if not origin:
+        return True
+    trusted = {
+        str(item).strip().rstrip('/')
+        for item in getattr(settings, 'CSRF_TRUSTED_ORIGINS', [])
+        if str(item).strip()
+    }
+    return origin in trusted
+
+
+def _enforce_cookie_csrf(django_request):
+    """Cookie-authenticated mutations must present Django's CSRF cookie and header."""
+    from django.middleware.csrf import CsrfViewMiddleware, RejectRequest
+    from rest_framework.exceptions import PermissionDenied
+
+    if not _origin_allowed(django_request):
+        raise PermissionDenied('CSRF verification failed')
+    middleware = CsrfViewMiddleware(lambda request: None)
+    try:
+        middleware.process_request(django_request)
+        middleware._check_token(django_request)
+    except RejectRequest:
+        raise PermissionDenied('CSRF verification failed')
+
+
 class JWTCookieAuthentication(JWTAuthentication):
     """
     Authenticate using Authorization header first (Safari ITP / cookie fallback), then HttpOnly cookie.
 
     Invalid/expired Bearer tokens must not401 public IsAuthenticatedOrReadOnly GETs (e.g. event feed):
     JWTAuthentication raises on bad headers before permission checks; treat as anonymous instead.
+
+    A valid access cookie on POST/PUT/PATCH/DELETE is accepted only with a matching CSRF token.
+    Bearer requests skip CSRF. An invalid cookie stays anonymous so guest checkout and webhooks keep working.
     """
     def authenticate(self, request):
         try:
@@ -81,7 +115,11 @@ class JWTCookieAuthentication(JWTAuthentication):
                 token_bytes = raw_token.encode('utf-8') if isinstance(raw_token, str) else raw_token
                 validated_token = self.get_validated_token(token_bytes)
                 if validated_token:
-                    return self.get_user(validated_token), validated_token
+                    user = self.get_user(validated_token)
+                    if request.method in _UNSAFE_METHODS:
+                        django_request = getattr(request, '_request', request)
+                        _enforce_cookie_csrf(django_request)
+                    return user, validated_token
             except InvalidToken:
                 pass
         return None

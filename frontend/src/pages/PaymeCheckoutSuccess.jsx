@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { orderAPI } from '../services/api';
 import { Analytics } from '../utils/analytics';
-import { clearPaymePendingOrder } from '../utils/checkoutGuest';
+import { clearPaymePendingOrder, readOrderAccessToken } from '../utils/checkoutGuest';
 import { trackGoogleAdsPurchase } from '../utils/googleAdsConversions';
 import { trackMetaPurchase } from '../utils/metaPixel';
 import { downloadTicketFromAxiosBlob } from '../utils/ticketDownload';
@@ -137,12 +137,9 @@ export default function PaymeCheckoutSuccess() {
       return false;
     }
     setCheckError('');
-    const guestEmail = userRef.current ? undefined : readGuestEmail() || undefined;
-    if (guestEmail) {
-      guestEmailRef.current = guestEmail;
-    }
     try {
-      const res = await orderAPI.getPaymentStatus(orderId, guestEmail);
+      const accessToken = readOrderAccessToken(orderId) || undefined;
+      const res = await orderAPI.getPaymentStatus(orderId, accessToken);
       const s = res.data?.status;
       const pm = res.data?.payme_status ?? null;
       setOrderStatus(s);
@@ -171,7 +168,7 @@ export default function PaymeCheckoutSuccess() {
       }
       return false;
     }
-  }, [firePurchaseAnalytics, isValidOrderId, markPaidSuccess, orderId, readGuestEmail]);
+  }, [firePurchaseAnalytics, isValidOrderId, markPaidSuccess, orderId]);
 
   const handleDownloadTickets = useCallback(async () => {
     if (!isValidOrderId || downloading) return;

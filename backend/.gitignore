@@ -26,10 +26,10 @@ __pycache__/
 media/
 staticfiles/
 
-# Pre-deploy critical marketplace JSON hard-copies (contain PII / order data)
-# EXCEPTION: latest_critical_backup.json MUST be committed for Render deployment
-critical_backups/**
-!critical_backups/README.md
-!critical_backups/latest_critical_backup.json
+# Marketplace backups contain password hashes, bank details, and order PII.
+# Never commit them. Render uses CRITICAL_BACKUP_DIR or Cloudinary, not git.
+critical_backups/
+*.sql
+*backup*.json
 *.json.meta.json
 

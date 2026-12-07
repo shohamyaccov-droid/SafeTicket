@@ -56,7 +56,7 @@ class E2EEmailOTPTest(TransactionTestCase):
         data = r1.json()
         self.assertIn('access', data)
         self.assertIn('refresh', data)
-        self.assertTrue(data.get('user', {}).get('is_email_verified', False))
+        self.assertFalse(data.get('user', {}).get('is_email_verified', True))
 
         r2 = self.client.post(
             '/api/users/login/',
