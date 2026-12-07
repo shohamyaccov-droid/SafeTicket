@@ -1,4 +1,11 @@
 /** Public GEO and reputation links. Legal constants stay in legalConfig.js. */
+import {
+  BUSINESS_ID,
+  SUPPORT_EMAIL,
+  SUPPORT_WHATSAPP_URL,
+} from './legalConfig';
+import { buildAggregateRatingJsonLd } from '../utils/aggregateRatingJsonLd';
+
 export const SITE_URL = 'https://www.tradetix.co.il';
 export const TRUSTPILOT_PROFILE_URL = 'https://www.trustpilot.com/review/tradetix.co.il';
 export const TRUSTPILOT_EVALUATE_URL = 'https://www.trustpilot.com/evaluate/tradetix.co.il';
@@ -19,7 +26,10 @@ export function buildWebSiteJsonLd(origin, description = '') {
     inLanguage: 'he-IL',
     potentialAction: {
       '@type': 'SearchAction',
-      target: `${base}/?q={search_term_string}`,
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: `${base}/?q={search_term_string}`,
+      },
       'query-input': 'required name=search_term_string',
     },
   };
@@ -27,21 +37,37 @@ export function buildWebSiteJsonLd(origin, description = '') {
   return data;
 }
 
-export function buildOrganizationJsonLd(origin) {
+export function buildOrganizationJsonLd(origin, reviewStats = null) {
   const base = String(origin || SITE_URL).replace(/\/$/, '');
-  return {
+  const data = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'TradeTix',
     url: `${base}/`,
     logo: `${base}/icon-512.png`,
-    email: 'tradetix.support@gmail.com',
+    email: SUPPORT_EMAIL,
+    taxID: BUSINESS_ID,
+    areaServed: 'IL',
     sameAs: SOCIAL_SAME_AS,
-    contactPoint: {
-      '@type': 'ContactPoint',
-      contactType: 'customer support',
-      email: 'tradetix.support@gmail.com',
-      availableLanguage: ['Hebrew', 'he'],
-    },
+    contactPoint: [
+      {
+        '@type': 'ContactPoint',
+        contactType: 'customer support',
+        email: SUPPORT_EMAIL,
+        availableLanguage: ['Hebrew', 'he'],
+        areaServed: 'IL',
+      },
+      {
+        '@type': 'ContactPoint',
+        contactType: 'customer support',
+        telephone: '+972-55-721-4170',
+        url: SUPPORT_WHATSAPP_URL,
+        availableLanguage: ['Hebrew', 'he'],
+        areaServed: 'IL',
+      },
+    ],
   };
+  const aggregateRating = buildAggregateRatingJsonLd(reviewStats);
+  if (aggregateRating) data.aggregateRating = aggregateRating;
+  return data;
 }

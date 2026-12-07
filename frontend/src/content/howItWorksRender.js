@@ -37,7 +37,7 @@ export function buildHowToJsonLd(page = {}) {
   };
 }
 
-export function buildHowItWorksCrawlerHtml(page) {
+export function buildHowItWorksCrawlerHtml(page, factsHtml = '') {
   const sections = (page.sections || [])
     .map((section) => {
       const listTag = section.list === 'ul' ? 'ul' : 'ol';
@@ -61,6 +61,7 @@ export function buildHowItWorksCrawlerHtml(page) {
     `<article class="seo-crawler-snapshot">` +
     `<h1>${escapeHtml(page.h1)}</h1>` +
     `<p>${escapeHtml(page.intro)}</p>` +
+    factsHtml +
     answers +
     sections +
     `</article>`

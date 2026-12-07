@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { describe, expect, it } from 'vitest';
 import HowItWorksPage from './HowItWorksPage';
+import { getStaticPageSeo } from '../content/staticPagesSeo';
 
 describe('HowItWorksPage', () => {
   it('renders semantic headings, numbered steps, and target keywords', () => {
@@ -39,6 +40,23 @@ describe('HowItWorksPage', () => {
     expect(container.textContent).toContain('תשלום מאובטח');
     expect(container.textContent).toContain('נאמנות');
     expect(container.textContent).toContain('36 שעות');
+    expect(screen.getByRole('heading', { level: 2, name: 'עובדות מרכזיות' })).toBeInTheDocument();
+    expect(container.querySelector('dl')).not.toBeNull();
+    expect(container.textContent).toContain('חלון מחלוקת');
+    expect(container.textContent).toContain('7%');
     expect(container.textContent).not.toContain('ישירות לאחר אישור העסקה');
+  });
+
+  it('puts the same facts in crawler HTML and FAQ schema', () => {
+    const seo = getStaticPageSeo('/how-it-works', 'https://tradetix.co.il');
+    expect(seo.crawler_html).toContain('<dl>');
+    expect(seo.crawler_html).toContain('36 שעות');
+    expect(seo.crawler_html).toContain('7%');
+    const buyer = getStaticPageSeo('/buyer-guarantee', 'https://tradetix.co.il');
+    expect(buyer.crawler_html).toContain('חלון מחלוקת');
+    const faq = getStaticPageSeo('/faq', 'https://tradetix.co.il');
+    const postponed = faq.json_ld.mainEntity.find((item) => item.name.includes('נדחה'));
+    expect(postponed.acceptedAnswer.text).toContain('100%');
+    expect(postponed.acceptedAnswer.text).not.toContain('אין החזר אוטומטי');
   });
 });

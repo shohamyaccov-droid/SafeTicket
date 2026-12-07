@@ -94,6 +94,36 @@ export function buildClientEventJsonLd(event, tickets = []) {
   return data;
 }
 
+/** Prefer server Event JSON-LD, and fill missing Offer / AggregateOffer fields from live listings. */
+export function resolveEventJsonLd(jsonLd, event, tickets = []) {
+  const fallback = buildClientEventJsonLd(event, tickets);
+  const server = jsonLd && typeof jsonLd === 'object' && jsonLd['@type'] === 'Event' ? { ...jsonLd } : null;
+  const base = server || fallback;
+  if (!base) return null;
+
+  const fallbackOffers = fallback?.offers;
+  const offers =
+    base.offers && typeof base.offers === 'object'
+      ? { ...base.offers }
+      : fallbackOffers
+        ? { ...fallbackOffers }
+        : null;
+  if (!offers) return base;
+
+  if (!offers.priceCurrency) offers.priceCurrency = 'ILS';
+  if (!offers.availability) {
+    offers.availability = fallbackOffers?.availability || 'https://schema.org/InStock';
+  }
+  if (offers['@type'] === 'AggregateOffer') {
+    if (offers.lowPrice == null && fallbackOffers?.lowPrice != null) offers.lowPrice = fallbackOffers.lowPrice;
+    if (offers.highPrice == null && fallbackOffers?.highPrice != null) offers.highPrice = fallbackOffers.highPrice;
+  }
+  if (offers['@type'] === 'Offer' && offers.price == null && fallbackOffers?.price != null) {
+    offers.price = fallbackOffers.price;
+  }
+  return { ...base, offers };
+}
+
 /** Single-ticket Offer wrapped in Event — used on /ticket/:id. */
 export function buildTicketOfferJsonLd(ticket, path) {
   if (!ticket || typeof ticket !== 'object') return null;

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import PageSeo from '../components/PageSeo';
 import JsonLdScript from '../components/JsonLdScript';
+import QuotableFacts from '../components/QuotableFacts';
 import {
   HOW_IT_WORKS,
   HOW_IT_WORKS_DOCUMENT_TITLE,
@@ -28,6 +29,7 @@ const HowItWorksPage = () => {
       <article className="terms-card how-it-works-card">
         <h1>{HOW_IT_WORKS.h1}</h1>
         <p>{HOW_IT_WORKS.intro}</p>
+        <QuotableFacts />
         {geoAnswers.items.map((item) => (
           <section key={item.question}>
             <h2>{item.question}</h2>

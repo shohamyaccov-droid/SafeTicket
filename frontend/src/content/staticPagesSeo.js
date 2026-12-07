@@ -12,6 +12,7 @@ const staticPageMeta = require('./static-page-meta.json');
 const geoAnswers = require('./geo-answers.json');
 const safeBuyingGuide = require('./safe-ticket-buying-guide.json');
 const facebookGuide = require('./facebook-vs-tradetix.json');
+const quotableFacts = require('./quotable-facts.json');
 
 function breadcrumbJsonLd(origin, route, name) {
   const items = [{ name: 'דף הבית', path: '/' }];
@@ -34,6 +35,14 @@ function escapeHtml(value) {
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+function quotableFactsHtml(heading) {
+  const title = heading || quotableFacts.heading;
+  const rows = (quotableFacts.items || [])
+    .map((item) => `<dt>${escapeHtml(item.term)}</dt><dd>${escapeHtml(item.detail)}</dd>`)
+    .join('');
+  return `<section><h2>${escapeHtml(title)}</h2><dl>${rows}</dl></section>`;
 }
 
 function buildFaqCrawlerHtml(page = faqCrawler) {
@@ -211,7 +220,10 @@ export function getStaticPageSeo(pathname, origin) {
         og_image: ogShareImageUrl(base),
         json_ld: buildHowToJsonLd(howItWorks),
         extra_json_ld: [buildGeoFaqJsonLd(geoAnswers.items)],
-        crawler_html: buildHowItWorksCrawlerHtml({ ...howItWorks, answers: geoAnswers.items }),
+        crawler_html: buildHowItWorksCrawlerHtml(
+          { ...howItWorks, answers: geoAnswers.items },
+          quotableFactsHtml(),
+        ),
       },
       base,
       path,
@@ -295,6 +307,38 @@ export function getStaticPageSeo(pathname, origin) {
       base,
       path,
       'מכירת כרטיס',
+    );
+  }
+  if (path === '/buyer-guarantee') {
+    const guarantee = staticPageMeta[path] || {};
+    return withBreadcrumb(
+      {
+        seo_title: guarantee.title,
+        seo_description: guarantee.description,
+        canonical_url: `${base}${path}`,
+        og_image: ogShareImageUrl(base),
+        json_ld: {
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: guarantee.title,
+          url: `${base}${path}`,
+          description: guarantee.description,
+          inLanguage: 'he-IL',
+        },
+        crawler_html:
+          `<article class="seo-crawler-snapshot">` +
+          `<h1>הגנת הקונה</h1>` +
+          `<p>${escapeHtml(guarantee.description)}</p>` +
+          quotableFactsHtml('תנאי ההגנה בקצרה') +
+          `<section><h2>איך פותחים מחלוקת בשער האירוע?</h2>` +
+          `<ol><li>דווחו בהקדם, ולא יאוחר מ-12 שעות מסיום האירוע.</li>` +
+          `<li>צרפו ראיה סבירה מהמקום: סרטון, צילום שגיאה, או אישור בכתב או בהקלטה.</li>` +
+          `<li>וואטסאפ 055-7214170 או tradetix.support@gmail.com.</li></ol></section>` +
+          `</article>`,
+      },
+      base,
+      path,
+      'הגנת הקונה',
     );
   }
   const meta = staticPageMeta[path];

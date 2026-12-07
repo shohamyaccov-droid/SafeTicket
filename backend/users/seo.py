@@ -676,11 +676,49 @@ def _crawler_list_html(section: dict[str, Any]) -> str:
     return f'<{tag}>{"".join(items)}</{tag}>'
 
 
+def _quotable_facts_html(heading: str = '') -> str:
+    data = _load_content_json('quotable-facts.json')
+    title = heading or data.get('heading') or 'עובדות מרכזיות'
+    rows = ''.join(
+        f'<dt>{_xml_attr(item.get("term") or "")}</dt><dd>{_xml_attr(item.get("detail") or "")}</dd>'
+        for item in data.get('items') or []
+    )
+    return f'<section><h2>{_xml_attr(title)}</h2><dl>{rows}</dl></section>'
+
+
+def _aggregate_rating_json_ld() -> dict[str, Any] | None:
+    """Attach AggregateRating only when trust-stats has 5+ real verified reviews."""
+    try:
+        from users.trust_stats import public_trust_stats
+
+        reviews = public_trust_stats().get('verified_reviews') or {}
+    except Exception:
+        return None
+    if reviews.get('available') is not True:
+        return None
+    count = reviews.get('count')
+    rating = reviews.get('value')
+    if isinstance(count, bool) or not isinstance(count, int) or count < 5:
+        return None
+    if isinstance(rating, bool) or not isinstance(rating, (int, float)) or rating <= 0 or rating > 5:
+        return None
+    rounded = round(float(rating), 1)
+    rating_text = str(int(rounded)) if float(rounded).is_integer() else str(rounded)
+    return {
+        '@type': 'AggregateRating',
+        'ratingValue': rating_text,
+        'reviewCount': str(count),
+        'bestRating': '5',
+        'worstRating': '1',
+    }
+
+
 def _how_it_works_crawler_html(page: dict[str, Any]) -> str:
     parts = [
         '<article class="seo-crawler-snapshot">',
         f'<h1>{_xml_attr(page.get("h1") or "")}</h1>',
         f'<p>{_xml_attr(page.get("intro") or "")}</p>',
+        _quotable_facts_html(),
     ]
     for section in page.get('sections') or []:
         lead = section.get('lead') or ''
@@ -715,21 +753,38 @@ def _faq_items_json_ld(items: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _organization_json_ld(origin: str) -> dict[str, Any]:
-    return {
+    data: dict[str, Any] = {
         '@context': 'https://schema.org',
         '@type': 'Organization',
         'name': 'TradeTix',
         'url': f'{origin}/',
         'logo': f'{origin}/icon-512.png',
         'email': 'tradetix.support@gmail.com',
-        'contactPoint': {
-            '@type': 'ContactPoint',
-            'contactType': 'customer support',
-            'email': 'tradetix.support@gmail.com',
-            'availableLanguage': ['Hebrew', 'he'],
-        },
+        'taxID': '213116213',
+        'areaServed': 'IL',
+        'contactPoint': [
+            {
+                '@type': 'ContactPoint',
+                'contactType': 'customer support',
+                'email': 'tradetix.support@gmail.com',
+                'availableLanguage': ['Hebrew', 'he'],
+                'areaServed': 'IL',
+            },
+            {
+                '@type': 'ContactPoint',
+                'contactType': 'customer support',
+                'telephone': '+972-55-721-4170',
+                'url': 'https://wa.me/972557214170',
+                'availableLanguage': ['Hebrew', 'he'],
+                'areaServed': 'IL',
+            },
+        ],
         'sameAs': ['https://www.trustpilot.com/review/tradetix.co.il'],
     }
+    rating = _aggregate_rating_json_ld()
+    if rating:
+        data['aggregateRating'] = rating
+    return data
 
 
 def _guide_crawler_html(page: dict[str, Any]) -> str:
@@ -782,6 +837,7 @@ def robots_txt_body(origin: str) -> str:
         'PerplexityBot',
         'ClaudeBot',
         'Claude-Web',
+        'Google-Extended',
         'Googlebot',
         'Bingbot',
         '*',
@@ -801,8 +857,8 @@ def robots_txt_body(origin: str) -> str:
         lines = [f'User-agent: {agent}', 'Allow: /']
         lines.extend(f'Disallow: {path}' for path in disallowed)
         groups.append('\n'.join(lines))
-    base = (origin or 'https://tradetix.co.il').rstrip('/')
-    return '\n\n'.join(groups) + f'\n\nSitemap: {base}/sitemap.xml\n'
+    del origin  # Sitemap host is the public www property, not the request origin.
+    return '\n\n'.join(groups) + '\n\nSitemap: https://www.tradetix.co.il/sitemap.xml\n'
 
 
 def _how_to_sell_faq_json_ld(page: dict[str, Any]) -> dict[str, Any]:
@@ -1020,7 +1076,10 @@ def get_static_page_seo(path: str) -> dict[str, Any] | None:
                 'inLanguage': 'he-IL',
                 'potentialAction': {
                     '@type': 'SearchAction',
-                    'target': f'{origin}/?q={{search_term_string}}',
+                    'target': {
+                        '@type': 'EntryPoint',
+                        'urlTemplate': f'{origin}/?q={{search_term_string}}',
+                    },
                     'query-input': 'required name=search_term_string',
                 },
             },
@@ -1063,6 +1122,36 @@ def get_static_page_seo(path: str) -> dict[str, Any] | None:
             'json_ld': _how_to_sell_faq_json_ld(page),
             'breadcrumb_json_ld': _page_breadcrumbs(route),
             'crawler_html': _sell_new_crawler_html(page),
+        }
+    if route == '/buyer-guarantee':
+        meta = _static_page_meta().get(route) or {}
+        title = meta.get('title') or 'הגנת הקונה | TradeTix'
+        description = meta.get('description') or DEFAULT_SITE_DESCRIPTION
+        return {
+            'seo_title': title,
+            'seo_description': description,
+            'canonical_url': f'{origin}/buyer-guarantee',
+            'og_image': og_image,
+            'json_ld': {
+                '@context': 'https://schema.org',
+                '@type': 'WebPage',
+                'name': title,
+                'url': f'{origin}/buyer-guarantee',
+                'description': description,
+                'inLanguage': 'he-IL',
+            },
+            'breadcrumb_json_ld': _page_breadcrumbs(route),
+            'crawler_html': (
+                '<article class="seo-crawler-snapshot">'
+                '<h1>הגנת הקונה</h1>'
+                f'<p>{_xml_attr(description)}</p>'
+                f'{_quotable_facts_html("תנאי ההגנה בקצרה")}'
+                '<section><h2>איך פותחים מחלוקת בשער האירוע?</h2>'
+                '<ol><li>דווחו בהקדם, ולא יאוחר מ-12 שעות מסיום האירוע.</li>'
+                '<li>צרפו ראיה סבירה מהמקום: סרטון, צילום שגיאה, או אישור בכתב או בהקלטה.</li>'
+                '<li>וואטסאפ 055-7214170 או tradetix.support@gmail.com.</li></ol></section>'
+                '</article>'
+            ),
         }
     meta = _static_page_meta().get(route)
     if meta:

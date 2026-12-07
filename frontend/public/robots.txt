@@ -64,6 +64,17 @@ Disallow: /profile
 Disallow: /my-tickets
 Disallow: /dashboard
 
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin-panel
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout
+Disallow: /account
+Disallow: /profile
+Disallow: /my-tickets
+Disallow: /dashboard
+
 User-agent: Googlebot
 Allow: /
 Disallow: /admin-panel
@@ -97,4 +108,4 @@ Disallow: /profile
 Disallow: /my-tickets
 Disallow: /dashboard
 
-Sitemap: https://tradetix.co.il/sitemap.xml
+Sitemap: https://www.tradetix.co.il/sitemap.xml

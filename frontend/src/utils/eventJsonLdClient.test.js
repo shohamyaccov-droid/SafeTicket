@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildClientEventJsonLd, buildTicketOfferJsonLd } from './eventJsonLdClient';
+import { buildClientEventJsonLd, buildTicketOfferJsonLd, resolveEventJsonLd } from './eventJsonLdClient';
 
 describe('buildClientEventJsonLd', () => {
   it('emits Event + AggregateOffer with name, date, venue, price, and stock', () => {
@@ -31,6 +31,20 @@ describe('buildClientEventJsonLd', () => {
     const data = buildClientEventJsonLd({ name: 'Show', date: '2026-09-01', venue: 'Hall' }, []);
     expect(data.offers).toBeUndefined();
     expect(data.location.name).toBe('Hall');
+  });
+});
+
+describe('resolveEventJsonLd', () => {
+  it('fills a missing AggregateOffer from live listings and keeps ILS', () => {
+    const data = resolveEventJsonLd(
+      { '@type': 'Event', name: 'Show', offers: { '@type': 'AggregateOffer' } },
+      { name: 'Show', country: 'IL' },
+      [{ asking_price: 180 }, { asking_price: 260 }],
+    );
+    expect(data.offers.priceCurrency).toBe('ILS');
+    expect(data.offers.lowPrice).toBe('180.00');
+    expect(data.offers.highPrice).toBe('260.00');
+    expect(data.offers.availability).toContain('InStock');
   });
 });
 

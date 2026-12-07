@@ -5,11 +5,19 @@ describe('buildRobotsTxt', () => {
   const body = buildRobotsTxt('https://tradetix.co.il');
 
   it('allows AI crawlers and points at the sitemap', () => {
-    for (const agent of ['OAI-SearchBot', 'GPTBot', 'PerplexityBot', 'ClaudeBot', 'Googlebot', 'Bingbot']) {
+    for (const agent of [
+      'OAI-SearchBot',
+      'GPTBot',
+      'PerplexityBot',
+      'ClaudeBot',
+      'Google-Extended',
+      'Googlebot',
+      'Bingbot',
+    ]) {
       expect(body).toContain(`User-agent: ${agent}`);
     }
     expect(body).toContain('Allow: /');
-    expect(body).toContain('Sitemap: https://tradetix.co.il/sitemap.xml');
+    expect(body).toContain('Sitemap: https://www.tradetix.co.il/sitemap.xml');
   });
 
   it('keeps private routes disallowed', () => {
