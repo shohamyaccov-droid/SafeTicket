@@ -83,11 +83,11 @@ if [ -f "$BACKUP_FILE" ]; then
     echo "build_render.sh: WARNING - Some tickets could not be restored, see output above..."
   fi
 else
-  echo "build_render.sh: FATAL - Critical backup file not found at $BACKUP_FILE"
-  echo "  This file MUST be committed to git for production deployment."
-  echo "  File: backend/critical_backups/latest_critical_backup.json"
-  echo "  Size: ~350 KB (JSON export of critical marketplace data)"
-  exit 1
+  # The JSON dump holds password hashes and payout details, so it is not in git.
+  # Production data lives in persistent Postgres. Restore only when an operator
+  # places a dump on disk (CRITICAL_BACKUP_DIR or this path) for a manual recovery.
+  echo "build_render.sh: No latest_critical_backup.json — skipping force_restore and restore_all_39_tickets."
+  echo "  Live marketplace data stays in PostgreSQL. Not a deploy failure."
 fi
 
 # SEED: Approved 2026 catalog only (no images). Runs AFTER restore so extras can be pruned.
