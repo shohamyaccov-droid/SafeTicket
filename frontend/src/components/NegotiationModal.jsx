@@ -152,6 +152,8 @@ const NegotiationModal = ({
                 src={getFullImageUrl(ticketDetails.event_image_url) || ticketDetails.event_image_url}
                 alt=""
                 className="negotiation-header-img"
+                width={56}
+                height={56}
                 loading="lazy"
                 decoding="async"
               />

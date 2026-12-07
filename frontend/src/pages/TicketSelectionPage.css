@@ -2,11 +2,11 @@
 
 .ticket-selection-container {
   width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100dvh - 4.5rem);
   background: var(--bg-primary);
-  padding: 2rem;
+  padding: 1.25rem 1rem 2rem;
   direction: rtl;
+  overflow-x: clip;
 }
 
 /* Social Proof Banner */
@@ -71,11 +71,14 @@
   border: none;
   color: var(--primary-blue);
   cursor: pointer;
-  padding: 0;
+  padding: 0 0.25rem;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   font-size: inherit;
   font-family: inherit;
   text-decoration: underline;
-  transition: color 0.2s ease;
+  transition: color 180ms ease-out, opacity 180ms ease-out;
 }
 
 .breadcrumb-link:hover {

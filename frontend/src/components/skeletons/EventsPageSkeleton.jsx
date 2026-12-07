@@ -5,19 +5,23 @@ import './EventsPageSkeleton.css';
  * Home variant mirrors Viagogo-style horizontal rows (no category pills).
  */
 const EventsPageSkeleton = ({ variant = 'home' }) => (
-  <div className={`events-page-skeleton events-page-skeleton--${variant}`} aria-hidden="true">
-    <div className="eps-shimmer eps-hero" />
+  <div className={`events-page-skeleton events-page-skeleton--${variant}`} role="status" aria-live="polite">
+    <span className="visually-hidden">{variant === 'home' ? 'טוען אירועים' : 'טוען רשימה'}</span>
+    <div className="eps-shimmer eps-hero" aria-hidden="true" />
     {variant === 'home' ? (
       <>
-        {[1, 2, 3, 4].map((row) => (
-          <div key={row} className="eps-home-row">
+        {[1, 2, 3].map((row) => (
+          <div key={row} className="eps-home-row" aria-hidden="true">
             <div className="eps-shimmer eps-home-row-title" />
             <div className="eps-home-scroll">
-              {[1, 2, 3, 4, 5].map((c) => (
-                <div key={c} className="eps-home-card">
-                  <div className="eps-shimmer eps-home-card-thumb" />
-                  <div className="eps-shimmer eps-home-card-line eps-home-card-line--title" />
-                  <div className="eps-shimmer eps-home-card-line eps-home-card-line--sub" />
+              {[1, 2, 3].map((c) => (
+                <div key={c} className="eps-stub">
+                  <div className="eps-shimmer eps-stub-accent" />
+                  <div className="eps-stub-body">
+                    <div className="eps-shimmer eps-stub-title" />
+                    <div className="eps-shimmer eps-stub-sub" />
+                    <div className="eps-shimmer eps-stub-btn" />
+                  </div>
                 </div>
               ))}
             </div>

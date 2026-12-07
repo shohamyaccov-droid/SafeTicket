@@ -184,6 +184,8 @@ const ArtistPage = () => {
           }
           alt={artistName}
           className="compact-artist-image"
+          width={72}
+          height={72}
           loading="lazy"
           decoding="async"
           onError={(e) => {

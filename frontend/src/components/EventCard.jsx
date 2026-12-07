@@ -46,7 +46,7 @@ export default function EventCard({
       <Link to={buyHref} className="btn" onClick={(e) => e.stopPropagation()}>
         לרכישת כרטיסים
       </Link>
-      <Link to={sellHref} className="btn" onClick={(e) => e.stopPropagation()}>
+      <Link to={sellHref} className="btn btn--quiet" onClick={(e) => e.stopPropagation()}>
         מכירת כרטיס
       </Link>
     </HomeTicketStub>

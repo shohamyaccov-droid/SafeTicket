@@ -130,6 +130,7 @@
 .negotiation-header-img {
   width: 56px;
   height: 56px;
+  aspect-ratio: 1 / 1;
   border-radius: 8px;
   object-fit: cover;
 }

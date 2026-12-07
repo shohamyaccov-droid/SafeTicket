@@ -69,6 +69,7 @@
   padding: 10px 0 28px;
   box-sizing: border-box;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   cursor: grab;
 }
 
@@ -89,13 +90,13 @@
   position: relative;
   overflow: hidden;
   background: #fff;
-  border: 1px solid #D6E4FF;
+  border: 1px solid #e8eef5;
   border-radius: 18px;
   min-height: 150px;
-  box-shadow: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   --mx: 50%;
   --my: 30%;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 180ms ease-out, box-shadow 180ms ease-out;
   color: inherit;
   text-align: start;
   text-decoration: none;
@@ -110,16 +111,29 @@
   inset: 0;
   pointer-events: none;
   opacity: 0;
+  transition: opacity 180ms ease-out;
   background: radial-gradient(160px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.42), transparent 62%);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .tk:hover {
-    transform: translateY(-3px);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
   }
 
   .tk:hover::after {
     opacity: 1;
+  }
+
+  .tk .btn:hover {
+    background: #1D4ED8;
+    color: #ffffff;
+  }
+
+  .tk .btn--quiet:hover {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-color: #bfdbfe;
   }
 }
 
@@ -328,16 +342,18 @@
   font-weight: 700;
   font-size: 13px;
   font-family: inherit;
-  border: 0;
+  border: 1px solid transparent;
   cursor: pointer;
   background: #2563EB;
   color: #ffffff;
   text-decoration: none;
+  transition: background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out;
 }
 
-.tk .btn:hover {
-  background: #1D4ED8;
-  color: #ffffff;
+.tk .btn--quiet {
+  background: #fff;
+  color: #1d4ed8;
+  border-color: #d6e4ff;
 }
 
 .tk .btn:focus-visible,
@@ -355,7 +371,8 @@
   color: #1D4ED8;
   font-size: 16px;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.14);
+  transition: background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out;
+  box-shadow: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -365,9 +382,16 @@
   flex-shrink: 0;
 }
 
-.home-ticket-section .arw:hover {
-  background: #2563EB;
-  color: #fff;
+.home-ticket-section .arw:focus-visible {
+  outline: 2px solid #1D4ED8;
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-ticket-section .arw:hover {
+    background: #2563EB;
+    color: #fff;
+  }
 }
 
 @media (max-width: 900px) {

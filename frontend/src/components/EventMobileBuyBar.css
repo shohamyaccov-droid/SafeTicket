@@ -60,6 +60,7 @@
     font-size: 0.95rem;
     font-weight: 800;
     cursor: pointer;
+    transition: transform 180ms ease-out, opacity 180ms ease-out;
   }
 
   .event-mobile-buy-bar__cta:disabled {
