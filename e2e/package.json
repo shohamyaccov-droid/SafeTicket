@@ -5,6 +5,7 @@
   "description": "Browser E2E against live SafeTrade (Playwright)",
   "scripts": {
     "test": "playwright test",
+    "test:smoke": "playwright test trust-smoke.spec.js",
     "test:headed": "playwright test --headed"
   },
   "devDependencies": {

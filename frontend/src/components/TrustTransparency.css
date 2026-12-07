@@ -1,0 +1,105 @@
+.trust-transparency {
+  width: min(960px, 100%);
+  margin: 1.25rem auto;
+  padding: 1rem 1.1rem 1.15rem;
+  box-sizing: border-box;
+  direction: rtl;
+  text-align: start;
+  background: #fff;
+  border: 1px solid #d6e4ff;
+  border-radius: 16px;
+}
+
+.trust-transparency__title {
+  margin: 0;
+  font-family: 'Heebo', 'Assistant', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  color: #0b1b4a;
+}
+
+.trust-transparency__lead {
+  margin: 0.45rem 0 0.9rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: #1e293b;
+}
+
+.trust-transparency__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trust-transparency__card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 7.5rem;
+  height: 100%;
+  padding: 0.75rem 0.8rem;
+  box-sizing: border-box;
+  border: 1px solid #d6e4ff;
+  border-radius: 12px;
+  background: #f8fbff;
+  color: #0b1b4a;
+  text-decoration: none;
+}
+
+.trust-transparency__value {
+  margin: 0;
+  font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: #0045af;
+}
+
+.trust-transparency__label {
+  margin: 0.35rem 0 0;
+  font-family: 'Heebo', 'Assistant', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.trust-transparency__detail {
+  margin: 0.3rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: #334155;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.trust-transparency__card:hover {
+    border-color: #0045af;
+  }
+}
+
+@media (max-width: 720px) {
+  .trust-transparency {
+    width: min(960px, calc(100% - 1.5rem));
+  }
+
+  .trust-transparency__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .trust-transparency__card {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trust-transparency__card {
+    transition: none;
+  }
+}

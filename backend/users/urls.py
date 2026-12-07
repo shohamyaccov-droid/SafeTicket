@@ -2,6 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
 from users.coupon_views import announcement_banner_view, launch_promotion_status_view, pricing_settings_view, validate_coupon
+from users.trust_stats import trust_stats_view
 from users.offer_admin_views import admin_offers_dashboard
 from users.admin_tracking_views import admin_god_mode_dashboard
 from users.ga4_views import admin_ga4_behavior, admin_ga4_overview
@@ -99,5 +100,6 @@ urlpatterns = [
     path('pricing/settings/', pricing_settings_view, name='pricing_settings'),
     path('promotions/launch/', launch_promotion_status_view, name='launch_promotion_status'),
     path('site/announcement-banner/', announcement_banner_view, name='announcement_banner'),
+    path('site/trust-stats/', trust_stats_view, name='trust_stats'),
     path('', include(router.urls)),
 ]
