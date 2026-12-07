@@ -128,9 +128,10 @@
 .compact-artist-image {
   width: 72px;
   height: 72px;
+  aspect-ratio: 1 / 1;
   border-radius: 12px;
   object-fit: cover;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e8eef5;
   flex-shrink: 0;
 }
 

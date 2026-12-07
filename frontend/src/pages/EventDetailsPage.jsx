@@ -1432,6 +1432,8 @@ const EventDetailsPage = () => {
                 src={heroImageSrc}
                 alt={heroAlt}
                 className="event-hero-image"
+                width={640}
+                height={360}
                 loading="lazy"
                 decoding="async"
                 onError={() => setHeroImageFailed(true)}
@@ -1487,10 +1489,14 @@ const EventDetailsPage = () => {
       ) : (
       <>
       {ticketsLoading ? (
-        <div className="edsk-tickets event-tickets-loading" aria-busy="true" aria-live="polite">
+        <div className="edsk-tickets event-tickets-loading" role="status" aria-busy="true" aria-live="polite">
+          <span className="visually-hidden">טוען כרטיסים</span>
           {[1, 2, 3].map((i) => (
             <div key={i} className="edsk-ticket-row">
-              <div className="edsk-shimmer edsk-ticket-section" />
+              <div className="edsk-ticket-copy">
+                <div className="edsk-shimmer edsk-ticket-section" />
+                <div className="edsk-shimmer edsk-ticket-meta" />
+              </div>
               <div className="edsk-shimmer edsk-ticket-price" />
               <div className="edsk-shimmer edsk-ticket-btn" />
             </div>
@@ -1988,7 +1994,6 @@ const EventDetailsPage = () => {
                   data-ticket-group-id={groupId}
                   data-e2e-ticket-id={firstTicket?.id}
                   className={`viagogo-ticket-row ${isExpanded ? 'expanded' : ''} ${isActive ? 'active' : ''} ${isUnavailableListing ? 'unavailable' : ''}`}
-                  style={isActive ? { backgroundColor: '#e0f2fe', border: '2px solid #0284c7', color: '#1e293b' } : {}}
                   onClick={handleTicketClick}
                   onMouseEnter={handleTicketHover}
                   onMouseLeave={handleTicketLeave}

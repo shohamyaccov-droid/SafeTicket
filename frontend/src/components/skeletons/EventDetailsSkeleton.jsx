@@ -5,7 +5,9 @@ import './EventDetailsSkeleton.css';
  * layout to prevent CLS while data loads. Uses the dark/cyan theme palette.
  */
 const EventDetailsSkeleton = () => (
-  <div className="edsk" aria-hidden="true">
+  <div className="edsk" role="status" aria-live="polite">
+    <span className="visually-hidden">טוען אירוע</span>
+    <div className="edsk-layout" aria-hidden="true">
     {/* Hero banner placeholder */}
     <div className="edsk-shimmer edsk-hero" />
 
@@ -24,11 +26,15 @@ const EventDetailsSkeleton = () => (
     <div className="edsk-tickets">
       {[1, 2, 3, 4].map((i) => (
         <div key={i} className="edsk-ticket-row">
-          <div className="edsk-shimmer edsk-ticket-section" />
+          <div className="edsk-ticket-copy">
+            <div className="edsk-shimmer edsk-ticket-section" />
+            <div className="edsk-shimmer edsk-ticket-meta" />
+          </div>
           <div className="edsk-shimmer edsk-ticket-price" />
           <div className="edsk-shimmer edsk-ticket-btn" />
         </div>
       ))}
+    </div>
     </div>
   </div>
 );

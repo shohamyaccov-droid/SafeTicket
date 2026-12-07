@@ -19,6 +19,7 @@ import DashboardSkeleton from './components/skeletons/DashboardSkeleton';
 import EventDetailsSkeleton from './components/skeletons/EventDetailsSkeleton';
 import EventsPageSkeleton from './components/skeletons/EventsPageSkeleton';
 import SellFormSkeleton from './components/skeletons/SellFormSkeleton';
+import TicketSelectionSkeleton from './components/skeletons/TicketSelectionSkeleton';
 import { toastError } from './utils/toast';
 import { Analytics } from './utils/analytics';
 import { trackGa4Pageview } from './utils/ga4';
@@ -287,7 +288,7 @@ function App() {
               <Route path="/artist/:artistSlug" element={routeElement(<ArtistPage />, <EventsPageSkeleton variant="compact" />)} />
               <Route path="/event/:eventSlug" element={routeElement(<EventDetailsPage />, <EventDetailsSkeleton />)} />
               <Route path="/event-group/:eventName" element={routeElement(<EventGroupPage />, <EventsPageSkeleton variant="compact" />)} />
-              <Route path="/ticket/:ticketId" element={routeElement(<TicketSelectionPage />, <RouteSpinner label="טוען פרטי כרטיס..." />)} />
+              <Route path="/ticket/:ticketId" element={routeElement(<TicketSelectionPage />, <TicketSelectionSkeleton />)} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/sell" element={<SellMarketingRedirect />} />
@@ -356,6 +357,7 @@ function App() {
               <Route path="/cancel-transaction" element={routeElement(<CancelTransactionPage />)} />
               <Route path="/about" element={routeElement(<AboutPage />)} />
               <Route path="/buyer-guarantee" element={routeElement(<BuyerGuaranteePage />)} />
+              <Route path="/buyer-protection" element={routeElement(<BuyerGuaranteePage />)} />
               <Route path="/accessibility" element={routeElement(<AccessibilityPage />)} />
               <Route path="/checkout/payme/success" element={routeElement(<PaymeCheckoutSuccess />, <RouteSpinner label="טוען תוצאת תשלום..." />)} />
               <Route path="/checkout/cancel" element={routeElement(<PaymeCheckoutCancel />, <RouteSpinner label="משחררים כרטיס..." />)} />

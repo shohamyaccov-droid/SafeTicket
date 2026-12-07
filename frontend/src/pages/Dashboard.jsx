@@ -1161,7 +1161,7 @@ const Dashboard = () => {
                               alt={ticket.event_name || purchase.event_name || 'אירוע'}
                               loading="lazy"
                               decoding="async"
-                              style={{ width: '36px', height: '36px', minWidth: '36px' }}
+                              style={{ width: '36px', height: '36px', minWidth: '36px', aspectRatio: '1 / 1', objectFit: 'cover' }}
                             />
                           ) : (
                             <div className="row-thumbnail-placeholder" />
@@ -1379,7 +1379,7 @@ const Dashboard = () => {
                                     alt=""
                                     loading="lazy"
                                     decoding="async"
-                                    style={{ width: '48px', height: '48px', borderRadius: '6px', objectFit: 'cover' }}
+                                    style={{ width: '48px', height: '48px', aspectRatio: '1 / 1', borderRadius: '6px', objectFit: 'cover' }}
                                   />
                                 ) : (
                                   <div className="row-thumbnail-placeholder" style={{ width: '48px', height: '48px', borderRadius: '6px' }} />
@@ -1443,7 +1443,7 @@ const Dashboard = () => {
                                     alt=""
                                     loading="lazy"
                                     decoding="async"
-                                    style={{ width: '48px', height: '48px', borderRadius: '6px', objectFit: 'cover' }}
+                                    style={{ width: '48px', height: '48px', aspectRatio: '1 / 1', borderRadius: '6px', objectFit: 'cover' }}
                                   />
                                 ) : (
                                   <div className="row-thumbnail-placeholder" style={{ width: '48px', height: '48px', borderRadius: '6px' }} />

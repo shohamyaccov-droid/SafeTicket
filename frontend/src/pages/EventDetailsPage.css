@@ -1,6 +1,10 @@
+html:has(.event-details-container) {
+  scroll-padding-top: calc(var(--event-nav-offset, 4.25rem) + 0.75rem);
+  scroll-padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+}
+
 .event-details-container {
-  min-height: calc(100vh - 140px);
-  min-height: calc(100dvh - 140px);
+  min-height: calc(100dvh - var(--event-nav-offset, 4.25rem));
   padding: 1rem var(--spacing-lg);
   max-width: min(1200px, 100%);
   width: 100%;
@@ -126,10 +130,10 @@
   align-items: stretch;
   gap: 0.85rem;
   background: var(--bg-card);
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
-  box-shadow: var(--shadow-md);
-  border: 1px solid var(--border-light, #e5e7eb);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  border: 1px solid #e8eef5;
   direction: ltr;
 }
 
@@ -138,6 +142,8 @@
   max-width: 40%;
   min-width: 0;
   min-height: 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
   background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
   display: flex;
   flex-direction: column;
@@ -149,9 +155,11 @@
 .event-hero-image,
 .event-hero-fallback {
   width: 100%;
+  height: 100%;
   flex: 1 1 auto;
-  min-height: 140px;
-  max-height: 200px;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: 16 / 9;
   border-radius: 0;
 }
 
@@ -287,18 +295,18 @@ a.event-hero-artist:hover {
     flex: none;
     max-width: none;
     width: 100%;
+    aspect-ratio: 16 / 9;
     padding: 0;
   }
 
   .event-hero-image,
   .event-hero-fallback {
-    flex: 0 0 auto;
-    min-height: 200px;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    height: 100%;
+    aspect-ratio: 16 / 9;
     border-radius: 0;
-  }
-
-  .event-hero-image {
-    max-height: 280px;
   }
 
   .event-hero-fallback {
@@ -329,13 +337,8 @@ a.event-hero-artist:hover {
     font-size: 0.85rem;
   }
 
-  .event-hero-image {
-    min-height: 120px;
-    max-height: 180px;
-  }
-
   .event-hero-fallback {
-    min-height: 120px;
+    min-height: 0;
     max-height: none;
     padding: 0.75rem 1rem;
   }
@@ -407,8 +410,8 @@ a.event-hero-artist:hover {
   margin-bottom: 8px;
   padding: 8px;
   background: var(--bg-card);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 /* Mobile Filter Toggle */
@@ -419,14 +422,14 @@ a.event-hero-artist:hover {
   background: var(--primary-blue);
   color: white;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-sm);
-  transition: background-color 0.2s ease;
+  transition: background-color 180ms ease-out, transform 180ms ease-out, opacity 180ms ease-out;
   min-height: 48px; /* Touch target */
 }
 
@@ -492,12 +495,13 @@ a.event-hero-artist:hover {
   flex: 1;
   padding: 0.5rem;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   font-size: 0.9rem;
   direction: ltr;
   text-align: left;
   min-width: 0;
   width: 100%;
+  min-height: 44px;
 }
 
 .price-input:focus {
@@ -512,13 +516,14 @@ a.event-hero-artist:hover {
 }
 
 .filter-select {
-  padding: 0.5rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   font-size: 0.9rem;
   background: white;
   cursor: pointer;
   direction: rtl;
+  min-height: 44px;
 }
 
 .filter-select:focus {
@@ -531,12 +536,13 @@ a.event-hero-artist:hover {
   padding: 0.5rem 1rem;
   background: #f3f4f6;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   color: var(--text-secondary);
   font-size: 0.9rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 180ms ease-out, color 180ms ease-out;
   align-self: flex-end;
+  min-height: 44px;
 }
 
 .clear-filters-btn:hover {
@@ -561,12 +567,13 @@ a.event-hero-artist:hover {
 .sort-select {
   padding: 0.5rem 1rem;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   font-size: 0.9rem;
   background: white;
   cursor: pointer;
   direction: rtl;
   min-width: 200px;
+  min-height: 44px;
 }
 
 .sort-select:focus {
@@ -773,7 +780,6 @@ a.event-hero-artist:hover {
   width: 100%;
   max-width: 100%;
   overflow: hidden;
-  -webkit-overflow-scrolling: touch;
 }
 
 .ramat-gan-map-scroll-wrapper {
@@ -1041,17 +1047,19 @@ a.event-hero-artist:hover {
 /* Viagogo-Style Accordion Ticket Rows - Premium Styling */
 .viagogo-ticket-row {
   background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 10px 16px;
-  margin-bottom: 6px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  transition: all 0.2s ease;
+  border: 1px solid #e8eef5;
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: transform 180ms ease-out, background-color 180ms ease-out, box-shadow 180ms ease-out;
   cursor: pointer;
   position: relative;
   direction: rtl;
   max-width: 100%;
   min-width: 0;
+  scroll-margin-top: calc(var(--event-nav-offset, 4.25rem) + 4.75rem);
+  scroll-margin-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 .split-badge {
@@ -1075,8 +1083,14 @@ a.event-hero-artist:hover {
 }
 
 .viagogo-ticket-row:hover {
-  background-color: #f9fafb;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  background-color: #f8fafc;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .viagogo-ticket-row:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .viagogo-ticket-row.unavailable {
@@ -1105,10 +1119,9 @@ a.event-hero-artist:hover {
 }
 
 .viagogo-ticket-row.active {
-  border: 2px solid #0284c7 !important;
-  background: #e0f2fe !important;
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15) !important;
-  transform: translateY(-2px);
+  border: 1px solid #bae6fd;
+  background: #f8fbff;
+  box-shadow: inset 0 0 0 1px #7dd3fc;
   color: var(--text-primary);
 }
 
@@ -1156,10 +1169,10 @@ a.event-hero-artist:hover {
 }
 
 .ticket-availability-text {
-  margin: 0.15rem 0 0;
+  margin: 0.1rem 0 0;
   font-size: 0.8125rem;
-  font-weight: 600;
-  color: #475569;
+  font-weight: 500;
+  color: #64748b;
   line-height: 1.35;
   direction: rtl;
 }
@@ -1236,9 +1249,11 @@ a.event-hero-artist:hover {
 .viagogo-buy-button--row {
   width: auto;
   min-width: 7.25rem;
+  min-height: 44px;
   padding: 0.55rem 0.85rem;
   font-size: 0.875rem;
   white-space: nowrap;
+  border-radius: 10px;
 }
 
 .micro-trust-text--row {
@@ -1255,6 +1270,8 @@ a.event-hero-artist:hover {
 
 .ticket-price-container .price-amount,
 .price-amount {
+  font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 1.75rem;
   font-weight: 700;
   color: #1f2937;
@@ -1343,11 +1360,11 @@ a.event-hero-artist:hover {
 .viagogo-offer-button {
   flex: 1;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 180ms ease-out, opacity 180ms ease-out, background-color 180ms ease-out, box-shadow 180ms ease-out;
   border: none;
   display: flex;
   align-items: center;
@@ -2151,10 +2168,8 @@ a.event-hero-artist:hover {
     flex: 0 0 auto;
     align-self: flex-start;
     background: var(--bg-primary, #ffffff);
-    -webkit-overflow-scrolling: touch;
-    box-shadow:
-      0 8px 24px rgba(15, 23, 42, 0.1),
-      0 2px 0 rgba(15, 23, 42, 0.06);
+    overscroll-behavior: contain;
+    box-shadow: none;
     scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 5.5rem + 0.35rem);
   }
 
@@ -2167,8 +2182,8 @@ a.event-hero-artist:hover {
   .venue-map-sticky-container .venue-map-card-content {
     overflow-x: hidden;
     overflow-y: hidden;
-    border-radius: 0 0 8px 8px;
-    -webkit-overflow-scrolling: touch;
+    border-radius: 0 0 14px 14px;
+    overscroll-behavior: contain;
   }
 
   .venue-map-sticky-container .venue-map-card-header {
@@ -2242,7 +2257,7 @@ a.event-hero-artist:hover {
     align-items: center;
     justify-content: center;
     overflow: auto;
-    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
 
   .venue-map-sticky-container .svg-map-wrapper {
@@ -2415,40 +2430,41 @@ a.event-hero-artist:hover {
   /* Sticky filter/sort bar — above the map, below the global hamburger drawer */
   .tickets-section > .event-details-filters-sort-bar {
     position: sticky;
-    top: env(safe-area-inset-top, 0px);
+    top: calc(var(--event-nav-offset, 4.25rem) + env(safe-area-inset-top, 0px));
     z-index: 45;
     margin-bottom: 0.35rem;
     background: var(--bg-card, #ffffff);
-    border-radius: var(--radius-md);
-    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
   }
 
-  /* Sticky map — pins to viewport top while tickets scroll underneath */
+  /* Sticky map — sits below the navbar so it does not cover the first tickets */
   .venue-map-sticky-container {
     position: sticky;
-    top: 0;
+    top: calc(var(--event-nav-offset, 4.25rem) + env(safe-area-inset-top, 0px));
     z-index: 40;
     flex: 0 0 auto;
     align-self: flex-start;
     margin-bottom: 0.35rem;
     background: var(--bg-primary, #ffffff);
-    -webkit-overflow-scrolling: touch;
-    border-bottom: 1px solid #e5e7eb;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    overflow: visible;
+    overscroll-behavior: contain;
+    border-bottom: 1px solid #e8eef5;
+    box-shadow: none;
     scroll-margin-top: 0.35rem;
   }
 
   .venue-map-sticky-container .venue-map-card {
     overflow: visible;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
     background: #ffffff;
   }
 
   .venue-map-sticky-container .venue-map-card-content {
     overflow-x: hidden;
     overflow-y: hidden;
-    border-radius: 0 0 8px 8px;
-    -webkit-overflow-scrolling: touch;
+    border-radius: 0 0 14px 14px;
+    overscroll-behavior: contain;
   }
 
   .venue-map-sticky-container .venue-map-card-header {
@@ -2507,7 +2523,7 @@ a.event-hero-artist:hover {
     align-items: center;
     justify-content: center;
     overflow: auto;
-    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
 
   .venue-map-sticky-container .venue-map-wrapper {

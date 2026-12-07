@@ -24,6 +24,7 @@ import { crumbs } from '../utils/breadcrumbSeo';
 import { DEFAULT_SITE_TITLE } from '../utils/siteSeo';
 import { isTicketCartLocked } from '../utils/ticketLock';
 import TicketLockCountdown from '../components/TicketLockCountdown';
+import TicketSelectionSkeleton from '../components/skeletons/TicketSelectionSkeleton';
 import './TicketSelectionPage.css';
 
 const TicketSelectionPage = () => {
@@ -144,13 +145,7 @@ const TicketSelectionPage = () => {
   };
 
   if (loading) {
-    return (
-      <div className="ticket-selection-container">
-        <div className="loading-state">
-          <p>טוען פרטי כרטיס...</p>
-        </div>
-      </div>
-    );
+    return <TicketSelectionSkeleton />;
   }
 
   if (!ticket) {
