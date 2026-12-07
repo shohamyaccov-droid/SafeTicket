@@ -13,8 +13,9 @@ services:
     name: safeticket-api
     runtime: python
     rootDir: backend
-    # Repo root build_render.sh: npm build → pip → python manage.py migrate --noinput → collectstatic.
-    buildCommand: bash ../build_render.sh
+    # rootDir is backend. This entrypoint delegates to ../build_render.sh and never
+    # requires latest_critical_backup.json (npm build → pip → migrate → collectstatic).
+    buildCommand: bash build_render.sh
     # Runs against live DATABASE_URL before traffic switches — helps after Payme/migration deploys if build DB differed.
     preDeployCommand: python manage.py migrate --noinput
     # Runtime: migrate + idempotent seeds + fix_admin, then Gunicorn (backend/start_render.sh).

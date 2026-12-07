@@ -3,7 +3,7 @@
 # Migrations + idempotent catalog seeds (incl. seed_odiya_osher_hope_event, seed_eyal_golan_menora)
 # run at container start (backend/start_render.sh) — no Render Shell required.
 # Run from repo root: bash build_render.sh
-# With Render rootDir=backend: bash ../build_render.sh
+# With Render rootDir=backend: bash build_render.sh (backend/build_render.sh delegates here).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,42 +55,11 @@ fi
 
 python manage.py migrate --noinput
 
-# CRITICAL RESCUE: Fault-tolerant restore from backup
-# Standard loaddata is atomic: if ANY record fails (e.g., IntegrityError), the ENTIRE
-# transaction rolls back and NO records are restored (deleted tickets stay deleted).
-# Solution: Use force_restore command which attempts each object individually.
-# If one fails (e.g., PK conflict), it logs a warning but CONTINUES.
-# Result: All restorable records are recovered; broken ones are skipped.
-# This ensures deleted tickets reappear even if some events already exist.
-BACKUP_FILE="$ROOT/backend/critical_backups/latest_critical_backup.json"
-if [ -f "$BACKUP_FILE" ]; then
-  echo "build_render.sh: FAULT-TOLERANT RESTORE from latest_critical_backup.json..."
-  python manage.py force_restore
-  if [ $? -eq 0 ]; then
-    echo "build_render.sh: Backup restore completed ✓"
-  else
-    echo "build_render.sh: WARNING - Backup restore had issues, see output above..."
-  fi
+# Do not restore latest_critical_backup.json here. That dump is not in git
+# (password hashes and payout details). Production data is persistent Postgres.
+echo "build_render.sh: skipping JSON restore (latest_critical_backup.json is not part of the deploy)."
 
-  # BRUTE-FORCE TICKET RESTORE: Ensure ALL 39 tickets are restored
-  # Even if force_restore skips some due to constraints, this command forces all tickets
-  # using raw JSON + update_or_create to maximize recovery (handles missing Events).
-  echo "build_render.sh: BRUTE-FORCE RESTORE - all 39 tickets..."
-  python manage.py restore_all_39_tickets
-  if [ $? -eq 0 ]; then
-    echo "build_render.sh: Brute-force ticket restore completed ✓"
-  else
-    echo "build_render.sh: WARNING - Some tickets could not be restored, see output above..."
-  fi
-else
-  # The JSON dump holds password hashes and payout details, so it is not in git.
-  # Production data lives in persistent Postgres. Restore only when an operator
-  # places a dump on disk (CRITICAL_BACKUP_DIR or this path) for a manual recovery.
-  echo "build_render.sh: No latest_critical_backup.json — skipping force_restore and restore_all_39_tickets."
-  echo "  Live marketplace data stays in PostgreSQL. Not a deploy failure."
-fi
-
-# SEED: Approved 2026 catalog only (no images). Runs AFTER restore so extras can be pruned.
+# SEED: Approved 2026 catalog only (no images).
 python manage.py seed_client_catalog
 python manage.py collectstatic --noinput
 
