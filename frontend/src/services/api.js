@@ -629,13 +629,15 @@ export const orderAPI = {
       skipAuth: Boolean(guestEmail),
       skipSessionExpired: true,
     }),
-  getPaymentStatus: (orderId, guestEmail) =>
-    api.get(`/users/orders/${orderId}/status/`, {
-      params: guestEmail ? { email: guestEmail } : {},
-      skipAuth: Boolean(guestEmail),
+  getPaymentStatus: (orderId, accessToken) => {
+    const access = accessToken != null && String(accessToken).trim() ? String(accessToken).trim() : '';
+    return api.get(`/users/orders/${orderId}/status/`, {
+      params: access ? { access } : {},
+      skipAuth: Boolean(access),
       skipSessionExpired: true,
       timeout: 8000,
-    }),
+    });
+  },
   cancelPendingPayment: async (orderId, { guestEmail, paymentConfirmToken, cartToken } = {}) => {
     await ensureCsrfToken();
     const data = {};
@@ -708,7 +710,6 @@ export const orderAPI = {
   downloadTickets: (orderId, { guestEmail, downloadToken } = {}) =>
     api.get(`/users/orders/${orderId}/tickets/download/`, {
       params: {
-        ...(guestEmail ? { email: guestEmail } : {}),
         ...(downloadToken ? { dl: downloadToken } : {}),
       },
       skipAuth: Boolean(guestEmail || downloadToken),
@@ -735,6 +736,9 @@ export const orderAPI = {
 export const siteAPI = {
   getAnnouncementBanner: async () => {
     return api.get('/users/site/announcement-banner/', { skipAuth: true });
+  },
+  getTrustStats: async () => {
+    return api.get('/users/site/trust-stats/', { skipAuth: true });
   },
 };
 

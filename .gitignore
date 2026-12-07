@@ -11,6 +11,11 @@ frontend/.env.*.local
 backend/tmp_*.db
 backend/db.sqlite3
 
+# Marketplace dumps (password hashes, bank details, orders). Do not git add -f.
+backend/critical_backups/
+*.sql
+*backup*.json
+
 # Local UX screenshots (the written report stays tracked)
 ux_audit/
 

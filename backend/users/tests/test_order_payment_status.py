@@ -9,6 +9,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from users.models import Artist, Event, Order, Ticket
+from users.ticket_download_tokens import build_order_download_token
 
 User = get_user_model()
 
@@ -89,15 +90,26 @@ class OrderPaymentStatusTests(TestCase):
         self.assertTrue(res.data.get('download_token'))
         self.assertEqual(res.data.get('ticket_count'), 1)
 
-    def test_guest_with_matching_email_can_poll(self):
+    def test_guest_with_checkout_access_token_can_poll(self):
+        token = build_order_download_token(self.guest_order.pk)
         with patch('users.utils.emails.send_receipt_with_pdf') as send_pdf:
             res = self.client.get(
                 STATUS_URL.format(self.guest_order.pk),
-                {'email': 'guest-status@example.test'},
+                {'access': token},
             )
         self.assertEqual(res.status_code, 200, res.content)
         self.assertEqual(res.data['status'], 'pending_payment')
         send_pdf.assert_not_called()
+
+    def test_guest_email_alone_cannot_poll_or_receive_download_token(self):
+        self.guest_order.status = 'paid'
+        self.guest_order.save(update_fields=['status'])
+        res = self.client.get(
+            STATUS_URL.format(self.guest_order.pk),
+            {'email': 'guest-status@example.test'},
+        )
+        self.assertEqual(res.status_code, 404)
+        self.assertNotIn('download_token', res.data if isinstance(res.data, dict) else {})
 
     def test_anonymous_without_email_returns_404_not_401(self):
         res = self.client.get(STATUS_URL.format(self.guest_order.pk))
@@ -138,7 +150,11 @@ class OrderPaymentStatusTests(TestCase):
                 'ok': True,
                 'found': True,
                 'status': 'success',
-                'raw': {'status': 'success', 'payme_sale_id': 'SALE-STATUS-POLL-1'},
+                'raw': {
+                    'status': 'success',
+                    'payme_sale_id': 'SALE-STATUS-POLL-1',
+                    'sale_price': 10700,
+                },
             },
         ) as mock_confirm, patch(
             'users.payments.finalize_payme_webhook_once',
@@ -173,7 +189,11 @@ class OrderPaymentStatusTests(TestCase):
                 'ok': True,
                 'found': True,
                 'status': 'success',
-                'raw': {'status': 'success', 'payme_sale_id': 'SALE-STATUS-POLL-CANCELLED'},
+                'raw': {
+                    'status': 'success',
+                    'payme_sale_id': 'SALE-STATUS-POLL-CANCELLED',
+                    'sale_price': 10700,
+                },
             },
         ), patch(
             'users.payments.finalize_payme_webhook_once',

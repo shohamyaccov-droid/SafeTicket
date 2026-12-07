@@ -102,7 +102,9 @@ class PayMeFormWebhookCustomerJourneyTests(PayMeMarketplaceE2EBase):
             self.assertEqual(ticket_details.get('event_name') or ticket_details.get('event'), self.event.name)
 
     def test_dashboard_includes_paid_guest_order_matching_account_email(self):
-        """A logged-in user should see paid guest checkout orders made with the same email."""
+        """A verified account sees paid guest orders that used the same email."""
+        self.buyer.is_email_verified = True
+        self.buyer.save(update_fields=['is_email_verified'])
         self._buyer_reserves_ticket()
         guest_order = self._buyer_creates_pending_order()
         guest_order.user = None
@@ -126,7 +128,9 @@ class PayMeFormWebhookCustomerJourneyTests(PayMeMarketplaceE2EBase):
         self.assertEqual(mine.get('ticket'), self.ticket.id)
 
     def test_dashboard_includes_paid_order_matching_guest_email_even_with_user_id(self):
-        """Dashboard ownership must match PDF access: paid guest_email orders belong to that email."""
+        """Verified email still matches PDF access for a paid guest_email order."""
+        self.buyer.is_email_verified = True
+        self.buyer.save(update_fields=['is_email_verified'])
         other_user = self.seller
         self._buyer_reserves_ticket()
         order = self._buyer_creates_pending_order()

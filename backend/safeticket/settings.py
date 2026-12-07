@@ -176,6 +176,7 @@ MIDDLEWARE = [
     'safeticket.middleware.GlobalExceptionJSONMiddleware',
     'corsheaders.middleware.CorsMiddleware',  # First: CORS headers on all responses (before Whitenoise/Common)
     'django.middleware.security.SecurityMiddleware',
+    'safeticket.middleware.SecurityHeadersMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -768,6 +769,10 @@ SECURE_SSL_REDIRECT = False
 USE_X_FORWARDED_HOST = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
+if not DEBUG:
+    SECURE_HSTS_SECONDS = 15552000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = False
 
 # Cross-site cookies (SPA safeticket-web.onrender.com ↔ API safeticket-api.onrender.com).
 # Mobile Safari / ITP: CSRF + session cookies MUST be SameSite=None; Secure=True on HTTPS API

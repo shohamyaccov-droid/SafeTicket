@@ -1,6 +1,7 @@
 /** Guest checkout identity helpers. */
 
 const PAYME_PENDING_KEY = 'payme_pending_order';
+const ORDER_ACCESS_KEY = 'payme_order_access';
 const PAYME_PENDING_MS = 45 * 60 * 1000;
 
 export function stashPaymePendingOrder(orderId) {
@@ -25,6 +26,35 @@ export function readPaymePendingOrder(now = Date.now()) {
       return null;
     }
     return { id, ts };
+  } catch {
+    return null;
+  }
+}
+
+export function stashOrderAccessToken(orderId, token) {
+  try {
+    const id = Number(orderId);
+    const value = String(token || '').trim();
+    if (!Number.isFinite(id) || id <= 0 || !value) return;
+    sessionStorage.setItem(ORDER_ACCESS_KEY, JSON.stringify({ id, token: value, ts: Date.now() }));
+  } catch {
+    /* ignore quota / private mode */
+  }
+}
+
+export function readOrderAccessToken(orderId) {
+  try {
+    const raw = sessionStorage.getItem(ORDER_ACCESS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const id = Number(parsed?.id);
+    const token = String(parsed?.token || '').trim();
+    if (!Number.isFinite(id) || id !== Number(orderId) || !token) return null;
+    if (Date.now() - Number(parsed?.ts) > PAYME_PENDING_MS) {
+      sessionStorage.removeItem(ORDER_ACCESS_KEY);
+      return null;
+    }
+    return token;
   } catch {
     return null;
   }

@@ -36,6 +36,7 @@ from .payments import (
     log_payme_dev,
     normalize_payme_webhook_status,
     parse_payme_raw_body_fields,
+    payme_api_amount_matches_order,
     payme_webhook_already_completed,
     verify_payme_webhook_request,
     webhook_should_finalize_success,
@@ -636,7 +637,31 @@ def payme_webhook(request):
                 status=status.HTTP_200_OK,
             )
 
-        # Direct PayMe API confirmed completed/paid. Ignore webhook-claimed status.
+        if order.status not in ('paid', 'completed'):
+            amount_ok, amount_reason = payme_api_amount_matches_order(
+                order, confirmed.get('raw') if isinstance(confirmed.get('raw'), dict) else {}
+            )
+        else:
+            amount_ok, amount_reason = True, ''
+        if not amount_ok:
+            outcome['error_message'] = amount_reason
+            logger.error(
+                'PayMe webhook amount rejected order_id=%s reason=%s total_amount=%s',
+                order_id,
+                amount_reason,
+                getattr(order, 'total_amount', None),
+            )
+            _log_payme_webhook_rejection(
+                amount_reason,
+                order_id=order_id,
+                payload={'reason': amount_reason},
+            )
+            return Response(
+                {'received': True, 'finalized': False, 'reason': amount_reason},
+                status=status.HTTP_200_OK,
+            )
+
+        # Direct PayMe API confirmed completed/paid and the captured amount matches.
         norm = 'success'
         outcome['is_valid'] = True
         outcome['error_message'] = None

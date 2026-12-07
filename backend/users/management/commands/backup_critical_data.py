@@ -148,6 +148,7 @@ class Command(BaseCommand):
         meta_path = out_path.with_suffix(out_path.suffix + '.meta.json')
         meta_path.write_text(json.dumps(payload_meta, indent=2, ensure_ascii=False), encoding='utf-8')
 
+        # Local/Cloudinary only. Do not git add or git add -f this dump.
         latest = backup_dir / 'latest_critical_backup.json'
         latest_meta = backup_dir / 'latest_critical_backup.json.meta.json'
         try:

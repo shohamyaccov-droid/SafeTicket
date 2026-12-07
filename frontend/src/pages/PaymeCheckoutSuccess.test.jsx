@@ -23,6 +23,7 @@ vi.mock('../utils/analytics', () => ({
 
 vi.mock('../utils/checkoutGuest', () => ({
   clearPaymePendingOrder: vi.fn(),
+  readOrderAccessToken: vi.fn(() => null),
 }));
 
 vi.mock('../utils/googleAdsConversions', () => ({

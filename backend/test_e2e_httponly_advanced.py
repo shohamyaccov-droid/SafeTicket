@@ -62,8 +62,9 @@ class E2EHttpOnlyAdvancedTest(TestCase):
         }, format='json')
         self.assertEqual(r1.status_code, 200)
 
-        # Logout
-        r2 = self.client.post('/api/users/logout/')
+        # Cookie-authenticated logout requires the CSRF token the SPA sends.
+        csrf = self.client.get('/api/users/csrf/')
+        r2 = self.client.post('/api/users/logout/', HTTP_X_CSRFTOKEN=csrf.json()['csrfToken'])
         self.assertEqual(r2.status_code, 200)
 
         # Both cookies must be cleared (max-age=0 or expires in past)

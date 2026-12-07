@@ -109,7 +109,7 @@ def _purchase_orders_for_user(user):
     """
     email = (getattr(user, 'email', None) or '').strip().lower()
     scope = Q(user=user)
-    if email:
+    if email and getattr(user, 'is_email_verified', False):
         scope |= Q(guest_email__iexact=email)
     return Order.objects.filter(scope, status__in=['paid', 'completed'])
 
@@ -581,6 +581,8 @@ def _order_pending_checkout_response(order, request):
     tok = (getattr(order, 'payment_confirm_token', None) or '').strip()
     if order.status == 'pending_payment' and tok:
         data['payment_confirm_token'] = tok
+    # Same checkout response only. Guests poll status and download with this, not with email.
+    data['order_access_token'] = build_order_download_token(order.id)
     if lock_until is not None:
         data['lock_expires_at'] = lock_until.isoformat()
     return Response(data, status=status.HTTP_201_CREATED)
@@ -1805,9 +1807,43 @@ def order_receipt(request, order_id):
     return Response(receipt_data, status=status.HTTP_200_OK)
 
 
+def _request_order_access_token(request) -> str:
+    """Signed order token from the checkout response or the receipt email. Never an email."""
+    return (
+        request.query_params.get('access')
+        or request.query_params.get('dl')
+        or ''
+    ).strip()
+
+
+def _order_access_token_matches(order, raw_token: str) -> bool:
+    if not raw_token:
+        return False
+    bulk_oid = verify_order_download_token(raw_token)
+    if bulk_oid is not None and int(bulk_oid) == int(order.pk):
+        return True
+    payload = verify_ticket_download_token(raw_token)
+    return bool(payload and int(payload.get('o') or 0) == int(order.pk))
+
+
+def _verified_account_owns_guest_order(user, order) -> bool:
+    """Guest rows attach only after the account has proved it owns guest_email."""
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    if not getattr(user, 'is_email_verified', False):
+        return False
+    email = (getattr(user, 'email', None) or '').strip()
+    guest = (getattr(order, 'guest_email', None) or '').strip()
+    return bool(email and guest and email.lower() == guest.lower())
+
+
 def _buyer_order_for_payment_status(request, order_id):
-    """Lightweight IDOR-safe lookup for PayMe return-page polling. Never sends email."""
-    qs = Order.objects.filter(id=order_id).only(
+    """Lightweight IDOR-safe lookup for PayMe return-page polling. Never sends email.
+
+    ``?email=`` is not an authorization secret. Callers must be the order owner,
+    a verified account with the same address, or hold the checkout/email token.
+    """
+    order = Order.objects.filter(id=order_id).only(
         'id',
         'status',
         'payme_status',
@@ -1819,23 +1855,20 @@ def _buyer_order_for_payment_status(request, order_id):
         'currency',
         'ticket_id',
         'ticket_ids',
-    )
-    if request.user.is_authenticated:
-        owned = qs.filter(user=request.user).first()
-        if owned:
-            return owned
-        email = (getattr(request.user, 'email', None) or '').strip()
-        if email:
-            by_email = qs.filter(guest_email__iexact=email).first()
-            if by_email:
-                return by_email
-    guest_email = (request.query_params.get('email') or '').strip()
-    if not guest_email:
-        return None
-    return qs.filter(
-        guest_email__iexact=guest_email,
-        status__in=['paid', 'completed', 'pending_payment', 'cancelled', 'canceled', 'expired'],
     ).first()
+    if order is None:
+        return None
+    user = request.user
+    if getattr(user, 'is_authenticated', False):
+        if order.user_id and order.user_id == user.id:
+            return order
+        if getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False):
+            return order
+        if _verified_account_owns_guest_order(user, order):
+            return order
+    if _order_access_token_matches(order, _request_order_access_token(request)):
+        return order
+    return None
 
 
 def _ticket_ids_for_order(order):
@@ -1867,22 +1900,10 @@ def _order_download_authorized(request, order) -> bool:
             return True
         if order.user_id and order.user_id == user.id:
             return True
-        email = (getattr(user, 'email', None) or '').strip()
-        if email and (order.guest_email or '').strip() and email.lower() == order.guest_email.strip().lower():
+        if _verified_account_owns_guest_order(user, order):
             return True
-    guest_email = (request.query_params.get('email') or '').strip()
-    if guest_email and (order.guest_email or '').strip() and guest_email.lower() == order.guest_email.strip().lower():
-        return True
-    raw_dl = (request.query_params.get('dl') or '').strip()
-    if not raw_dl:
-        return False
-    bulk_oid = verify_order_download_token(raw_dl)
-    if bulk_oid is not None and int(bulk_oid) == int(order.pk):
-        return True
-    payload = verify_ticket_download_token(raw_dl)
-    if payload and int(payload.get('o') or 0) == int(order.pk):
-        return True
-    return False
+    raw_dl = (request.query_params.get('dl') or request.query_params.get('access') or '').strip()
+    return _order_access_token_matches(order, raw_dl)
 
 
 def _ticket_file_bytes_for_download(ticket):
@@ -1983,8 +2004,7 @@ def _buyer_may_cancel_pending_order(request, order) -> bool:
     if request.user.is_authenticated:
         if order.user_id and order.user_id == request.user.id:
             return True
-        email = (getattr(request.user, 'email', None) or '').strip()
-        if email and (order.guest_email or '').strip() and email.lower() == order.guest_email.strip().lower():
+        if _verified_account_owns_guest_order(request.user, order):
             return True
     body = request.data if hasattr(request, 'data') else {}
     provided_token = str(
@@ -4149,9 +4169,9 @@ class TicketViewSet(viewsets.ModelViewSet):
         IDOR PROTECTION:
         - Seller: always (listing owner).
         - Staff/superuser: support.
-        - Authenticated buyer: paid/completed Order where user owns the order OR account email matches guest_email on order.
-        - Anonymous: valid signed `dl` query param issued for this ticket+order (e.g. receipt email).
-        Weak `?email=` alone is not accepted.
+        - Authenticated buyer: paid/completed Order where user owns the order, or a verified account whose email matches guest_email.
+        - Anonymous: valid signed `dl` query param issued for this ticket+order (checkout response or receipt email).
+        `?email=` alone is not accepted.
 
         Always returns a raw file (HttpResponse attachment) or plain-text error — never the DRF Browsable API HTML.
         Ticket lookup ignores catalog status filters (sold / paid_out / reserved still download).

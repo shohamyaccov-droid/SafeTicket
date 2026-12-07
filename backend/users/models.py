@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 from users.secure_ticket_storage import ticket_pdf_upload_to, ticket_receipt_upload_to
@@ -84,7 +85,10 @@ class User(AbstractUser):
     )
     profile_image = models.ImageField(upload_to='profile_images/', blank=True, null=True)
     is_verified_seller = models.BooleanField(default=False, help_text="Verified seller badge (for trust indicators)")
-    is_email_verified = models.BooleanField(default=True, help_text="Email verified via OTP (False when OTP enforcement is enabled)")
+    is_email_verified = models.BooleanField(
+        default=False,
+        help_text='True only after the user proves they own this email. Existing rows are not rewritten.',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -105,6 +109,13 @@ class User(AbstractUser):
     
     class Meta:
         db_table = 'users'
+        constraints = [
+            models.UniqueConstraint(
+                Lower('email'),
+                condition=models.Q(email__gt=''),
+                name='users_user_email_ci_uniq',
+            ),
+        ]
 
 
 class Artist(models.Model):

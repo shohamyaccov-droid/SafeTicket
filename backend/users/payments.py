@@ -357,6 +357,74 @@ def _expected_order_total_agorot(order) -> int:
     return _money_to_agorot(total)
 
 
+def payme_api_amount_matches_order(order, raw) -> tuple[bool, str]:
+    """True only when a PayMe lookup item includes the amount we charged.
+
+    The sale is created from total_paid_by_buyer when set, otherwise total_amount.
+    PayMe ``sale_price`` / ``price`` are agorot. Decimal fields (``amount``, ``total``)
+    are ILS. A value is not accepted under both readings, so 110 agorot cannot
+    satisfy a 110.00 ILS order.
+    """
+    payload = raw if isinstance(raw, dict) else {}
+    expected = _expected_order_total_agorot(order)
+    minor_keys = {
+        'sale_price',
+        'saleprice',
+        'amount_agorot',
+        'amount_cents',
+        'amount_minor',
+        'price',
+        'payme_transaction_total',
+        'paymetransactiontotal',
+        'transaction_total',
+        'transactiontotal',
+        'buyer_total',
+        'buyertotal',
+    }
+    major_keys = {
+        'amount',
+        'total',
+        'total_amount',
+        'totalamount',
+        'transaction_amount',
+        'transactionamount',
+    }
+    minor_compact = {key.replace('_', '') for key in minor_keys}
+    major_compact = {key.replace('_', '') for key in major_keys}
+    saw_amount = False
+    for source in _nested_dicts(payload):
+        for key, value in source.items():
+            key_norm = str(key).lower().replace('-', '').replace('_', '')
+            if value in (None, ''):
+                continue
+            try:
+                dec = Decimal(str(value)).quantize(QUANT, rounding=ROUND_HALF_UP)
+            except Exception:
+                continue
+            if key_norm in minor_compact:
+                saw_amount = True
+                if int(dec) == expected:
+                    return True, ''
+            elif key_norm in major_compact:
+                saw_amount = True
+                if int((dec * 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP)) == expected:
+                    return True, ''
+    if not saw_amount:
+        logger.error(
+            'PayMe amount missing order_id=%s total_amount=%s',
+            getattr(order, 'pk', None),
+            getattr(order, 'total_amount', None),
+        )
+        return False, 'payme_amount_missing'
+    logger.error(
+        'PayMe amount mismatch order_id=%s expected_agorot=%s total_amount=%s',
+        getattr(order, 'pk', None),
+        expected,
+        getattr(order, 'total_amount', None),
+    )
+    return False, 'payme_amount_mismatch'
+
+
 def _payload_transaction_refs(payload: dict[str, Any]) -> set[str]:
     """All sale/transaction identifiers present in a PayMe webhook (top-level + nested)."""
     keys = {
@@ -1297,6 +1365,16 @@ def reconcile_pending_payme_order_via_api(order):
             )
 
     if norm != 'success':
+        return order
+
+    amount_ok, amount_reason = payme_api_amount_matches_order(order, raw_payload)
+    if not amount_ok:
+        logger.error(
+            'PayMe status-poll amount rejected order_id=%s reason=%s total_amount=%s',
+            getattr(order, 'pk', None),
+            amount_reason,
+            getattr(order, 'total_amount', None),
+        )
         return order
 
     idem_key = build_payme_webhook_idempotency_key(

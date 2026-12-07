@@ -139,7 +139,8 @@ def user_can_access_ticket_pdf(user, ticket) -> bool:
         return True
     email = (getattr(user, 'email', None) or '').strip()
     q = Q(user=user)
-    if email:
+    # Unverified signups must not inherit guest purchases that share an email address.
+    if email and getattr(user, 'is_email_verified', False):
         q |= Q(guest_email__iexact=email)
     qs = Order.objects.filter(q, status__in=['paid', 'completed']).only(
         'ticket_id', 'ticket_ids', 'guest_email', 'user_id'
@@ -318,6 +319,8 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         s = (value or '').strip()
         if not s:
             raise serializers.ValidationError('נא להזין אימייל.')
+        if User.objects.filter(email__iexact=s).exists():
+            raise serializers.ValidationError('כתובת האימייל כבר רשומה במערכת.')
         return s
 
     def validate_phone_number(self, value):
@@ -358,6 +361,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             role='buyer',
             phone_number=validated_data['phone_number'],
             agreed_to_marketing=opted,
+            is_email_verified=False,
             **extra,
         )
         return user

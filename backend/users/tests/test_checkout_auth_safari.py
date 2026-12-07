@@ -137,6 +137,8 @@ class CheckoutAuthSafariDesktopScenariosTests(TestCase):
         self.client.credentials()
         self.client.cookies['access_token'] = access
         self.client.cookies['refresh_token'] = str(refresh)
+        csrf = self.client.get('/api/users/csrf/')
+        self.assertEqual(csrf.status_code, 200, csrf.content)
 
         with patch('users.payme_views.generate_payme_sale_for_order') as mock_sale:
             mock_sale.return_value = {
@@ -152,6 +154,7 @@ class CheckoutAuthSafariDesktopScenariosTests(TestCase):
                     'failure_url': 'https://example.test/fail',
                 },
                 format='json',
+                HTTP_X_CSRFTOKEN=csrf.json()['csrfToken'],
             )
         self.assertEqual(res.status_code, 200, res.data)
 

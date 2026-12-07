@@ -30,6 +30,7 @@ from users.pricing import expected_buy_now_total
 from users.tests.payme_ipn_test_helpers import (
     MOCK_PAYME_SALE_SUCCESS,
     PAYME_IPN_TEST_SETTINGS,
+    payme_confirm_side_effect,
     payme_ipn_json_request,
 )
 from wallets.models import UserWallet, WalletTransaction
@@ -46,6 +47,7 @@ class PayMeWebhookConcurrentIdempotencyTests(TransactionTestCase):
             return_value=dict(MOCK_PAYME_SALE_SUCCESS),
         )
         self.mock_confirm = self._confirm_patcher.start()
+        self.mock_confirm.side_effect = payme_confirm_side_effect(self.mock_confirm)
         self.addCleanup(self._confirm_patcher.stop)
         self.seller = User.objects.create_user(
             username='idemp_seller',

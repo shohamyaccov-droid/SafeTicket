@@ -40,7 +40,7 @@ import CheckoutSecureBadges from './CheckoutSecureBadges';
 import { buyerMissingPaymeFields } from '../utils/buyerPaymeIdentity';
 import { isGuestContactComplete, validateGuestContact as sharedValidateGuestContact } from '../utils/contactValidation';
 import { isCheckoutAuthSessionFailure } from '../utils/checkoutAuth';
-import { guestCanReserveCart, isGuestEmailRequiredError, stashPaymePendingOrder, clearPaymePendingOrder } from '../utils/checkoutGuest';
+import { guestCanReserveCart, isGuestEmailRequiredError, stashPaymePendingOrder, stashOrderAccessToken, readOrderAccessToken, clearPaymePendingOrder } from '../utils/checkoutGuest';
 import { getOrCreateCartToken, holdTimerLabel } from '../utils/cartToken';
 import { pickBuyableListingTicket } from '../utils/ticketAvailability';
 import {
@@ -1046,6 +1046,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
       if (pendingId == null) {
         throw new Error('יצירת ההזמנה נכשלה — לא התקבל מזהה הזמנה');
       }
+      stashOrderAccessToken(pendingId, pendingOrder?.order_access_token);
 
       const paymentRemaining = remainingSecondsUntil(pendingOrder?.lock_expires_at);
       const stage2Seconds = paymentRemaining != null && paymentRemaining > 0
@@ -1564,8 +1565,8 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
     const poll = async () => {
       if (cancelled || transactionCompleteRef.current || !awaitingPaymeRef.current) return;
       try {
-        const guestEmail = userRef.current ? undefined : guestEmailRef.current || undefined;
-        const res = await orderAPI.getPaymentStatus(orderId, guestEmail);
+        const accessToken = readOrderAccessToken(orderId) || undefined;
+        const res = await orderAPI.getPaymentStatus(orderId, accessToken);
         const s = res.data?.status;
         if (cancelled || !awaitingPaymeRef.current) return;
         if (isPaidOrderStatus(s)) {
