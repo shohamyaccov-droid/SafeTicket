@@ -5,10 +5,13 @@ export const AI_CRAWLER_AGENTS = [
   'PerplexityBot',
   'ClaudeBot',
   'Claude-Web',
+  'Google-Extended',
   'Googlebot',
   'Bingbot',
   '*',
 ];
+
+export const ROBOTS_SITEMAP_URL = 'https://www.tradetix.co.il/sitemap.xml';
 
 export const ROBOTS_DISALLOW_PATHS = [
   '/admin-panel',
@@ -22,11 +25,11 @@ export const ROBOTS_DISALLOW_PATHS = [
 ];
 
 export function buildRobotsTxt(origin = 'https://tradetix.co.il') {
-  const base = String(origin || 'https://tradetix.co.il').replace(/\/$/, '');
+  void origin;
   const groups = AI_CRAWLER_AGENTS.map((agent) =>
     [`User-agent: ${agent}`, 'Allow: /', ...ROBOTS_DISALLOW_PATHS.map((path) => `Disallow: ${path}`)].join(
       '\n',
     ),
   );
-  return `${groups.join('\n\n')}\n\nSitemap: ${base}/sitemap.xml\n`;
+  return `${groups.join('\n\n')}\n\nSitemap: ${ROBOTS_SITEMAP_URL}\n`;
 }

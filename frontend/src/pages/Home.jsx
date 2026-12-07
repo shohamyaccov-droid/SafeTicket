@@ -5,7 +5,7 @@ import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from '../utils/siteSeo';
 import { PUBLIC_SITE_ORIGIN } from '../utils/publicSite';
 import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '../config/geoConfig';
 import PageSeo from '../components/PageSeo';
-import { artistAPI, eventAPI } from '../services/api';
+import { artistAPI, eventAPI, siteAPI } from '../services/api';
 import { createListFetchAbort } from '../utils/listFetch';
 import { prefetchEventDetailsPage } from '../utils/routePrefetch';
 import EventsPageSkeleton from '../components/skeletons/EventsPageSkeleton';
@@ -14,6 +14,7 @@ import EventCard from '../components/EventCard';
 import PerformerCard from '../components/PerformerCard';
 import BuyerGuarantee from '../components/BuyerGuarantee';
 import NumeralSteps from '../components/NumeralSteps';
+import TrustTransparency from '../components/TrustTransparency';
 import { ESCROW_RELEASE_HOURS, SELLER_FEE_PERCENT } from '../config/legalConfig';
 import { toastError } from '../utils/toast';
 import {
@@ -66,9 +67,28 @@ function formatEventDateHe(iso) {
 const HOME_PAGE_TITLE = DEFAULT_SITE_TITLE;
 const HOME_PAGE_DESCRIPTION = DEFAULT_SITE_DESCRIPTION;
 const HOME_WEBSITE_JSON_LD = buildWebSiteJsonLd(PUBLIC_SITE_ORIGIN, HOME_PAGE_DESCRIPTION);
-const HOME_ORGANIZATION_JSON_LD = buildOrganizationJsonLd(PUBLIC_SITE_ORIGIN);
 
 function HomeSeo() {
+  const [organizationJsonLd, setOrganizationJsonLd] = useState(() =>
+    buildOrganizationJsonLd(PUBLIC_SITE_ORIGIN),
+  );
+
+  useEffect(() => {
+    let active = true;
+    siteAPI
+      .getTrustStats()
+      .then((res) => {
+        if (!active) return;
+        setOrganizationJsonLd(
+          buildOrganizationJsonLd(PUBLIC_SITE_ORIGIN, res?.data?.verified_reviews),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <PageSeo
       title={HOME_PAGE_TITLE}
@@ -76,7 +96,7 @@ function HomeSeo() {
       path="/"
       breadcrumbs={[{ name: 'דף הבית', path: '/' }]}
       jsonLd={HOME_WEBSITE_JSON_LD}
-      extraJsonLd={[HOME_ORGANIZATION_JSON_LD]}
+      extraJsonLd={[organizationJsonLd]}
     />
   );
 }
@@ -611,6 +631,7 @@ const Home = () => {
         </aside>
       </section>
       <NumeralSteps />
+      <TrustTransparency />
 
       <section ref={resultsRef} className="home-layout" aria-label="אירועים ואמנים">
         {inventoryEvents.length === 0 &&

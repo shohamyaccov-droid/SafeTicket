@@ -65,10 +65,11 @@
 .faq-question-heading {
   margin: 0;
   width: 100%;
-  font-size: inherit;
-  font-weight: inherit;
-  color: inherit;
-  line-height: inherit;
+  padding: 1.25rem 1.5rem 0.35rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #1f2937;
+  line-height: 1.35;
 }
 
 .faq-question:hover {
@@ -94,7 +95,8 @@
 }
 
 .faq-item.open .faq-answer {
-  max-height: 500px;
+  max-height: none;
+  overflow: visible;
   padding: 0 1.5rem 1.5rem 1.5rem;
 }
 
@@ -103,6 +105,11 @@
   line-height: 1.7;
   font-size: 1rem;
   margin: 0;
+}
+
+.faq-related {
+  margin-top: 1.5rem;
+  text-align: center;
 }
 
 @media (max-width: 768px) {

@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom';
 import PageSeo from '../components/PageSeo';
+import TrustTransparency from '../components/TrustTransparency';
+import QuotableFacts from '../components/QuotableFacts';
 import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
 import {
-  BUYER_FEE_LABEL,
   DISPUTE_WINDOW_HOURS,
-  ESCROW_RELEASE_HOURS,
   LAST_UPDATED_HE,
-  SELLER_FEE_PERCENT,
   SUPPORT_EMAIL,
   SUPPORT_WHATSAPP_DISPLAY,
   SUPPORT_WHATSAPP_URL,
@@ -18,16 +17,11 @@ const BuyerGuaranteePage = () => {
   return (
     <div className="terms-container">
       <PageSeo title={meta.title} description={meta.description} path="/buyer-guarantee" breadcrumbs={staticPageBreadcrumbs('/buyer-guarantee')} />
+      <TrustTransparency />
       <article className="terms-card">
         <h1 className="terms-title">הגנת הקונה</h1>
         <p style={{ textAlign: 'center', color: '#6b7280' }}>עודכן לאחרונה: {LAST_UPDATED_HE}</p>
-        <section className="terms-section">
-          <p>
-            כספי הכרטיס נשמרים בנאמנות ומשתחררים למוכר {ESCROW_RELEASE_HOURS} שעות אחרי תום האירוע, אם הכרטיס תקין ולא נפתחה מחלוקת.
-            בביטול אירוע, בדחיית תאריך או בכרטיס שנדחה בשער — יוחזר 100% ממחיר הכרטיס. {BUYER_FEE_LABEL} נגבים בנפרד ואינם מוחזרים.
-            אין ביטול חרטה אחרי מסירה דיגיטלית, מבלי לגרוע מזכויות קוגנטיות לפי חוק הגנת הצרכן. אפשר למכור מחדש בעמלת מוכר {SELLER_FEE_PERCENT}%.
-          </p>
-        </section>
+        <QuotableFacts heading="תנאי ההגנה בקצרה" />
         <section className="terms-section">
           <h2>איך פותחים מחלוקת בשער האירוע?</h2>
           <ol>

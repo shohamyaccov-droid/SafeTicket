@@ -247,7 +247,8 @@ class EventSlugAndSeoTests(TestCase):
         self.assertIn('Disallow: /api/', body)
         self.assertIn('Disallow: /checkout', body)
         self.assertIn('Disallow: /profile', body)
-        self.assertIn('Sitemap: https://tradetix.co.il/sitemap.xml', body)
+        self.assertIn('User-agent: Google-Extended', body)
+        self.assertIn('Sitemap: https://www.tradetix.co.il/sitemap.xml', body)
 
     def test_sitemap_endpoint_returns_xml(self):
         res = self.client.get('/sitemap.xml')

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GEO_VENUES, venueBySlug } from '../data/venuesGeo';
-import { buildOrganizationJsonLd, SOCIAL_SAME_AS } from '../config/geoConfig';
+import { buildOrganizationJsonLd, buildWebSiteJsonLd, SOCIAL_SAME_AS } from '../config/geoConfig';
 import { geoLandingSeo } from '../content/geoLandingSeo';
 import { filterLastMinuteEvents, filterTodayEvents, filterVenueEvents } from './geoEvents';
 
@@ -42,6 +42,14 @@ describe('organization sameAs', () => {
     expect(data['@type']).toBe('Organization');
     expect(data.sameAs).toEqual(SOCIAL_SAME_AS);
     expect(data.sameAs.some((url) => url.includes('trustpilot.com/review/tradetix.co.il'))).toBe(true);
+    expect(data.areaServed).toBe('IL');
+    expect(data.taxID).toBe('213116213');
+    expect(data.aggregateRating).toBeUndefined();
+    expect(data.contactPoint.some((point) => point.email === 'tradetix.support@gmail.com')).toBe(true);
+    expect(data.contactPoint.some((point) => point.url === 'https://wa.me/972557214170')).toBe(true);
+    const website = buildWebSiteJsonLd('https://tradetix.co.il', 'זירה');
+    expect(website.potentialAction['@type']).toBe('SearchAction');
+    expect(website.potentialAction.target.urlTemplate).toContain('?q={search_term_string}');
     const landing = geoLandingSeo('/today', 'https://tradetix.co.il');
     expect(landing.canonical_url).toBe('https://tradetix.co.il/today');
     expect(landing.json_ld['@type']).toBe('FAQPage');
