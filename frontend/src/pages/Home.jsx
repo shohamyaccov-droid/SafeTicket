@@ -538,6 +538,7 @@ const Home = () => {
                     city={sharedEventCity(group.events)}
                     gradientIndex={index + accentOffset}
                     waitlistOnly={Boolean(group.waitlistOnly)}
+                    waitlistCount={Number(group.waitlistCount) || 0}
                     onNavigate={() => handlePerformerNavigate(group)}
                     onNotify={() => handlePerformerNavigate(group)}
                   />

@@ -167,6 +167,7 @@ export function groupEventsByPerformer(list) {
     const totalTickets = events.reduce((acc, e) => acc + eventTicketCount(e), 0);
     const hasTickets = totalTickets > 0;
     const waitlistOnly = !hasTickets && events.some((e) => Boolean(e.high_demand));
+    const waitlistCount = events.reduce((acc, e) => acc + (Number(e.waitlist_count) || 0), 0);
     const artistId = display.artist_detail?.id ?? display.artist ?? null;
     const artistSlug = display.artist_detail?.slug || display.artist?.slug || null;
 
@@ -190,6 +191,7 @@ export function groupEventsByPerformer(list) {
       nextDate: display.date ?? null,
       hasTickets,
       waitlistOnly,
+      waitlistCount,
       orderingPriority: Math.max(artistPri, eventPri),
     });
   }

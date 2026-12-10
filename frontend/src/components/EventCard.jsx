@@ -41,6 +41,7 @@ export default function EventCard({
       dateLabel={when?.primary || ''}
       dateSub={when?.sub || ''}
       gradientIndex={gradientIndex}
+      waitlistCount={Number(event?.waitlist_count) || 0}
       onActivate={onNavigate}
     >
       <Link to={buyHref} className="btn" onClick={(e) => e.stopPropagation()}>

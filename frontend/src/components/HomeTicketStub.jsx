@@ -48,6 +48,7 @@ export default function HomeTicketStub({
   dateLabel = '',
   dateSub = '',
   gradientIndex = 0,
+  waitlistCount = 0,
   href = '',
   onActivate,
   children,
@@ -95,6 +96,14 @@ export default function HomeTicketStub({
         <div>
           <div className="nm">{displayTitle}</div>
           {cityLabel ? <div className="ct">{cityLabel}</div> : null}
+          {Number(waitlistCount) > 0 ? (
+            <div className="wl-note">
+              🔥{' '}
+              {Number(waitlistCount) === 1
+                ? 'אדם אחד כבר ממתין ברשימת ההמתנה'
+                : `${Number(waitlistCount)} אנשים כבר ממתינים ברשימת ההמתנה`}
+            </div>
+          ) : null}
         </div>
         <div className="bt">{children}</div>
       </div>

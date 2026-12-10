@@ -14,6 +14,7 @@ export default function PerformerCard({
   onNotify,
   city = '',
   gradientIndex = 0,
+  waitlistCount = 0,
 }) {
   void totalTickets;
 
@@ -70,6 +71,7 @@ export default function PerformerCard({
       dateLabel={when?.primary || ''}
       dateSub={when?.sub || ''}
       gradientIndex={gradientIndex}
+      waitlistCount={waitlistCount}
       href={href || undefined}
       onActivate={href ? undefined : onNavigate}
     >
