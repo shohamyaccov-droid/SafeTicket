@@ -1,0 +1,18 @@
+{% extends "emails/base.html" %}
+{% block title %}התשלום התקבל אחרי שהשמירה פגה — {{ site_name }}{% endblock %}
+{% block preheader %}הכרטיסים כבר אינם זמינים — יבוצע החזר מלא{% endblock %}
+{% block hero_title %}התשלום התקבל אחרי שהשמירה פגה{% endblock %}
+{% block hero_subtitle %}הכרטיסים כבר אינם זמינים — יבוצע החזר מלא.{% endblock %}
+{% block content %}
+  <p style="margin:0 0 16px;font-size:16px;">שלום,</p>
+  <p style="margin:0 0 18px;font-size:16px;">
+    קיבלנו את התשלום שלך עבור <strong>{{ event_name }}</strong>, אך הוא הגיע לאחר שזמן שמירת הכרטיסים (10 דקות) הסתיים, ובינתיים הכרטיסים כבר אינם זמינים.
+  </p>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin:20px 0;background:#f8fafc;border-radius:14px;overflow:hidden;">
+    <tr><td style="padding:12px 14px;color:#64748b;">מספר הזמנה</td><td style="padding:12px 14px;font-weight:800;">#{{ order_id }}</td></tr>
+    <tr><td style="padding:12px 14px;color:#64748b;">סכום ששולם</td><td style="padding:12px 14px;font-weight:800;">{{ paid_display }}</td></tr>
+  </table>
+  <p style="margin:0;padding:14px 16px;background:#fffbeb;border:1px solid #fde68a;border-radius:14px;color:#92400e;">
+    יבוצע לך החזר מלא של הסכום ששולם. ההחזר מטופל ידנית על ידי הצוות שלנו, ואין צורך לבצע כל פעולה. לשאלות אפשר להשיב למייל זה{% if support_email %} או לפנות אל {{ support_email }}{% endif %}.
+  </p>
+{% endblock %}

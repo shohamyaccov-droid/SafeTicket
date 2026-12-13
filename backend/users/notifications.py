@@ -209,3 +209,66 @@ def notify_ticket_approved(ticket) -> None:
     }
     subject = f'TradeTix — הכרטיס שלך אושר ועלה לאתר ({ctx["event_name"]})'
     _send_notification(subject, 'ticket_approved', seller.email, ctx)
+
+
+def _staff_notification_emails() -> list[str]:
+    """Active staff addresses (+ SUPPORT_EMAIL when configured), de-duplicated."""
+    from django.contrib.auth import get_user_model
+
+    seen: set[str] = set()
+    out: list[str] = []
+    candidates = list(
+        get_user_model()
+        .objects.filter(is_staff=True, is_active=True)
+        .exclude(email='')
+        .values_list('email', flat=True)
+    )
+    support = (getattr(settings, 'SUPPORT_EMAIL', '') or '').strip()
+    if support:
+        candidates.append(support)
+    for email in candidates:
+        key = (email or '').strip().lower()
+        if key and key not in seen:
+            seen.add(key)
+            out.append(email.strip())
+    return out
+
+
+def notify_late_payment_needs_refund(order) -> None:
+    """
+    PayMe confirmed a payment after the reservation expired and the tickets are gone.
+    Tell staff (to refund manually) and the buyer (full refund will be processed).
+    No refund is issued here.
+    """
+    from .utils.emails import buyer_deliverable_email
+
+    cur = (order.currency or 'ILS').strip().upper()
+    paid = order.total_paid_by_buyer if order.total_paid_by_buyer is not None else order.total_amount
+    ctx = {
+        'event_name': (order.event_name or '').strip() or 'האירוע',
+        'order_id': order.id,
+        'paid_display': format_money_for_email(paid, cur),
+        'currency_code': cur,
+        'payme_sale_id': (order.payme_transaction_id or '').strip(),
+        'reason': order.needs_refund_reason or '',
+    }
+
+    for staff_email in _staff_notification_emails():
+        _send_notification(
+            f'TradeTix — נדרש החזר: תשלום מאוחר להזמנה #{order.id}',
+            'order_late_payment_staff',
+            staff_email,
+            {**ctx, 'cta_url': '', 'cta_label': ''},
+        )
+
+    buyer_email = ''
+    try:
+        buyer_email = buyer_deliverable_email(order)
+    except Exception:
+        logger.error('late payment: buyer email lookup failed order_id=%s', order.id, exc_info=True)
+    _send_notification(
+        f'TradeTix — התשלום שלך התקבל אחרי שהשמירה פגה (הזמנה #{order.id})',
+        'order_late_payment_buyer',
+        buyer_email,
+        {**ctx, 'cta_url': '', 'cta_label': ''},
+    )

@@ -1,0 +1,14 @@
+{% extends "emails/base.html" %}
+{% block title %}נדרש החזר — תשלום מאוחר — {{ site_name }}{% endblock %}
+{% block preheader %}הזמנה #{{ order_id }}: תשלום התקבל והכרטיסים אינם זמינים{% endblock %}
+{% block hero_title %}נדרש החזר ידני{% endblock %}
+{% block hero_subtitle %}PayMe אישר תשלום אחרי פקיעת השמירה והכרטיסים אינם זמינים. לא בוצע החזר אוטומטי.{% endblock %}
+{% block content %}
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin:0 0 20px;background:#f8fafc;border-radius:14px;overflow:hidden;">
+    <tr><td style="padding:12px 14px;color:#64748b;">הזמנה</td><td style="padding:12px 14px;font-weight:800;">#{{ order_id }} — {{ event_name }}</td></tr>
+    <tr><td style="padding:12px 14px;color:#64748b;">סכום</td><td style="padding:12px 14px;font-weight:800;">{{ paid_display }}</td></tr>
+    <tr><td style="padding:12px 14px;color:#64748b;">מזהה מכירה ב-PayMe</td><td style="padding:12px 14px;direction:ltr;text-align:right;">{{ payme_sale_id }}</td></tr>
+    <tr><td style="padding:12px 14px;color:#64748b;">סיבה</td><td style="padding:12px 14px;direction:ltr;text-align:right;">{{ reason }}</td></tr>
+  </table>
+  <p style="margin:0;">יש לבצע החזר מלא ללקוח דרך לוח הבקרה של PayMe ולעדכן את ההזמנה באדמין (סטטוס: needs_refund).</p>
+{% endblock %}

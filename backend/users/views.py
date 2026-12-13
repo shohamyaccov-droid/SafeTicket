@@ -515,6 +515,7 @@ from users.ticket_status import (
     listing_group_id_value,
     listing_lock_is_live,
     marketplace_listing_status_q,
+    payment_hold_expires_at,
     stamp_cart_hold,
     stamp_payment_hold,
     ticket_has_lockable_inventory,
@@ -572,12 +573,42 @@ def _user_from_access_token_str(access_token_str):
         return None
 
 
+def ensure_order_payment_deadline(order):
+    """
+    Return the order's payment deadline, setting it ONCE if missing.
+
+    Missing means a legacy pending order created before the deadline column existed:
+    it gets ``created_at + PAYMENT_HOLD_MINUTES`` (never ``now + hold``), so reopening
+    checkout can never extend the window. An existing deadline is never modified.
+    """
+    if order.payment_deadline is None:
+        order.payment_deadline = order.created_at + timedelta(minutes=PAYMENT_HOLD_MINUTES)
+        Order.objects.filter(pk=order.pk, payment_deadline__isnull=True).update(
+            payment_deadline=order.payment_deadline
+        )
+        order.refresh_from_db(fields=['payment_deadline'])
+    return order.payment_deadline
+
+
+def payment_deadline_payload(order) -> dict:
+    """Server clock + deadline for the client countdown (ISO 8601, UTC offset aware)."""
+    deadline = getattr(order, 'payment_deadline', None)
+    return {
+        'payment_deadline': deadline.isoformat() if deadline else None,
+        'server_now': timezone.now().isoformat(),
+    }
+
+
 def _order_pending_checkout_response(order, request):
     """JSON for create_order / guest_checkout: include one-time payment_confirm_token while pending."""
     from users.order_cleanup import ticket_ids_for_pending_order
 
-    lock_until = extend_payment_hold_for_ticket_ids(ticket_ids_for_pending_order(order))
+    lock_until = extend_payment_hold_for_ticket_ids(
+        ticket_ids_for_pending_order(order),
+        until=ensure_order_payment_deadline(order),
+    )
     data = OrderSerializer(order, context={'request': request}).data
+    data.update(payment_deadline_payload(order))
     tok = (getattr(order, 'payment_confirm_token', None) or '').strip()
     if order.status == 'pending_payment' and tok:
         data['payment_confirm_token'] = tok
@@ -604,10 +635,12 @@ __all_ticket_status_exports = (HE_TICKET_TAKEN, TICKET_STATUS_TAKEN)
 
 def _find_existing_pending_checkout(*, ticket_ids, quantity, user=None, guest_email: str = ''):
     """Idempotency guard for checkout double-clicks before payment confirmation."""
-    cutoff = timezone.now() - timedelta(minutes=PAYMENT_HOLD_MINUTES)
+    now = timezone.now()
+    cutoff = now - timedelta(minutes=PAYMENT_HOLD_MINUTES)
+    # Re-use only while the server deadline is still open (legacy rows: created_at window).
     qs = Order.objects.select_for_update().filter(
+        Q(payment_deadline__gt=now) | Q(payment_deadline__isnull=True, created_at__gte=cutoff),
         status='pending_payment',
-        created_at__gte=cutoff,
         quantity=quantity,
     )
     if user is not None and getattr(user, 'is_authenticated', False):
@@ -979,8 +1012,10 @@ def release_abandoned_carts():
     minutes after the Order is created) when a buyer clicks Proceed to Payment —
     not by offer accept.
 
-    Pending PayMe checkouts use a wider grace window (default 60 minutes) and are not
-    cancelled while a payme_transaction_id is present unless PayMe confirmed failure.
+    Pending PayMe checkouts are cancelled once their server ``payment_deadline`` passes
+    (legacy rows without one: 60 minute grace). An order with a payme_transaction_id is
+    only cancelled after an exact-match PayMe lookup confirms the sale is unpaid; a
+    lookup error leaves it pending for a later run. Ticket locks equal the deadline.
     """
     from users.order_cleanup import (
         DEFAULT_PENDING_PAYMENT_GRACE_MINUTES,
@@ -1062,7 +1097,7 @@ def release_abandoned_carts():
             order.save(update_fields=['status', 'updated_at'])
             released += 1
 
-    # 3. pending_payment: wide PayMe grace + never cancel sale-id rows without explicit failure
+    # 3. pending_payment past payment_deadline (sale-id rows only after PayMe confirms unpaid)
     cleanup_result = cancel_abandoned_pending_payment_orders(
         older_than_minutes=DEFAULT_PENDING_PAYMENT_GRACE_MINUTES,
     )
@@ -1855,6 +1890,8 @@ def _buyer_order_for_payment_status(request, order_id):
         'currency',
         'ticket_id',
         'ticket_ids',
+        'payment_deadline',
+        'payme_previous_sale_ids',
     ).first()
     if order is None:
         return None
@@ -1984,6 +2021,7 @@ def order_payment_status(request, order_id):
             str(order.total_paid_by_buyer) if order.total_paid_by_buyer is not None else None
         ),
         'currency': (order.currency or 'ILS').strip().upper(),
+        **payment_deadline_payload(order),
     }
     if order.status in ('paid', 'completed'):
         payload['download_token'] = build_order_download_token(order.id)
@@ -2831,6 +2869,7 @@ def create_order(request):
                 status='pending_payment',
                 quantity=order_quantity,
                 total_amount=server_total,
+                payment_deadline=payment_hold_expires_at(),
             )
             from users.consent import is_explicit_marketing_opt_in, persist_user_marketing_opt_in
 
@@ -3696,6 +3735,7 @@ def guest_checkout(request):
                 quantity=order_quantity,
                 event_name=event_name,
                 status='pending_payment',
+                payment_deadline=payment_hold_expires_at(),
                 ticket_ids=ticket_ids,
                 pending_offer=negotiated_offer,
                 held_ticket=(ticket if (not listing_group_id and order_quantity > 1) else None),

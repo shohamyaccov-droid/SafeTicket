@@ -1,5 +1,6 @@
 from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -154,11 +155,37 @@ class AbandonedOrderCleanupTests(TestCase):
             payme_transaction_id='SALE-FAILED',
         )
 
-        result = cancel_abandoned_pending_payment_orders(older_than_minutes=60)
+        # A sale id is only cancelled after PayMe's exact-match lookup confirms it is unpaid
+        # (a stale 'failed' notify can be followed by a successful retry on the same sale).
+        with patch(
+            'services.payme_service.confirm_payme_sale_status',
+            return_value={'ok': True, 'found': True, 'status': 'failed', 'raw': {}, 'error': None},
+        ):
+            result = cancel_abandoned_pending_payment_orders(older_than_minutes=60)
 
         self.assertEqual(result.cancelled, 1)
         order.refresh_from_db()
         self.assertEqual(order.status, 'cancelled')
+
+    def test_keeps_payme_sale_when_failed_status_but_lookup_unavailable(self):
+        ticket = self._ticket()
+        order = self._pending_order(
+            age_minutes=90,
+            ticket=ticket,
+            ticket_ids=[ticket.id],
+            payme_status='failed',
+            payme_transaction_id='SALE-FAILED-LOOKUP-DOWN',
+        )
+
+        with patch(
+            'services.payme_service.confirm_payme_sale_status',
+            return_value={'ok': False, 'found': False, 'status': None, 'raw': None, 'error': 'timeout'},
+        ):
+            result = cancel_abandoned_pending_payment_orders(older_than_minutes=60)
+
+        self.assertEqual(result.cancelled, 0)
+        order.refresh_from_db()
+        self.assertEqual(order.status, 'pending_payment')
 
     def test_keeps_pending_payment_order_inside_sixty_minute_grace(self):
         ticket = self._ticket()

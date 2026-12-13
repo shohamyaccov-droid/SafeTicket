@@ -169,7 +169,7 @@ class PayMeMarketplaceE2EBase(MockPayMeSaleConfirmMixin, TestCase):
         mock_generate.return_value = {
             'payme_sale_url': 'https://testpay.payme.io/hosted/e2e-checkout',
             'transaction_id': transaction_id,
-            'payme_sale_id': 'sale_e2e_001',
+            'payme_sale_id': transaction_id,  # init stores the PayMe SALE id (get-sales filter key)
             'raw': {'status_code': 0},
         }
         self.client.force_authenticate(self.buyer)

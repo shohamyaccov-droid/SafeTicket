@@ -6,6 +6,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from users.models import Order, Ticket
@@ -201,20 +202,60 @@ def mark_pending_payment_cancelled(order: Order, *, clear_confirm_token: bool = 
     release_coupon_redemption(order)
 
 
+# Network lookups per cleanup run (cleanup is called lazily from request paths).
+MAX_PAYME_LOOKUPS_PER_RUN = 10
+
+
+def _payme_sale_payment_state(order: Order) -> str:
+    """
+    Exact-match PayMe lookup of the order's STORED sale id.
+
+    Returns 'unpaid' (PayMe has no such sale, or it is pending/failed), 'paid'
+    (confirmed success) or 'unknown' (lookup error / authorized-only hold) — callers
+    must leave 'paid' and 'unknown' orders untouched.
+    """
+    sale_id = (order.payme_transaction_id or '').strip()
+    if not sale_id:
+        return 'unpaid'
+    try:
+        from services.payme_service import confirm_payme_sale_status
+
+        confirmed = confirm_payme_sale_status(payme_sale_id=sale_id, order_id=order.pk)
+    except Exception:
+        logger.exception('PayMe expiry lookup crashed order_id=%s; leaving pending', order.pk)
+        return 'unknown'
+    if not isinstance(confirmed, dict) or not confirmed.get('ok'):
+        logger.warning(
+            'PayMe expiry lookup unavailable order_id=%s error=%s; leaving pending',
+            order.pk,
+            (confirmed or {}).get('error') if isinstance(confirmed, dict) else None,
+        )
+        return 'unknown'
+    if not confirmed.get('found'):
+        return 'unpaid'
+    api_status = confirmed.get('status')
+    if api_status == 'success':
+        return 'paid'
+    if api_status == 'authorized':
+        return 'unknown'
+    return 'unpaid'
+
+
 def cancel_abandoned_pending_payment_orders(
     *,
     older_than_minutes: int | None = None,
     dry_run: bool = False,
 ) -> AbandonedOrderCleanupResult:
     """
-    Cancel pending_payment orders abandoned after checkout handoff and release inventory.
+    Cancel pending_payment orders whose payment window has closed and release inventory.
 
-    Protections for Apple Pay / delayed webhooks:
-    - Default grace window is 60 minutes (not the 10-minute cart hold).
-    - Orders with payme_status that looks successful/authorized are skipped.
-    - Orders with a stored payme_transaction_id are NOT cancelled unless PayMe has
-      explicitly confirmed failure (failed/declined status). Ambiguous 'initialized'
-      sales stay open so a late webhook can still finalize.
+    - Orders with ``payment_deadline`` are cancelled once the deadline has passed.
+      Legacy orders without a deadline use the ``older_than_minutes`` grace window.
+    - An order with a stored PayMe sale id is cancelled ONLY after an exact-match
+      PayMe lookup confirms the sale is not paid. If the lookup errors (or the sale is
+      paid / merely authorized) the order stays pending and is retried on a later run.
+    - A late success for a cancelled order is handled by the webhook (finalize or
+      needs_refund), never by extending the hold.
     """
     if older_than_minutes is None:
         older_than_minutes = int(
@@ -223,9 +264,13 @@ def cancel_abandoned_pending_payment_orders(
     if older_than_minutes < 1:
         older_than_minutes = DEFAULT_PENDING_PAYMENT_GRACE_MINUTES
 
-    cutoff = timezone.now() - timedelta(minutes=older_than_minutes)
+    now = timezone.now()
+    cutoff = now - timedelta(minutes=older_than_minutes)
     candidate_ids = list(
-        Order.objects.filter(status='pending_payment', created_at__lt=cutoff)
+        Order.objects.filter(
+            Q(payment_deadline__lt=now) | Q(payment_deadline__isnull=True, created_at__lt=cutoff),
+            status='pending_payment',
+        )
         .order_by('id')
         .values_list('id', flat=True)
     )
@@ -236,31 +281,46 @@ def cancel_abandoned_pending_payment_orders(
     released_tickets = 0
     skipped_payme_completed = 0
     skipped_payme_sale_pending = 0
+    lookups = 0
 
     for order_id in candidate_ids:
+        # PayMe lookup happens OUTSIDE the row-locking transaction (network latency).
+        snapshot = Order.objects.filter(pk=order_id, status='pending_payment').first()
+        if not snapshot:
+            continue
+
+        if payme_status_looks_completed(snapshot.payme_status):
+            skipped_payme_completed += 1
+            logger.warning(
+                'Skipping abandoned cleanup for order %s because PayMe status is %r',
+                snapshot.id,
+                snapshot.payme_status,
+            )
+            continue
+
+        if (snapshot.payme_transaction_id or '').strip():
+            if lookups >= MAX_PAYME_LOOKUPS_PER_RUN:
+                skipped_payme_sale_pending += 1
+                continue
+            lookups += 1
+            state = _payme_sale_payment_state(snapshot)
+            if state != 'unpaid':
+                skipped_payme_sale_pending += 1
+                logger.warning(
+                    'Skipping abandoned cleanup for order %s: PayMe sale state=%s (status=%r)',
+                    snapshot.id,
+                    state,
+                    snapshot.payme_status,
+                )
+                continue
+
         with transaction.atomic():
             order = Order.objects.select_for_update().filter(pk=order_id, status='pending_payment').first()
             if not order:
                 continue
-
-            if payme_status_looks_completed(order.payme_status):
-                skipped_payme_completed += 1
-                logger.warning(
-                    'Skipping abandoned cleanup for order %s because PayMe status is %r',
-                    order.id,
-                    order.payme_status,
-                )
-                continue
-
-            has_payme_sale = bool((order.payme_transaction_id or '').strip())
-            if has_payme_sale and not payme_sale_explicitly_failed(order):
+            if order.payme_transaction_id != snapshot.payme_transaction_id:
+                # Re-initialised (new sale) while we were looking up: re-evaluate next run.
                 skipped_payme_sale_pending += 1
-                logger.warning(
-                    'Skipping abandoned cleanup for order %s: payme_transaction_id set and '
-                    'PayMe has not explicitly confirmed failure (status=%r)',
-                    order.id,
-                    order.payme_status,
-                )
                 continue
 
             if dry_run:

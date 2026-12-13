@@ -373,6 +373,25 @@ def resolve_buyer_details_for_order(order) -> dict[str, str]:
     }
 
 
+PAYME_PRODUCT_NAME_MAX = 255
+_PAYME_DEADLINE_TZ = 'Asia/Jerusalem'
+
+
+def product_name_with_deadline(ticket_name: str, payment_deadline=None) -> str:
+    """
+    ``ticket_name`` + `` — לתשלום עד HH:MM`` (Asia/Jerusalem), within PayMe's 255 chars.
+    The name is trimmed (never the time) so the deadline always stays visible.
+    """
+    name = str(ticket_name or '')
+    if payment_deadline is None:
+        return name[:PAYME_PRODUCT_NAME_MAX]
+    from zoneinfo import ZoneInfo
+
+    local = payment_deadline.astimezone(ZoneInfo(_PAYME_DEADLINE_TZ))
+    suffix = f' — לתשלום עד {local:%H:%M}'
+    return name[: PAYME_PRODUCT_NAME_MAX - len(suffix)] + suffix
+
+
 def build_standard_generate_sale_body(
     *,
     amount: Decimal | str | float | int,
@@ -387,6 +406,7 @@ def build_standard_generate_sale_body(
     buyer_phone: str | None = None,
     buyer_first_name: str | None = None,
     buyer_last_name: str | None = None,
+    payment_deadline=None,
 ) -> dict[str, Any]:
     """Build PayMe standard sale payload (no marketplace split)."""
     cfg = PayMeSettings.from_django()
@@ -400,7 +420,7 @@ def build_standard_generate_sale_body(
         'seller_payme_id': cfg.seller_id,
         'sale_price': money_to_agorot(amount),
         'currency': currency.upper(),
-        'product_name': ticket_name[:255],
+        'product_name': product_name_with_deadline(ticket_name, payment_deadline),
         'buyer_email': payme_buyer_email,
         'merchant_order_id': order_id_str,
         'sale_return_url': success_url or f'{frontend}/checkout/success?order_id={order_id_str}',
@@ -479,6 +499,7 @@ def generate_payme_sale(
     buyer_phone: str | None = None,
     buyer_first_name: str | None = None,
     buyer_last_name: str | None = None,
+    payment_deadline=None,
 ) -> dict[str, Any]:
     """
     Call PayMe POST /generate-sale (standard sale flow).
@@ -516,6 +537,7 @@ def generate_payme_sale(
         buyer_phone=buyer_phone,
         buyer_first_name=first,
         buyer_last_name=last,
+        payment_deadline=payment_deadline,
     )
 
     logger.info(
@@ -616,6 +638,7 @@ def confirm_payme_sale_status(
     *,
     payme_sale_id: str | None = None,
     payme_transaction_id: str | None = None,
+    order_id: int | str | None = None,
 ) -> dict[str, Any]:
     """
     Authoritative PayMe status lookup for a standard Seller account.
@@ -627,6 +650,10 @@ def confirm_payme_sale_status(
       ``שירות לא נמצא`` (status_additional_info=payme_client_key).
     - Primary: ``POST …/api/get-sales`` with ``sale_payme_id`` (webhook payme_sale_id).
     - Fallback: ``POST …/api/get-transactions`` with ``payme_transaction_id``.
+
+    Only an item whose id exactly equals a requested id is returned (and, when
+    ``order_id`` is given, whose merchant/order id equals it). Callers must pass the
+    ids STORED on the order, never ids taken from a webhook payload.
     """
     cfg = PayMeSettings.from_django()
     seller_id = (cfg.seller_id or cfg.api_key or '').strip()
@@ -675,6 +702,7 @@ def confirm_payme_sale_status(
                 api_key=seller_id,
                 payme_sale_id=sale_id,
                 wanted=wanted,
+                order_id=order_id,
             )
         )
         if hit:
@@ -688,6 +716,7 @@ def confirm_payme_sale_status(
                 api_key=seller_id,
                 payme_transaction_id=txn_id,
                 wanted=wanted,
+                order_id=order_id,
             )
         )
         if hit:
@@ -925,14 +954,44 @@ def _payme_item_ids(item: dict[str, Any]) -> set[str]:
     return ids
 
 
-def _find_matching_payme_item(items: list[Any], wanted: set[str]) -> dict[str, Any] | None:
+def _payme_item_merchant_order_matches(item: dict[str, Any], order_id: int | str | None) -> bool:
+    """If the item names a merchant/order id it must be exactly this order's pk."""
+    if order_id in (None, ''):
+        return True
+    for key in ('merchant_order_id', 'merchantOrderId', 'order_id', 'orderId'):
+        raw = item.get(key)
+        if raw in (None, ''):
+            continue
+        try:
+            if int(str(raw).strip()) != int(order_id):
+                return False
+        except (TypeError, ValueError):
+            return False
+    return True
+
+
+def _find_matching_payme_item(
+    items: list[Any],
+    wanted: set[str],
+    order_id: int | str | None = None,
+) -> dict[str, Any] | None:
+    """
+    Exact id match only. A lone item that merely "looks like a sale" is never
+    accepted: PayMe may ignore the filter and return an unrelated sale, which
+    would let one paid sale finalize a different order.
+    """
     if not wanted:
         return None
     for item in items:
-        if isinstance(item, dict) and (_payme_item_ids(item) & wanted):
-            return item
-    if len(items) == 1 and isinstance(items[0], dict) and _looks_like_payme_sale(items[0]):
-        return items[0]
+        if not isinstance(item, dict) or not (_payme_item_ids(item) & wanted):
+            continue
+        if not _payme_item_merchant_order_matches(item, order_id):
+            logger.error(
+                'PayMe lookup item matched sale id but merchant order differs expected_order_id=%s',
+                order_id,
+            )
+            continue
+        return item
     return None
 
 
@@ -965,6 +1024,7 @@ def _query_payme_endpoint(
     payme_sale_id: str | None = None,
     payme_transaction_id: str | None = None,
     extra: dict[str, Any] | None = None,
+    order_id: int | str | None = None,
 ) -> dict[str, Any]:
     body = _payme_lookup_body(
         api_key,
@@ -1002,7 +1062,7 @@ def _query_payme_endpoint(
             'error': str(details or 'payme_status_code'),
             **meta,
         }
-    match = _find_matching_payme_item(_extract_payme_lookup_items(data), wanted)
+    match = _find_matching_payme_item(_extract_payme_lookup_items(data), wanted, order_id)
     if match is None:
         return {
             'ok': True,
@@ -1028,8 +1088,6 @@ def _normalize_payme_api_status(raw: Any) -> str | None:
     if not s:
         return None
     if s in (
-        '0',
-        '00',
         'success',
         'succeeded',
         'completed',
@@ -1100,6 +1158,7 @@ def generate_payme_sale_for_order(
         buyer_phone=buyer_phone,
         buyer_first_name=buyer_first_name,
         buyer_last_name=buyer_last_name,
+        payment_deadline=getattr(order, 'payment_deadline', None),
     )
 
 

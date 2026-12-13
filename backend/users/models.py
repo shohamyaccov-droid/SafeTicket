@@ -749,6 +749,9 @@ class Order(models.Model):
         ('paid', 'Paid'),
         ('completed', 'Completed'),
         ('cancelled', 'Cancelled'),
+        # PayMe confirmed a payment AFTER the reservation expired and the tickets are gone.
+        # Money is held; staff must refund manually (no automatic refund is issued).
+        ('needs_refund', 'Needs refund'),
     ]
     
     # Optional user field for registered users
@@ -895,6 +898,29 @@ class Order(models.Model):
         null=True,
         help_text='Last known Payme payment status (webhook / API)',
     )
+    payme_previous_sale_ids = models.JSONField(
+        null=True,
+        blank=True,
+        default=None,
+        help_text='Earlier PayMe sale ids of THIS order (re-init creates a new sale). Exact-match binding only.',
+    )
+    payment_deadline = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+        help_text='Server-authoritative end of the payment window; set once at checkout, never extended.',
+    )
+    needs_refund_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='When a late successful payment was recorded without available tickets.',
+    )
+    needs_refund_reason = models.CharField(
+        max_length=255,
+        blank=True,
+        default='',
+        help_text='Why a refund is needed (includes PayMe sale id and amount).',
+    )
 
     # Affiliate coupon applied at checkout (redemption row owns uniqueness).
     coupon = models.ForeignKey(
@@ -962,6 +988,14 @@ class Order(models.Model):
     
     class Meta:
         ordering = ['-created_at']
+        constraints = [
+            # One PayMe sale can belong to at most one order. NULL / '' (never initialized) may repeat.
+            models.UniqueConstraint(
+                fields=['payme_transaction_id'],
+                condition=models.Q(payme_transaction_id__isnull=False) & ~models.Q(payme_transaction_id=''),
+                name='uniq_order_payme_transaction_id_nonempty',
+            ),
+        ]
 
 
 class SellerPayout(models.Model):

@@ -150,12 +150,15 @@ def expired_cart_reservation_q(now=None):
     )
 
 
-def extend_payment_hold_for_ticket_ids(ticket_ids, *, now=None):
-    """Bump reserved rows to the 10-minute PayMe hold. Returns the new expiry."""
+def extend_payment_hold_for_ticket_ids(ticket_ids, *, until):
+    """
+    Align reserved rows' lock with the order's ``payment_deadline``. Returns ``until``.
+
+    ``until`` is ALWAYS the order's stored deadline — this never computes now+10, so
+    calling it again (double click, re-open checkout) cannot move the deadline.
+    """
     from users.models import Ticket
 
-    now = now or timezone.now()
-    until = payment_hold_expires_at(now)
     ids = []
     seen = set()
     for raw in ticket_ids or []:

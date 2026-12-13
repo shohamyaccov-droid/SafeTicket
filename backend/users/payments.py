@@ -426,7 +426,13 @@ def payme_api_amount_matches_order(order, raw) -> tuple[bool, str]:
 
 
 def _payload_transaction_refs(payload: dict[str, Any]) -> set[str]:
-    """All sale/transaction identifiers present in a PayMe webhook (top-level + nested)."""
+    """
+    Sale/transaction identifiers sent at the TOP LEVEL of a PayMe webhook.
+
+    Nested dicts and the generic ``id`` key are intentionally ignored: ``id`` is not
+    a stable sale reference (it can be any nested object's id) and accepting nested
+    ids let one order's webhook smuggle another order's sale id past binding.
+    """
     keys = {
         'transaction_id',
         'transactionid',
@@ -440,21 +446,72 @@ def _payload_transaction_refs(payload: dict[str, Any]) -> set[str]:
         'saleid',
         'sale_code',
         'salecode',
-        'id',
     }
     refs: set[str] = set()
-    for source in _nested_dicts(payload):
-        for key, value in source.items():
-            kl = str(key).lower().replace('-', '_')
-            compact = kl.replace('_', '')
-            if kl not in keys and compact not in keys:
-                continue
-            if value in (None, ''):
-                continue
-            ref = str(value).strip()
-            if ref:
-                refs.add(ref)
+    if not isinstance(payload, dict):
+        return refs
+    for key, value in payload.items():
+        kl = str(key).lower().replace('-', '_')
+        compact = kl.replace('_', '')
+        if kl not in keys and compact not in keys:
+            continue
+        if value in (None, ''):
+            continue
+        ref = str(value).strip()
+        if ref:
+            refs.add(ref)
     return refs
+
+
+# Explicit success vocabulary, compared as the whole status with '_' / '-' / ' ' removed.
+# Whole-value equality (not substring/segment) so 'not_completed', 'incomplete',
+# 'sale_pending', 'initial', 'created' can never read as paid.
+_SUCCESS_STATUS_TOKENS_COMPACT = frozenset(
+    {
+        'success',
+        'succeeded',
+        'completed',
+        'complete',
+        'paid',
+        'captured',
+        'capture',
+        'sale',
+        'ok',
+        'approved',
+        'sold',
+        'salecomplete',
+        'salecompleted',
+        'chargesucceeded',
+        'paymentcompleted',
+    }
+)
+
+
+def order_payme_sale_ids(order) -> list[str]:
+    """The order's OWN sale ids: current stored id first, then earlier ids from re-init."""
+    ids: list[str] = []
+    stored = str(getattr(order, 'payme_transaction_id', None) or '').strip()
+    if stored:
+        ids.append(stored)
+    prev = getattr(order, 'payme_previous_sale_ids', None)
+    if isinstance(prev, (list, tuple)):
+        for value in prev:
+            sid = str(value or '').strip()
+            if sid and sid not in ids:
+                ids.append(sid)
+    return ids
+
+
+def matched_order_sale_id(order, payload: dict[str, Any] | None) -> str | None:
+    """
+    The order's own sale id that the payload names (top-level refs). Never returns an id
+    that is not already bound to this order, so payload-only ids can't be introduced.
+    """
+    refs = _payload_transaction_refs(payload or {})
+    for sid in order_payme_sale_ids(order):
+        if sid in refs:
+            return sid
+    return None
 
 
 def _status_token_match(normalized: str, tokens: tuple[str, ...]) -> bool:
@@ -500,8 +557,9 @@ def _extract_payme_status_raw(payload: dict[str, Any]) -> Any:
         ('notify_type', 'notifyType', 'event', 'event_type', 'eventType'),
         ('payme_sale_status', 'sale_status', 'saleStatus', 'transaction_status', 'transactionStatus'),
         ('payme_status', 'payment_status', 'paymentStatus'),
-        ('status_code', 'payme_status_code', 'statusCode'),
         ('status', 'state'),
+        # Numeric codes are the weakest signal: only used when no status word exists.
+        ('status_code', 'payme_status_code', 'statusCode'),
     )
     for keys in priority_groups:
         value = _first_payload_value(payload, *keys)
@@ -521,7 +579,6 @@ def normalize_payme_webhook_status(payload: dict[str, Any]) -> tuple[str | None,
         'payme_sale_code',
         'sale_id',
         'sale_code',
-        'id',
     ):
         v = _first_payload_value(payload, k)
         if v is not None and str(v).strip():
@@ -531,28 +588,11 @@ def normalize_payme_webhook_status(payload: dict[str, Any]) -> tuple[str | None,
     raw = _extract_payme_status_raw(payload)
     s = _normalize_status_text(raw)
 
-    if s in ('0', '00'):
-        return tid, 'success'
+    # Numeric codes (0/00 included) are never proof of payment.
     if s in ('1', '01'):
         # Numeric pending only when no richer notify/sale status was preferred above.
         return tid, 'pending'
 
-    success_tokens = (
-        'success',
-        'succeeded',
-        'completed',
-        'complete',
-        'paid',
-        'captured',
-        'capture',
-        'sale',
-        'ok',
-        'approved',
-        'salecomplete',
-        'chargesucceeded',
-        'paymentcompleted',
-        'sold',
-    )
     auth_tokens = (
         'authorized',
         'authorised',
@@ -573,9 +613,7 @@ def normalize_payme_webhook_status(payload: dict[str, Any]) -> tuple[str | None,
         return tid, 'failed'
     if _status_token_match(s, auth_tokens) or compact in {t.replace('_', '') for t in auth_tokens}:
         return tid, 'authorized'
-    if s == 'sale' or _status_token_match(s, success_tokens) or compact in {
-        t.replace('_', '') for t in success_tokens
-    }:
+    if compact in _SUCCESS_STATUS_TOKENS_COMPACT:
         return tid, 'success'
     return tid, 'pending' if s else None
 
@@ -983,8 +1021,7 @@ def verify_payme_webhook_request(
     if not stored_tid:
         return False, 'missing_stored_transaction_id'
 
-    payload_refs = _payload_transaction_refs(payload)
-    if stored_tid not in payload_refs:
+    if matched_order_sale_id(order, payload) is None:
         return False, 'transaction_id_mismatch'
 
     currency = _extract_currency(payload)
@@ -1125,29 +1162,19 @@ def _fulfill_paid_order_ticket_rows(order) -> None:
 
 
 def build_payme_webhook_idempotency_key(order, payload: dict[str, Any] | None = None) -> str:
-    """Stable key for a PayMe success notify: order + sale/transaction id."""
-    stored = str(getattr(order, 'payme_transaction_id', None) or '').strip()
-    refs: list[str] = []
-    payload = payload or {}
-    for key in (
-        'payme_sale_id',
-        'sale_id',
-        'payme_transaction_id',
-        'transaction_id',
-        'transactionId',
-        'payme_sale_code',
-    ):
-        value = payload.get(key)
-        if value not in (None, ''):
-            refs.append(str(value).strip())
-    ident = stored
-    if stored and stored in refs:
-        ident = stored
-    elif refs:
-        ident = refs[0]
-    if not ident:
-        ident = f'order-{getattr(order, "pk", "unknown")}'
-    return f'payme:{int(order.pk)}:{ident}:success'
+    """
+    Stable key for a PayMe success: the STORED sale id only.
+
+    Keyed by sale (not order + payload ids) so one PayMe sale can be finalized at
+    most once overall, whatever order or payload shape it arrives with.
+    ``payload`` only selects WHICH of this order's own sale ids (current or earlier) was paid.
+    """
+    stored = matched_order_sale_id(order, payload) or str(
+        getattr(order, 'payme_transaction_id', None) or ''
+    ).strip()
+    if stored:
+        return f'payme:sale:{stored}:success'[:191]
+    return f'payme:order:{int(order.pk)}:success'
 
 
 def payme_webhook_already_completed(idempotency_key: str) -> bool:
@@ -1246,10 +1273,19 @@ def finalize_payme_webhook_once(
             order=order,
             sale_id=sale_id,
         )
+        if row is not None and int(row.order_id) != int(order_id):
+            # The key is per sale: this sale was already claimed by a different order.
+            logger.error(
+                'PayMe sale already claimed by order_id=%s; refusing finalize of order_id=%s key=%s',
+                row.order_id,
+                order_id,
+                idempotency_key,
+            )
+            return False, 'payme_sale_already_bound_to_other_order', 'conflict'
 
         if claim == 'duplicate':
             ok, err = finalize_pending_order_to_paid(
-                order_id, source=f'{source}_replay', force_reclaim=force_reclaim
+                order_id, source=f'{source}_replay', force_reclaim=force_reclaim, psp_confirmed=True
             )
             return ok, err, 'duplicate'
 
@@ -1261,11 +1297,11 @@ def finalize_payme_webhook_once(
                 row.refresh_from_db()
                 if row.status == PayMeWebhookIdempotency.STATUS_COMPLETED:
                     ok, err = finalize_pending_order_to_paid(
-                        order_id, source=f'{source}_replay', force_reclaim=force_reclaim
+                        order_id, source=f'{source}_replay', force_reclaim=force_reclaim, psp_confirmed=True
                     )
                     return ok, err, 'duplicate'
             ok, err = finalize_pending_order_to_paid(
-                order_id, source=f'{source}_recover', force_reclaim=force_reclaim
+                order_id, source=f'{source}_recover', force_reclaim=force_reclaim, psp_confirmed=True
             )
             if ok:
                 fresh = PayMeWebhookIdempotency.objects.filter(idempotency_key=idempotency_key).first()
@@ -1276,7 +1312,7 @@ def finalize_payme_webhook_once(
             return False, 'idempotency_claim_failed', claim
 
         ok, err = finalize_pending_order_to_paid(
-            order_id, source=source, force_reclaim=force_reclaim
+            order_id, source=source, force_reclaim=force_reclaim, psp_confirmed=True
         )
         if ok:
             _mark_payme_idempotency_completed(row)
@@ -1325,38 +1361,46 @@ def reconcile_pending_payme_order_via_api(order):
         return order
     if not webhook_should_finalize_success(order_status):
         return order
-    txn = (getattr(order, 'payme_transaction_id', None) or '').strip()
-    if not txn:
+    sale_ids = order_payme_sale_ids(order)
+    if not sale_ids:
         return order
+    txn = sale_ids[0]
 
-    try:
-        from services.payme_service import confirm_payme_sale_status
+    from services.payme_service import confirm_payme_sale_status
 
-        confirmed = confirm_payme_sale_status(
-            payme_sale_id=txn,
-            payme_transaction_id=txn,
-        )
-    except Exception as exc:
-        logger.warning(
-            'PayMe status-poll reconcile lookup failed order_id=%s: %s',
-            getattr(order, 'pk', None),
-            exc,
-        )
+    # Exact lookup of each sale that belongs to THIS order (current first, then earlier
+    # re-init sales). A paid earlier sale must not be lost when the buyer re-initialised.
+    confirmed = None
+    paid_sale_id = None
+    for sid in sale_ids:
+        try:
+            # Stored sale id only, exact-match lookup; no get-transactions fallback.
+            result = confirm_payme_sale_status(payme_sale_id=sid, order_id=order.pk)
+        except Exception as exc:
+            logger.warning(
+                'PayMe status-poll reconcile lookup failed order_id=%s: %s',
+                getattr(order, 'pk', None),
+                exc,
+            )
+            continue
+        if not isinstance(result, dict) or not result.get('ok') or not result.get('found'):
+            continue
+        if confirmed is None:
+            confirmed = result
+        if result.get('status') == 'success':
+            confirmed, paid_sale_id = result, sid
+            break
+    if confirmed is None:
         return order
-
-    if not isinstance(confirmed, dict) or not confirmed.get('found'):
-        return order
+    if paid_sale_id is not None:
+        txn = paid_sale_id
 
     raw_payload = confirmed.get('raw') if isinstance(confirmed.get('raw'), dict) else {}
-    status_payload = {
-        **raw_payload,
-        'status': confirmed.get('status') or raw_payload.get('status'),
-        'payme_status': confirmed.get('status') or raw_payload.get('payme_status'),
-    }
-    _, norm = normalize_payme_webhook_status(status_payload)
+    # The lookup already normalized the matched item; do not re-normalize the raw item.
+    norm = confirmed.get('status')
     if norm and (order.payme_status or '') != norm:
         try:
-            order.payme_status = norm[:64]
+            order.payme_status = str(norm)[:64]
             order.save(update_fields=['payme_status'])
         except Exception:
             logger.exception(
@@ -1377,10 +1421,7 @@ def reconcile_pending_payme_order_via_api(order):
         )
         return order
 
-    idem_key = build_payme_webhook_idempotency_key(
-        order,
-        {'payme_sale_id': txn, 'payme_transaction_id': txn},
-    )
+    idem_key = build_payme_webhook_idempotency_key(order, {'payme_sale_id': txn})
     try:
         reclaim = webhook_success_requires_reclaim(order_status)
         ok, err, _claim = finalize_payme_webhook_once(
@@ -1404,6 +1445,11 @@ def reconcile_pending_payme_order_via_api(order):
             getattr(order, 'pk', None),
             err,
         )
+        if err == 'needs_refund':
+            try:
+                order.refresh_from_db()
+            except Exception:
+                pass
         return order
 
     try:
@@ -1413,12 +1459,125 @@ def reconcile_pending_payme_order_via_api(order):
     return order
 
 
+class _LateNeedsRefund(Exception):
+    """PayMe confirmed payment but the tickets can no longer be given to this order."""
+
+
+def _late_payment_tickets_claimable(order, ticket_ids) -> tuple[bool, str]:
+    """
+    Row-locks ``ticket_ids`` (call inside ``transaction.atomic``) and says whether a
+    late PSP-confirmed payment may still take them: free ('active' with enough
+    quantity) or held by THIS buyer / an expired hold. Sold, taken, rejected or
+    live-reserved-by-someone-else rows are not claimable.
+    """
+    from users.models import Ticket
+    from users.ticket_status import ticket_is_cart_locked
+    from users.cart_identity import anonymous_reservation_matches
+
+    ids = sorted({int(t) for t in ticket_ids or []})
+    if not ids:
+        return False, 'no_tickets'
+    rows = list(Ticket.objects.select_for_update().filter(pk__in=ids).order_by('pk'))
+    if len(rows) != len(ids):
+        return False, 'ticket_missing'
+    need = int(order.quantity or 1) if len(ids) == 1 else 1
+    now = timezone.now()
+    guest_email = (order.guest_email or '').strip()
+    for t in rows:
+        if t.status == 'active':
+            if int(t.available_quantity or 0) < need:
+                return False, f'ticket_{t.pk}_insufficient_quantity'
+            continue
+        if t.status == 'reserved':
+            mine = bool(order.user_id and t.reserved_by_id == order.user_id) or (
+                bool(guest_email)
+                and anonymous_reservation_matches(t.reservation_email, guest_email=guest_email, cart_token='')
+            )
+            if mine or not ticket_is_cart_locked(t, now=now):
+                continue
+            return False, f'ticket_{t.pk}_reserved_by_other'
+        return False, f'ticket_{t.pk}_status_{t.status}'
+    return True, ''
+
+
+def _record_late_payment_needs_refund(order_id: int, reason: str, *, source: str) -> bool:
+    """
+    Policy D: PayMe confirmed money but the tickets are gone. Mark the order
+    ``needs_refund`` (idempotent), keep sale id/amount on the row, tell staff and the
+    buyer. NO refund call is made — staff refund manually after owner approval.
+    Returns True only on the first transition (when notifications were sent).
+    """
+    from users.models import Order
+
+    with transaction.atomic():
+        order = Order.objects.select_for_update().filter(pk=order_id).first()
+        if order is None or order.status in ('paid', 'completed', 'needs_refund'):
+            return False
+        amount = order.total_paid_by_buyer if order.total_paid_by_buyer is not None else order.total_amount
+        sale_id = (order.payme_transaction_id or '').strip()
+        order.status = 'needs_refund'
+        order.needs_refund_at = timezone.now()
+        order.needs_refund_reason = (
+            f'late_payment sale={sale_id} amount={amount} {order.currency or "ILS"} '
+            f'source={source}: {reason}'
+        )[:255]
+        order.payment_confirm_token = None
+        order.save(
+            update_fields=[
+                'status',
+                'needs_refund_at',
+                'needs_refund_reason',
+                'payment_confirm_token',
+                'updated_at',
+            ]
+        )
+        try:
+            from users.coupons import release_coupon_redemption
+
+            release_coupon_redemption(order)
+        except Exception:
+            logger.exception('needs_refund coupon release failed order_id=%s', order_id)
+
+    logger.error(
+        'PayMe LATE PAYMENT needs_refund order_id=%s sale_id=%s amount=%s reason=%s source=%s',
+        order_id,
+        sale_id,
+        amount,
+        reason,
+        source,
+    )
+    try:
+        from users.notifications import notify_late_payment_needs_refund
+
+        notify_late_payment_needs_refund(Order.objects.get(pk=order_id))
+    except Exception:
+        logger.error('needs_refund notification failed order_id=%s', order_id, exc_info=True)
+    return True
+
+
+def _sale_bound_to_other_paid_order(order) -> bool:
+    """True when any of this order's PayMe sale ids (current or earlier) belongs to a different paid order."""
+    from users.models import Order
+
+    ids = set(order_payme_sale_ids(order))
+    if not ids:
+        return False
+    paid = Order.objects.filter(status__in=('paid', 'completed')).exclude(pk=order.pk)
+    if paid.filter(payme_transaction_id__in=ids).exists():
+        return True
+    for other in paid.filter(payme_previous_sale_ids__isnull=False).only('id', 'payme_previous_sale_ids'):
+        if ids & set(order_payme_sale_ids(other)):
+            return True
+    return False
+
+
 def finalize_pending_order_to_paid(
     order_id: int,
     source: str = 'payme',
     *,
     force_from_admin: bool = False,
     force_reclaim: bool = False,
+    psp_confirmed: bool = False,
 ) -> tuple[bool, str | None]:
     """
     Run the same inventory + status transition as confirm_order_payment (without user session checks).
@@ -1427,6 +1586,11 @@ def finalize_pending_order_to_paid(
     When force_from_admin or force_reclaim is True, also accepts cancelled/expired/pending
     stuck orders, skips reservation-expiry checks, and re-claims released inventory so the
     buyer gets the same paid order + sold tickets + payout ledger + receipt email.
+
+    ``psp_confirmed`` marks a success that PayMe's own API confirmed (webhook / status
+    poll). It may arrive after the payment deadline: the order is then finalized if its
+    tickets are still free/claimable, otherwise it becomes ``needs_refund`` and this
+    returns ``(False, 'needs_refund')`` (no refund is issued automatically).
     """
     from users.models import Order, Ticket
     from users.ticket_status import PAYMENT_HOLD_MINUTES
@@ -1439,10 +1603,13 @@ def finalize_pending_order_to_paid(
     )
     from datetime import timedelta
 
+    from rest_framework.exceptions import PermissionDenied
+
     reclaim = bool(force_from_admin or force_reclaim)
+    late_refund_reason: str | None = None
 
     try:
-        if not reclaim:
+        if not reclaim and not psp_confirmed:
             release_abandoned_carts()
         with transaction.atomic():
             order = Order.objects.select_for_update().filter(pk=order_id).first()
@@ -1466,8 +1633,18 @@ def finalize_pending_order_to_paid(
             if order.status not in allowed:
                 return False, 'order_not_pending'
 
+            if _sale_bound_to_other_paid_order(order):
+                logger.error(
+                    'finalize_pending_order_to_paid refused: sale already bound to another paid order '
+                    'order_id=%s',
+                    order_id,
+                )
+                return False, 'payme_sale_already_bound_to_paid_order'
+
             if reclaim:
                 conflict = _tickets_claimed_by_other_paid_order(order)
+                if conflict is not None and psp_confirmed and not force_from_admin:
+                    raise _LateNeedsRefund(f'tickets already sold on order {conflict}')
                 if conflict is not None:
                     logger.warning(
                         'finalize_pending_order_to_paid reclaim blocked order_id=%s '
@@ -1489,11 +1666,19 @@ def finalize_pending_order_to_paid(
                     ticket_ids.append(order.held_ticket_id)
                 if not ticket_ids:
                     return False, 'ticket_mismatch'
+                if psp_confirmed and not force_from_admin:
+                    claimable, why = _late_payment_tickets_claimable(order, ticket_ids)
+                    if not claimable:
+                        raise _LateNeedsRefund(why)
                 _finalize_group_sale_ticket_rows(ticket_ids)
                 ticket_ref = Ticket.objects.filter(pk=ticket_ids[0]).first() or ticket_ref
             elif order.held_ticket_id and order.held_quantity:
                 t = Ticket.objects.select_for_update().get(pk=order.held_ticket_id)
-                if timezone.now() - order.created_at > timedelta(minutes=PAYMENT_HOLD_MINUTES + 5):
+                # A PSP-confirmed (possibly late) payment still owns the quantity this
+                # pending order is holding; only the unconfirmed path enforces the age cap.
+                if not psp_confirmed and timezone.now() - order.created_at > timedelta(
+                    minutes=PAYMENT_HOLD_MINUTES + 5
+                ):
                     raise ValueError('checkout_expired')
                 if (t.available_quantity or 0) <= 0:
                     t.status = 'sold'
@@ -1523,7 +1708,16 @@ def finalize_pending_order_to_paid(
                     raise ValueError('ticket_mismatch')
                 user_obj = order.user if order.user_id else None
                 ge = (order.guest_email or '').strip()
-                _verify_reservations_fresh(tix, user=user_obj, guest_email=ge)
+                if psp_confirmed:
+                    try:
+                        _verify_reservations_fresh(tix, user=user_obj, guest_email=ge)
+                    except (ValueError, PermissionDenied):
+                        # Late success: the hold lapsed. Still ours if the rows are free/claimable.
+                        claimable, why = _late_payment_tickets_claimable(order, order.ticket_ids)
+                        if not claimable:
+                            raise _LateNeedsRefund(why)
+                else:
+                    _verify_reservations_fresh(tix, user=user_obj, guest_email=ge)
                 lock_and_mark_tickets_sold(order.ticket_ids)
 
             _finalize_offers_after_sale(
@@ -1586,12 +1780,18 @@ def finalize_pending_order_to_paid(
                 source,
                 reclaim,
             )
+    except _LateNeedsRefund as e:
+        late_refund_reason = str(e) or 'tickets_unavailable'
     except ValueError as e:
         logger.warning('finalize_pending_order_to_paid order_id=%s: %s', order_id, e)
         return False, str(e)
     except Exception:
         logger.exception('finalize_pending_order_to_paid order_id=%s', order_id)
         return False, 'internal_error'
+
+    if late_refund_reason is not None:
+        _record_late_payment_needs_refund(order_id, late_refund_reason, source=source)
+        return False, 'needs_refund'
 
     try:
         from users.utils.emails import queue_paid_order_receipt_email

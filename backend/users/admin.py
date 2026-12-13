@@ -609,9 +609,12 @@ class OrderAdmin(admin.ModelAdmin):
         'affiliate_commission',
         'currency',
         'event_name',
+        'payment_deadline',
+        'needs_refund_at',
         'created_at',
     ]
-    list_filter = ['status', 'created_at']
+    # status includes 'needs_refund' (late PayMe payment, tickets gone): staff refund manually.
+    list_filter = ['status', 'needs_refund_at', 'created_at']
     search_fields = [
         'id',
         'user__username',
@@ -621,7 +624,14 @@ class OrderAdmin(admin.ModelAdmin):
         'coupon_code_snapshot',
         'payme_transaction_id',
     ]
-    readonly_fields = ['created_at', 'updated_at', 'payment_confirm_token']
+    readonly_fields = [
+        'created_at',
+        'updated_at',
+        'payment_confirm_token',
+        'payment_deadline',
+        'needs_refund_at',
+        'needs_refund_reason',
+    ]
     actions = ['resend_ticket_email', 'finalize_stuck_payme_orders', 'reconcile_paid_order_inventory']
     list_per_page = 50
     show_full_result_count = True

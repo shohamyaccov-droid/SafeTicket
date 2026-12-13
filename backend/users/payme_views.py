@@ -9,7 +9,9 @@ import time
 from typing import Any
 
 from django.conf import settings
+from django.db import IntegrityError, transaction
 from django.db.utils import OperationalError
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework import status
 from rest_framework.decorators import api_view, parser_classes, permission_classes
@@ -29,6 +31,7 @@ from services.payme_service import (
 
 from .models import Order, PayMeWebhookLog
 from .payments import (
+    order_payme_sale_ids,
     build_payme_webhook_idempotency_key,
     extract_payme_raw_sign_fields,
     finalize_payme_webhook_once,
@@ -215,6 +218,11 @@ def _resolve_order_from_payme_webhook(
         order = Order.objects.filter(payme_transaction_id__in=possible_payme_refs).first()
         if order:
             return order, 'payme_transaction_id'
+        # Earlier sale of an order that was re-initialised (small set; exact match in Python).
+        wanted = set(possible_payme_refs)
+        for cand in Order.objects.filter(payme_previous_sale_ids__isnull=False).order_by('-id')[:500]:
+            if wanted & set(order_payme_sale_ids(cand)):
+                return cand, 'payme_previous_sale_id'
 
     # Explicit TradeTix merchant id first, then generic order_id (wallet notifies).
     candidates: list[tuple[Any, str]] = []
@@ -289,22 +297,18 @@ def _canonicalize_webhook_payload_for_order(payload: dict[str, Any], order: Orde
 
 
 def _payme_ids_for_api_confirm(payload: dict[str, Any], order: Order) -> tuple[str | None, str | None]:
-    """Extract sale_payme_id / payme_transaction_id from the webhook for live lookup."""
-    sale = str(
-        payload.get('payme_sale_id')
-        or payload.get('sale_id')
-        or payload.get('saleId')
-        or payload.get('sale_payme_id')
-        or ''
-    ).strip()
-    txn = str(
-        payload.get('payme_transaction_id')
-        or payload.get('transaction_id')
-        or payload.get('transactionId')
-        or ''
-    ).strip()
-    _ = order
-    return (sale or None, txn or None)
+    """
+    Ids for the live PayMe lookup: a sale id already bound to THIS order (current, or an
+    earlier one from re-init) — the one the payload names, else the stored current id.
+
+    The payload only SELECTS among the order's own ids; an id that is not already on the
+    order is never used, so another order's paid sale can't confirm this order.
+    """
+    from .payments import matched_order_sale_id
+
+    stored = str(getattr(order, 'payme_transaction_id', None) or '').strip()
+    chosen = matched_order_sale_id(order, payload) or stored
+    return (chosen or None, None)
 
 
 def _log_payme_webhook_rejection(reason: str, *, order_id: int | None = None, payload: dict[str, Any] | None = None):
@@ -542,6 +546,7 @@ def payme_webhook(request):
             confirmed = confirm_payme_sale_status(
                 payme_sale_id=sale_for_confirm,
                 payme_transaction_id=txn_for_confirm,
+                order_id=order.pk,
             )
         except Exception as confirm_exc:
             logger.warning(
@@ -661,6 +666,18 @@ def payme_webhook(request):
                 status=status.HTTP_200_OK,
             )
 
+        if order.status == 'needs_refund':
+            # Late success already recorded (staff + buyer notified once). ACK so PayMe stops retrying.
+            return Response(
+                {
+                    'received': True,
+                    'finalized': False,
+                    'reason': 'needs_refund',
+                    'order_status': 'needs_refund',
+                },
+                status=status.HTTP_200_OK,
+            )
+
         # Direct PayMe API confirmed completed/paid and the captured amount matches.
         norm = 'success'
         outcome['is_valid'] = True
@@ -727,6 +744,22 @@ def payme_webhook(request):
                 return Response(
                     {'received': True, 'finalized': False, 'reason': 'finalize_exception'},
                     status=status.HTTP_409_CONFLICT,
+                )
+            if not ok and err == 'needs_refund':
+                # PayMe confirmed money after the hold expired and the tickets are gone.
+                # 200 so PayMe does not retry forever; staff/buyer were notified and the
+                # order is flagged needs_refund (no automatic refund).
+                logger.error(
+                    'PayMe webhook late payment without tickets order_id=%s -> needs_refund', order_id
+                )
+                return Response(
+                    {
+                        'received': True,
+                        'finalized': False,
+                        'reason': 'needs_refund',
+                        'order_status': 'needs_refund',
+                    },
+                    status=status.HTTP_200_OK,
                 )
             if not ok:
                 logger.warning('PayMe webhook rejection reason: finalize_failed:%s order_id=%s', err, order_id)
@@ -889,6 +922,40 @@ def payme_init_checkout(request):
         if not body_email or body_email != order_email:
             return Response({'error': 'guest_email must match this order.'}, status=status.HTTP_403_FORBIDDEN)
 
+    # Server-authoritative window: set once at checkout, never extended by re-init.
+    from .views import ensure_order_payment_deadline, payment_deadline_payload
+
+    deadline = ensure_order_payment_deadline(order)
+    if timezone.now() >= deadline:
+        return Response(
+            {
+                'error': 'חלון התשלום להזמנה הסתיים. יש להתחיל את הרכישה מחדש.',
+                'code': 'payment_deadline_passed',
+                **payment_deadline_payload(order),
+            },
+            status=status.HTTP_409_CONFLICT,
+        )
+
+    # Re-init guard: if an earlier sale of this order is already paid, finish THAT instead
+    # of opening a second sale (lookup errors fall through; earlier ids stay bound).
+    if order_payme_sale_ids(order):
+        from .payments import reconcile_pending_payme_order_via_api
+
+        try:
+            order = reconcile_pending_payme_order_via_api(order) or order
+        except Exception:
+            logger.exception('PayMe init: pre-init reconcile failed order_id=%s', oid)
+        if order.status != 'pending_payment':
+            return Response(
+                {
+                    'order_id': order.id,
+                    'order_status': order.status,
+                    'already_paid': order.status in ('paid', 'completed'),
+                    **payment_deadline_payload(order),
+                },
+                status=status.HTTP_200_OK,
+            )
+
     buyer_email = ''
     if order.user_id and order.user:
         buyer_email = (order.user.email or '').strip()
@@ -1007,7 +1074,8 @@ def payme_init_checkout(request):
             status=status.HTTP_502_BAD_GATEWAY,
         )
 
-    p_tid = result.get('transaction_id')
+    # Store the PayMe SALE id (what get-sales filters on); transaction_id only as a fallback.
+    p_tid = (str(result.get('payme_sale_id') or '').strip()) or result.get('transaction_id')
     payme_sale_url = result['payme_sale_url']
 
     if not p_tid:
@@ -1022,9 +1090,33 @@ def payme_init_checkout(request):
             status=status.HTTP_502_BAD_GATEWAY,
         )
 
+    # Re-init creates a NEW sale; keep the old one on this order so paying the first
+    # PayMe tab still matches (exact id, this order only) instead of being dropped.
+    previous_ids = list(order.payme_previous_sale_ids or [])
+    old_sale = (order.payme_transaction_id or '').strip()
+    if old_sale and old_sale != p_tid and old_sale not in previous_ids:
+        previous_ids.append(old_sale)
     order.payme_transaction_id = p_tid
+    order.payme_previous_sale_ids = previous_ids or None
     order.payme_status = 'initialized'
-    order.save(update_fields=['payme_transaction_id', 'payme_status', 'updated_at'])
+    try:
+        with transaction.atomic():
+            order.save(
+                update_fields=[
+                    'payme_transaction_id',
+                    'payme_previous_sale_ids',
+                    'payme_status',
+                    'updated_at',
+                ]
+            )
+    except IntegrityError:
+        # The sale id is already bound to a different order (unique constraint): never share it.
+        log_payme('init_duplicate_transaction_id', order_id=oid, response={'transaction_id': p_tid})
+        logger.error('PayMe init returned a sale id already bound to another order order_id=%s', oid)
+        return Response(
+            {'error': 'Payment provider did not start checkout. Please try again later.'},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
 
     log_payme_dev(
         'init_checkout_ready',
@@ -1039,6 +1131,7 @@ def payme_init_checkout(request):
         'redirect_url': payme_sale_url,
         'payme_sale_url': payme_sale_url,
         'payme_transaction_id': p_tid,
+        **payment_deadline_payload(order),
     }
     if settings.DEBUG:
         body['payme_raw'] = result.get('raw')

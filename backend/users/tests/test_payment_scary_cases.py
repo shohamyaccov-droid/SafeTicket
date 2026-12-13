@@ -164,10 +164,51 @@ class PaymentScaryCaseTests(MockPayMeSaleConfirmMixin, TestCase):
 
         response = payme_webhook(_signed_payme_request(payload))
 
-        self.assertEqual(response.status_code, 409)
-        self.assertFalse(response.data.get('finalized'))
+        # Policy D: PayMe confirmed the money after the hold lapsed, but the ticket is still
+        # reserved by this very buyer (nobody else took it) -> finalize normally. The old
+        # behaviour (bare 409, payment dropped) was the bug.
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data.get('finalized'))
         order.refresh_from_db()
-        self.assertEqual(order.status, 'pending_payment')
+        ticket.refresh_from_db()
+        self.assertEqual(order.status, 'paid')
+        self.assertEqual(ticket.status, 'sold')
+
+    @override_settings(DEBUG=True, PAYME_IS_SANDBOX=True, PAYME_WEBHOOK_SECRET='whsec_test')
+    def test_payme_late_success_with_taken_ticket_is_flagged_not_silently_dropped(self):
+        ticket = self._ticket(
+            reserved_at=timezone.now() - timedelta(hours=2),
+            status='sold',
+            available_quantity=0,
+            reserved_by=None,
+        )
+        order = Order.objects.create(
+            user=self.buyer,
+            ticket=ticket,
+            ticket_ids=[ticket.id],
+            status='pending_payment',
+            total_amount=Decimal('115.00'),
+            currency='ILS',
+            quantity=1,
+            payme_transaction_id='txn_expired_resold',
+            payme_status='initialized',
+            payment_confirm_token='token',
+        )
+        payload = {
+            'merchant_order_id': str(order.id),
+            'transaction_id': 'txn_expired_resold',
+            'sale_price': 11500,
+            'currency': 'ILS',
+            'status': 'authorized',
+        }
+
+        response = payme_webhook(_signed_payme_request(payload))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.data.get('finalized'))
+        self.assertEqual(response.data.get('reason'), 'needs_refund')
+        order.refresh_from_db()
+        self.assertEqual(order.status, 'needs_refund')
 
     def test_guest_release_attack_does_not_release_reservation(self):
         ticket = self._ticket(
