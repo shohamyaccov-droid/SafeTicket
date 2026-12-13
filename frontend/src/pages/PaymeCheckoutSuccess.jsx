@@ -66,6 +66,7 @@ export default function PaymeCheckoutSuccess() {
   const guestEmailRef = useRef(null);
   const downloadTokenRef = useRef(null);
   const [eventPath, setEventPath] = useState('/');
+  const hasEventLink = eventPath !== '/';
   userRef.current = user;
   authLoadingRef.current = authLoading;
 
@@ -373,7 +374,7 @@ export default function PaymeCheckoutSuccess() {
                 בדיקה חוזרת
               </button>
               <Link to={eventPath} className="payme-return-button payme-return-button--secondary">
-                חזרה לאירוע
+                {hasEventLink ? 'חזרה לאירוע' : 'חזרה לדף הבית'}
               </Link>
             </div>
           </>

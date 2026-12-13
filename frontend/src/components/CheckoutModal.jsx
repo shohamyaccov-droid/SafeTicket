@@ -1156,11 +1156,50 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
           initPayload.buyer_phone_number = buyerPhone;
           initPayload.buyer_phone = buyerPhone;
         }
-        const paymeRes = await paymentAPI.paymeInitCheckout(initPayload);
+        let paymeRes;
+        try {
+          paymeRes = await paymentAPI.paymeInitCheckout(initPayload);
+        } catch (initErr) {
+          const body = initErr?.response?.data;
+          if (initErr?.response?.status === 409 && body?.code === 'payment_deadline_passed') {
+            // Deadline passed server-side: show the existing expired state (status is still checked once).
+            const late = extractPaymentDeadline(body);
+            if (late) {
+              paymentDeadlineRef.current = late;
+              setPaymeDeadlineMs(late.deadlineMs);
+            }
+            paymeConfirmTokenRef.current = pendingOrder?.payment_confirm_token
+              ? String(pendingOrder.payment_confirm_token)
+              : '';
+            pendingPaymeOrderIdRef.current = pendingId;
+            holdExpiredRef.current = true;
+            paymeExpiredRef.current = true;
+            setPaymeExpired(true);
+            setTimeRemaining(0);
+            paymeSaleUrlRef.current = '';
+            setPaymeSaleUrl('');
+            setPendingPaymeOrderId(pendingId);
+            awaitingPaymeRef.current = true;
+            setAwaitingPayme(true);
+            paymeHandoffStarted = true;
+            return;
+          }
+          throw initErr;
+        }
+        if (paymeRes.data?.already_paid) {
+          // An earlier PayMe tab already paid: the success page polls and shows paid / needs_refund.
+          transactionCompleteRef.current = true;
+          reservationRef.current = false;
+          navigate(`/checkout/payme/success?order_id=${encodeURIComponent(String(pendingId))}`);
+          onClose?.();
+          return;
+        }
         const redirectUrl = paymeRes.data?.redirect_url;
         if (!redirectUrl) {
           throw new Error(
-            paymeRes.data?.error || 'Payme לא החזיר כתובת תשלום — בדקו הגדרות PAYME_* בשרת',
+            import.meta.env.DEV && paymeRes.data?.error
+              ? paymeRes.data.error
+              : 'לא הצלחנו לפתוח את עמוד התשלום כרגע. נסו שוב בעוד רגע.',
           );
         }
         // The deadline is fixed server-side and never extended: only refresh the clock offset.

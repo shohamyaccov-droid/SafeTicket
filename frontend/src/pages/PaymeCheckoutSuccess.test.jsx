@@ -126,7 +126,7 @@ describe('PaymeCheckoutSuccess purchase attribution', () => {
       screen.getByRole('heading', { name: 'אנחנו בודקים את התשלום מול PayMe…' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'בדיקה חוזרת' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'חזרה לאירוע' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'חזרה לדף הבית' })).toHaveAttribute('href', '/');
     expect(screen.queryByText(/התשלום התקבל בהצלחה/)).not.toBeInTheDocument();
     expect(screen.queryByText(/התשלום הושלם בהצלחה/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'ניתן להוריד את הכרטיסים כאן' })).not.toBeInTheDocument();

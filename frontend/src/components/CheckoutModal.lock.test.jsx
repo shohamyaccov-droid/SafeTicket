@@ -483,4 +483,39 @@ describe('CheckoutModal server-authoritative PayMe deadline', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ביטול הזמנה' }));
     await waitFor(() => expect(orderAPI.cancelPendingPayment).toHaveBeenCalled());
   });
+
+  it('already_paid init response navigates to the success page without a config error', async () => {
+    paymentAPI.paymeInitCheckout.mockResolvedValue({
+      data: { order_id: 77, order_status: 'paid', already_paid: true },
+    });
+    const { onClose } = renderCheckout();
+    fireEvent.click(await acceptTermsAndFindPayButton());
+    await waitFor(() =>
+      expect(navigateMock).toHaveBeenCalledWith('/checkout/payme/success?order_id=77'),
+    );
+    expect(onClose).toHaveBeenCalled();
+    expect(screen.queryByText(/PAYME_/)).not.toBeInTheDocument();
+    expect(orderAPI.cancelPendingPayment).not.toHaveBeenCalled();
+  });
+
+  it('payment_deadline_passed (409) shows the expired state with a restart button', async () => {
+    paymentAPI.paymeInitCheckout.mockRejectedValue({
+      response: {
+        status: 409,
+        data: {
+          error: 'expired',
+          code: 'payment_deadline_passed',
+          payment_deadline: new Date(deadlineMs - 20 * 60 * 1000).toISOString(),
+          server_now: new Date().toISOString(),
+        },
+      },
+    });
+    renderCheckout();
+    fireEvent.click(await acceptTermsAndFindPayButton());
+    expect(
+      await screen.findByRole('heading', { name: 'הזמן להשלמת התשלום הסתיים' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'להתחיל מחדש' })).toBeInTheDocument();
+    expect(screen.queryByText(/PAYME_/)).not.toBeInTheDocument();
+  });
 });
