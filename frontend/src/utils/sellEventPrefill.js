@@ -28,7 +28,8 @@ export function waitlistDemandCount(event) {
 }
 
 export function sellerWaitlistCtaLabel(count) {
-  return `🔥 ${count} אנשים מחכים עכשיו ברשימת ההמתנה לכרטיס הזה! יש לך כרטיס? לחץ כאן למכירה מהירה.`;
+  const who = Number(count) === 1 ? 'אדם אחד מחכה' : `${count} אנשים מחכים`;
+  return `🔥 ${who} עכשיו ברשימת ההמתנה לכרטיס הזה! יש לך כרטיס? לחץ כאן למכירה מהירה.`;
 }
 
 export function sellCategoryFromEvent(event) {
