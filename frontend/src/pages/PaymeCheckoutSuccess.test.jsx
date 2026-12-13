@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import PaymeCheckoutSuccess from './PaymeCheckoutSuccess';
 import { orderAPI } from '../services/api';
 import { Analytics } from '../utils/analytics';
+import { clearPaymePendingOrder } from '../utils/checkoutGuest';
 import { trackGoogleAdsPurchase } from '../utils/googleAdsConversions';
 import { trackMetaPurchase } from '../utils/metaPixel';
 import { downloadTicketFromAxiosBlob } from '../utils/ticketDownload';
@@ -57,6 +58,7 @@ describe('PaymeCheckoutSuccess purchase attribution', () => {
     vi.mocked(trackGoogleAdsPurchase).mockClear();
     vi.mocked(trackMetaPurchase).mockClear();
     vi.mocked(Analytics.checkoutComplete).mockClear();
+    vi.mocked(clearPaymePendingOrder).mockClear();
   });
 
   afterEach(() => {
@@ -109,7 +111,7 @@ describe('PaymeCheckoutSuccess purchase attribution', () => {
     expect(trackGoogleAdsPurchase).not.toHaveBeenCalled();
   });
 
-  it('shows safe success after soft timeout but keeps polling until paid', async () => {
+  it('shows neutral checking state (no success claim) after soft timeout, keeps polling until paid', async () => {
     vi.useFakeTimers();
     vi.mocked(orderAPI.getPaymentStatus).mockResolvedValue({
       data: { status: 'pending_payment', payme_status: 'pending', total_amount: '100' },
@@ -121,14 +123,16 @@ describe('PaymeCheckoutSuccess purchase attribution', () => {
       await vi.advanceTimersByTimeAsync(15000);
     });
     expect(
-      screen.getByText(
-        'התשלום התקבל בהצלחה! אנחנו מפיקים את הכרטיס והוא יישלח אליך למייל בדקות הקרובות.',
-      ),
+      screen.getByRole('heading', { name: 'אנחנו בודקים את התשלום מול PayMe…' }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('הכרטיסים נשלחו למייל (אנא בדקו גם בתיבת הספאם/קידומי מכירות).'),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'בדיקה חוזרת' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'חזרה לאירוע' })).toBeInTheDocument();
+    expect(screen.queryByText(/התשלום התקבל בהצלחה/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/התשלום הושלם בהצלחה/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'ניתן להוריד את הכרטיסים כאן' })).not.toBeInTheDocument();
     expect(Analytics.checkoutComplete).not.toHaveBeenCalled();
+    expect(trackGoogleAdsPurchase).not.toHaveBeenCalled();
+    expect(clearPaymePendingOrder).not.toHaveBeenCalled();
 
     vi.mocked(orderAPI.getPaymentStatus).mockResolvedValue({
       data: {
@@ -146,9 +150,10 @@ describe('PaymeCheckoutSuccess purchase attribution', () => {
       value: 100,
       currency: 'ILS',
     });
+    expect(clearPaymePendingOrder).toHaveBeenCalled();
   });
 
-  it('fires purchase when payme_status is success even if order is still pending', async () => {
+  it('does NOT fire purchase when payme_status is success but the order is not paid', async () => {
     vi.mocked(orderAPI.getPaymentStatus).mockResolvedValue({
       data: {
         status: 'pending_payment',
@@ -158,16 +163,32 @@ describe('PaymeCheckoutSuccess purchase attribution', () => {
       },
     });
     renderSuccess();
-    await waitFor(() => {
-      expect(Analytics.checkoutComplete).toHaveBeenCalledWith(42, {
-        value: 210,
-        currency: 'ILS',
-      });
+    await waitFor(() => expect(orderAPI.getPaymentStatus).toHaveBeenCalled());
+    await act(async () => {
+      await Promise.resolve();
     });
-    expect(trackMetaPurchase).toHaveBeenCalled();
+    expect(Analytics.checkoutComplete).not.toHaveBeenCalled();
+    expect(trackMetaPurchase).not.toHaveBeenCalled();
+    expect(trackGoogleAdsPurchase).not.toHaveBeenCalled();
   });
 
-  it('treats a hung status poll as safe success instead of logging out', async () => {
+  it('renders needs_refund with refund message, support link and no purchase analytics', async () => {
+    vi.mocked(orderAPI.getPaymentStatus).mockResolvedValue({
+      data: { status: 'needs_refund', total_paid_by_buyer: 100, currency: 'ILS' },
+    });
+    renderSuccess();
+    expect(
+      await screen.findByRole('heading', { name: 'התשלום הגיע אחרי שהזמן לשמירת הכרטיסים הסתיים' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/הכרטיסים כבר אינם זמינים/)).toBeInTheDocument();
+    expect(screen.getByText(/החזר כספי/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'פנייה לתמיכה' })).toHaveAttribute('href', '/contact');
+    expect(screen.queryByRole('button', { name: 'ניתן להוריד את הכרטיסים כאן' })).not.toBeInTheDocument();
+    expect(Analytics.checkoutComplete).not.toHaveBeenCalled();
+    expect(trackGoogleAdsPurchase).not.toHaveBeenCalled();
+  });
+
+  it('treats a hung status poll as checking (not success) instead of logging out', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.mocked(orderAPI.getPaymentStatus).mockImplementation(
       () =>
@@ -183,10 +204,9 @@ describe('PaymeCheckoutSuccess purchase attribution', () => {
       await vi.advanceTimersByTimeAsync(15000);
     });
     expect(
-      screen.getByText(
-        'התשלום התקבל בהצלחה! אנחנו מפיקים את הכרטיס והוא יישלח אליך למייל בדקות הקרובות.',
-      ),
+      screen.getByRole('heading', { name: 'אנחנו בודקים את התשלום מול PayMe…' }),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/התשלום התקבל בהצלחה/)).not.toBeInTheDocument();
   });
 
   it('shows download tickets button after paid confirmation and fetches the bulk file', async () => {

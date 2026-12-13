@@ -40,6 +40,11 @@ import CheckoutSecureBadges from './CheckoutSecureBadges';
 import { buyerMissingPaymeFields } from '../utils/buyerPaymeIdentity';
 import { isGuestContactComplete, validateGuestContact as sharedValidateGuestContact } from '../utils/contactValidation';
 import { isCheckoutAuthSessionFailure } from '../utils/checkoutAuth';
+import {
+  extractPaymentDeadline,
+  paymeDeadlineNotice,
+  remainingSecondsToDeadline,
+} from '../utils/paymentDeadline';
 import { guestCanReserveCart, isGuestEmailRequiredError, stashPaymePendingOrder, stashOrderAccessToken, readOrderAccessToken, clearPaymePendingOrder } from '../utils/checkoutGuest';
 import { getOrCreateCartToken, holdTimerLabel } from '../utils/cartToken';
 import { pickBuyableListingTicket } from '../utils/ticketAvailability';
@@ -388,6 +393,13 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
   const awaitingPaymeRef = useRef(false);
   const [awaitingPayme, setAwaitingPayme] = useState(false);
   const holdExpiredRef = useRef(false);
+  /** Server-authoritative payment deadline: { deadlineMs, offsetMs } (offset = server_now - Date.now()). */
+  const paymentDeadlineRef = useRef(null);
+  const [paymeDeadlineMs, setPaymeDeadlineMs] = useState(null);
+  const paymeExpiredRef = useRef(false);
+  const [paymeExpired, setPaymeExpired] = useState(false);
+  /** Lets focus/visibility handlers trigger an immediate order_payment_status check. */
+  const paymeCheckNowRef = useRef(async () => {});
   const [pendingPaymeOrderId, setPendingPaymeOrderId] = useState(null);
   const [paymeSaleUrl, setPaymeSaleUrl] = useState('');
   const [paymeRedirectSeconds, setPaymeRedirectSeconds] = useState(5);
@@ -459,6 +471,10 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
       setTimeRemaining(CART_RESERVE_SECONDS);
       setReservationActive(false);
       holdExpiredRef.current = false;
+      paymentDeadlineRef.current = null;
+      paymeExpiredRef.current = false;
+      setPaymeExpired(false);
+      setPaymeDeadlineMs(null);
     }
   }, [ticket?.id, checkoutTicket?.id]);
   
@@ -1048,7 +1064,14 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
       }
       stashOrderAccessToken(pendingId, pendingOrder?.order_access_token);
 
-      const paymentRemaining = remainingSecondsUntil(pendingOrder?.lock_expires_at);
+      const serverDeadline = extractPaymentDeadline(pendingOrder);
+      if (serverDeadline) {
+        paymentDeadlineRef.current = serverDeadline;
+        setPaymeDeadlineMs(serverDeadline.deadlineMs);
+      }
+      const paymentRemaining = serverDeadline
+        ? remainingSecondsToDeadline(serverDeadline.deadlineMs, serverDeadline.offsetMs)
+        : remainingSecondsUntil(pendingOrder?.lock_expires_at);
       const stage2Seconds = paymentRemaining != null && paymentRemaining > 0
         ? paymentRemaining
         : PAYMENT_HOLD_SECONDS;
@@ -1087,7 +1110,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
         const pendingTok = pendingOrder?.payment_confirm_token;
         if (pendingTok) cancelParams.set('token', String(pendingTok));
         const failureUrl = `${origin}/checkout/cancel?${cancelParams.toString()}`;
-        stashPaymePendingOrder(pendingId);
+        stashPaymePendingOrder(pendingId, paymentDeadlineRef.current);
         const initPayload = {
           order_id: pendingId,
           success_url: successUrl,
@@ -1140,6 +1163,27 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
             paymeRes.data?.error || 'Payme לא החזיר כתובת תשלום — בדקו הגדרות PAYME_* בשרת',
           );
         }
+        // The deadline is fixed server-side and never extended: only refresh the clock offset.
+        const initDeadline = extractPaymentDeadline(paymeRes.data);
+        if (initDeadline) {
+          const prevDeadline = paymentDeadlineRef.current;
+          paymentDeadlineRef.current = {
+            deadlineMs: prevDeadline?.deadlineMs ?? initDeadline.deadlineMs,
+            offsetMs: initDeadline.offsetMs,
+          };
+          setPaymeDeadlineMs(paymentDeadlineRef.current.deadlineMs);
+          stashPaymePendingOrder(pendingId, paymentDeadlineRef.current);
+        }
+        if (paymentDeadlineRef.current) {
+          const liveRemaining = remainingSecondsToDeadline(
+            paymentDeadlineRef.current.deadlineMs,
+            paymentDeadlineRef.current.offsetMs,
+          );
+          timerBudgetRef.current = Math.max(timerBudgetRef.current, liveRemaining);
+          setTimeRemaining(liveRemaining);
+        }
+        paymeExpiredRef.current = false;
+        setPaymeExpired(false);
         const orderTok = pendingOrder?.payment_confirm_token;
         paymeConfirmTokenRef.current = orderTok ? String(orderTok) : '';
         pendingPaymeOrderIdRef.current = pendingId;
@@ -1528,6 +1572,11 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
       }
     }
     pendingPaymeOrderIdRef.current = null;
+    paymentDeadlineRef.current = null;
+    paymeExpiredRef.current = false;
+    setPaymeExpired(false);
+    setPaymeDeadlineMs(null);
+    clearPaymePendingOrder();
     paymeConfirmTokenRef.current = '';
     setPendingPaymeOrderId(null);
     paymeSaleUrlRef.current = '';
@@ -1562,17 +1611,33 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
     let cancelled = false;
     const orderId = pendingPaymeOrderId;
 
-    const poll = async () => {
-      if (cancelled || transactionCompleteRef.current || !awaitingPaymeRef.current) return;
+    /** One order_payment_status round-trip. Returns true when polling should stop. */
+    const checkOnce = async () => {
+      if (cancelled || transactionCompleteRef.current || !awaitingPaymeRef.current) return true;
       try {
         const accessToken = readOrderAccessToken(orderId) || undefined;
         const res = await orderAPI.getPaymentStatus(orderId, accessToken);
         const s = res.data?.status;
-        if (cancelled || !awaitingPaymeRef.current) return;
-        if (isPaidOrderStatus(s)) {
+        if (cancelled || !awaitingPaymeRef.current) return true;
+        if (isPaidOrderStatus(s) || String(s || '').toLowerCase() === 'needs_refund') {
+          // Success page renders paid vs needs_refund from the same server status.
           goToPaymeSuccess(orderId);
-          return;
+          return true;
         }
+        // Keep the visible timer pinned to the server deadline (never extended).
+        const fresh = extractPaymentDeadline(res.data);
+        if (fresh && paymentDeadlineRef.current) {
+          paymentDeadlineRef.current = {
+            deadlineMs: paymentDeadlineRef.current.deadlineMs,
+            offsetMs: fresh.offsetMs,
+          };
+          stashPaymePendingOrder(orderId, paymentDeadlineRef.current);
+        } else if (fresh) {
+          paymentDeadlineRef.current = fresh;
+          setPaymeDeadlineMs(fresh.deadlineMs);
+          stashPaymePendingOrder(orderId, fresh);
+        }
+        if (paymeExpiredRef.current) return true;
         if (isCancelledOrderStatus(s)) {
           clearPaymeRedirectTimer();
           paymeRedirectStartedRef.current = true;
@@ -1584,21 +1649,58 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
           fireReleaseHold({ keepalive: true });
           toastSuccess('הכרטיס שוחרר. אחרים יכולים לרכוש אותו עכשיו.');
           onCloseRef.current?.();
-          return;
+          return true;
         }
       } catch {
         /* keep polling through transient errors */
       }
-      if (cancelled || !awaitingPaymeRef.current) return;
+      return false;
+    };
+
+    const poll = async () => {
+      const done = await checkOnce();
+      if (done || cancelled || !awaitingPaymeRef.current) return;
       paymePollTimerRef.current = window.setTimeout(poll, PAYME_WAIT_POLL_MS);
     };
 
+    paymeCheckNowRef.current = checkOnce;
     void poll();
     return () => {
       cancelled = true;
+      paymeCheckNowRef.current = async () => true;
       stopPaymeWaitPolling();
     };
   }, [awaitingPayme, pendingPaymeOrderId]);
+
+  /**
+   * Background tabs throttle intervals and Back/BFCache can restore a stale view:
+   * on return, recompute from the server deadline and re-check the order status.
+   */
+  useEffect(() => {
+    if (!awaitingPayme) return undefined;
+    const onReturn = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (transactionCompleteRef.current || !awaitingPaymeRef.current) return;
+      const dl = paymentDeadlineRef.current;
+      if (dl) {
+        const rem = remainingSecondsToDeadline(dl.deadlineMs, dl.offsetMs);
+        setTimeRemaining(rem);
+        if (rem <= 0) {
+          void expireCheckoutHoldRef.current();
+          return;
+        }
+      }
+      void paymeCheckNowRef.current();
+    };
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('focus', onReturn);
+    window.addEventListener('pageshow', onReturn);
+    return () => {
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('focus', onReturn);
+      window.removeEventListener('pageshow', onReturn);
+    };
+  }, [awaitingPayme]);
 
   // Lock inventory as soon as checkout opens (first "המשך לתשלום" on the event page).
   // Negotiated offers already hold inventory from accept; skip cart /reserve.
@@ -1764,23 +1866,9 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
   useEffect(() => {
     return () => {
       if (transactionCompleteRef.current || skipCartReserveRef.current) return;
-      if (awaitingPaymeRef.current) {
-        const orderId = pendingPaymeOrderIdRef.current;
-        const email = userRef.current ? null : guestEmailRef.current || null;
-        const token = cartTokenRef.current;
-        if (orderId) {
-          orderAPI.cancelPendingPaymentKeepalive(orderId, {
-            guestEmail: email,
-            paymentConfirmToken: paymeConfirmTokenRef.current,
-            cartToken: token,
-          });
-        }
-        const tid = ticketIdRef.current;
-        if (tid) ticketAPI.releaseReservationKeepalive(tid, email, token);
-        awaitingPaymeRef.current = false;
-        reservationRef.current = false;
-        return;
-      }
+      // Awaiting PayMe: the buyer is paying in another tab / left temporarily. Do NOT cancel —
+      // the server deadline + cleanup job release the hold. Explicit cancel (X / button) still works.
+      if (awaitingPaymeRef.current) return;
       if (isProcessingPaymentRef.current || paymentSubmittingRef.current) return;
       if (!reservationRef.current && !reserveInFlightRef.current && !checkoutClosingRef.current) return;
       const tid = ticketIdRef.current;
@@ -1793,27 +1881,13 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
   }, []);
 
   // Tab close / browser back / BFCache: axios may be cancelled; keepalive fetch survives.
-  // PayMe in a new tab: leaving this window should release immediately (no ghost lock).
+  // While awaiting PayMe nothing is cancelled here (server deadline handles expiry).
   useEffect(() => {
     const releaseOnLeave = () => {
       if (transactionCompleteRef.current || skipCartReserveRef.current) return;
-      if (awaitingPaymeRef.current) {
-        const orderId = pendingPaymeOrderIdRef.current;
-        const email = userRef.current ? null : guestEmailRef.current || null;
-        const token = cartTokenRef.current;
-        if (orderId) {
-          orderAPI.cancelPendingPaymentKeepalive(orderId, {
-            guestEmail: email,
-            paymentConfirmToken: paymeConfirmTokenRef.current,
-            cartToken: token,
-          });
-        }
-        const tid = ticketIdRef.current;
-        if (tid) ticketAPI.releaseReservationKeepalive(tid, email, token);
-        awaitingPaymeRef.current = false;
-        reservationRef.current = false;
-        return;
-      }
+      // Awaiting PayMe: the buyer is paying in another tab / left temporarily. Do NOT cancel —
+      // the server deadline + cleanup job release the hold. Explicit cancel (X / button) still works.
+      if (awaitingPaymeRef.current) return;
       if (isProcessingPaymentRef.current || paymentSubmittingRef.current) return;
       if (!reservationRef.current && !reserveInFlightRef.current) return;
       const tid = ticketIdRef.current;
@@ -1840,8 +1914,16 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
       : 'פג הזמן. הכרטיסים שוחררו חזרה למלאי. אנא נסה שוב.';
     try {
       if (awaitingPaymeRef.current) {
-        const result = await cancelPaymeWaitAndUnlock();
-        if (result?.paid) return;
+        // Deadline passed while the buyer is here: payment may have just completed — check once first.
+        // Flag first so a server-side "cancelled" does not close the modal before the expired state shows.
+        paymeExpiredRef.current = true;
+        await paymeCheckNowRef.current();
+        if (transactionCompleteRef.current || !awaitingPaymeRef.current) return;
+        setPaymeExpired(true);
+        stopPaymeWaitPolling();
+        clearPaymeRedirectTimer();
+        clearPaymePendingOrder();
+        return;
       } else if (!skipCartReserveRef.current) {
         fireReleaseHold({ keepalive: true });
         await fireReleaseHold();
@@ -1889,7 +1971,11 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
         if (pauseForInFlightPayment) {
           return prev;
         }
-        if (prev <= 1) {
+        // Awaiting PayMe: remaining time always comes from the server deadline, never from a local countdown.
+        const dl = awaitingPaymeRef.current ? paymentDeadlineRef.current : null;
+        const serverRemaining = dl ? remainingSecondsToDeadline(dl.deadlineMs, dl.offsetMs) : null;
+        if (serverRemaining != null && serverRemaining > 0) return serverRemaining;
+        if (serverRemaining != null || prev <= 1) {
           clearInterval(timerRef.current);
           timerRef.current = null;
           if (transactionCompleteRef.current || holdExpiredRef.current) {
@@ -2049,33 +2135,50 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
         >
           <button type="button" className="close-button" onClick={handleClose} aria-label="סגירה">×</button>
           <p className="checkout-modal-brand">TradeTix</p>
-          <div className="payme-waiting-spinner" role="status" aria-label="ממתינים להשלמת התשלום" />
-          <h2>ממתינים להשלמת התשלום</h2>
-          <p className="payme-redirect-countdown" aria-live="polite">
-            {paymeRedirectSeconds > 0
-              ? `מעבירים אתכם ל-PayMe בעוד ${paymeRedirectSeconds}...`
-              : 'מעבירים אתכם ל-PayMe...'}
-          </p>
-          <p className="payme-waiting-copy">
-            הכרטיס שמור עבורכם. לחצו על הכפתור למטה כדי לעבור לעמוד התשלום (אם העמוד לא נפתח אוטומטית) — ההזמנה תתעדכן כאן אוטומטית מיד לאחר האישור.
-          </p>
-          <div className="reservation-notice reservation-timer-top payme-waiting-timer">
-            <div>
-              <span className="checkout-reservation-banner-label">הכרטיס שמור ל-10 דקות</span>
-              <span
-                className={`timer-countdown ${
-                  timeRemaining < 60 ? 'timer-warning' : ''
-                } ${timeRemaining === 0 ? 'timer-expired' : ''}`}
-              >
-                {formatTime(timeRemaining)}
-              </span>
-            </div>
-          </div>
+          {paymeExpired ? (
+            <>
+              <h2>הזמן להשלמת התשלום הסתיים</h2>
+              <p className="payme-waiting-copy">
+                הכרטיסים שוחררו חזרה למלאי. אם כבר שילמתם, נבדוק את התשלום ונעדכן אתכם במייל.
+                אפשר להתחיל את הרכישה מחדש.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="payme-waiting-spinner" role="status" aria-label="ממתינים להשלמת התשלום" />
+              <h2>ממתינים להשלמת התשלום</h2>
+              <p className="payme-redirect-countdown" aria-live="polite">
+                {paymeRedirectSeconds > 0
+                  ? `מעבירים אתכם ל-PayMe בעוד ${paymeRedirectSeconds}...`
+                  : 'מעבירים אתכם ל-PayMe...'}
+              </p>
+              {paymeDeadlineMs ? (
+                <p className="payme-waiting-deadline" role="note">
+                  {paymeDeadlineNotice(paymeDeadlineMs)}
+                </p>
+              ) : null}
+              <p className="payme-waiting-copy">
+                הכרטיס שמור עבורכם. לחצו על הכפתור למטה כדי לעבור לעמוד התשלום (אם העמוד לא נפתח אוטומטית) — ההזמנה תתעדכן כאן אוטומטית מיד לאחר האישור.
+              </p>
+              <div className="reservation-notice reservation-timer-top payme-waiting-timer">
+                <div>
+                  <span className="checkout-reservation-banner-label">זמן שנותר להשלמת התשלום</span>
+                  <span
+                    className={`timer-countdown ${
+                      timeRemaining < 60 ? 'timer-warning' : ''
+                    } ${timeRemaining === 0 ? 'timer-expired' : ''}`}
+                  >
+                    {formatTime(timeRemaining)}
+                  </span>
+                </div>
+              </div>
+            </>
+          )}
           {pendingPaymeOrderId ? (
             <p className="payme-waiting-order">מספר הזמנה: #{pendingPaymeOrderId}</p>
           ) : null}
           <div className="payme-waiting-actions">
-            {paymeSaleUrl ? (
+            {paymeSaleUrl && !paymeExpired ? (
               <a
                 className="payme-waiting-pay"
                 href={paymeSaleUrl}
@@ -2094,7 +2197,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
               className="payme-waiting-cancel"
               onClick={handleClose}
             >
-              ביטול הזמנה
+              {paymeExpired ? 'להתחיל מחדש' : 'ביטול הזמנה'}
             </button>
           </div>
         </div>

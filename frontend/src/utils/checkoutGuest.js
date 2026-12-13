@@ -4,11 +4,17 @@ const PAYME_PENDING_KEY = 'payme_pending_order';
 const ORDER_ACCESS_KEY = 'payme_order_access';
 const PAYME_PENDING_MS = 45 * 60 * 1000;
 
-export function stashPaymePendingOrder(orderId) {
+/** Optional `deadline` = { deadlineMs, offsetMs } from the server (payment_deadline / server_now). */
+export function stashPaymePendingOrder(orderId, deadline) {
   try {
     const id = Number(orderId);
     if (!Number.isFinite(id) || id <= 0) return;
-    sessionStorage.setItem(PAYME_PENDING_KEY, JSON.stringify({ id, ts: Date.now() }));
+    const payload = { id, ts: Date.now() };
+    if (deadline && Number.isFinite(deadline.deadlineMs)) {
+      payload.deadlineMs = deadline.deadlineMs;
+      payload.offsetMs = Number(deadline.offsetMs) || 0;
+    }
+    sessionStorage.setItem(PAYME_PENDING_KEY, JSON.stringify(payload));
   } catch {
     /* ignore quota / private mode */
   }
@@ -25,7 +31,13 @@ export function readPaymePendingOrder(now = Date.now()) {
       sessionStorage.removeItem(PAYME_PENDING_KEY);
       return null;
     }
-    return { id, ts };
+    const deadlineMs = Number(parsed?.deadlineMs);
+    const result = { id, ts };
+    if (Number.isFinite(deadlineMs) && deadlineMs > 0) {
+      result.deadlineMs = deadlineMs;
+      result.offsetMs = Number(parsed?.offsetMs) || 0;
+    }
+    return result;
   } catch {
     return null;
   }
@@ -68,14 +80,16 @@ export function clearPaymePendingOrder() {
   }
 }
 
-/** Resume /checkout/payme/success when PayMe returns to `/` instead of the success URL. */
+/**
+ * Resume /checkout/payme/success only when the buyer really comes back from PayMe
+ * (referrer). A plain Back/visit to `/` must never force-navigate.
+ */
 export function shouldRescuePaymeReturn(pathname, referrer, pending) {
   if (!pending) return false;
   const path = String(pathname || '');
   if (path.startsWith('/checkout/payme/')) return false;
   if (path.startsWith('/checkout/cancel')) return false;
-  if (/payme/i.test(String(referrer || ''))) return true;
-  return path === '/' || path === '';
+  return /payme/i.test(String(referrer || ''));
 }
 
 

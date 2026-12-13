@@ -9,14 +9,12 @@ import { trackMetaPurchase } from '../utils/metaPixel';
 import { downloadTicketFromAxiosBlob } from '../utils/ticketDownload';
 import './PaymeCheckoutSuccess.css';
 
-/** Show reassuring “safe success” copy if paid is not confirmed yet. */
+/** After this long without a server-confirmed paid status, show the neutral “checking” state. */
 const SOFT_TIMEOUT_MS = 15000;
 /** Keep polling in the background so a delayed webhook still upgrades UX + fires purchase. */
 const HARD_POLL_MS = 120000;
 const POLL_MS = 2500;
 
-const SAFE_SUCCESS_COPY =
-  'התשלום התקבל בהצלחה! אנחנו מפיקים את הכרטיס והוא יישלח אליך למייל בדקות הקרובות.';
 const TICKET_MAIL_NOTICE =
   'הכרטיסים נשלחו למייל (אנא בדקו גם בתיבת הספאם/קידומי מכירות).';
 const DOWNLOAD_BUTTON_LABEL = 'ניתן להוריד את הכרטיסים כאן';
@@ -40,16 +38,15 @@ function isPaidOrderStatus(status) {
   return s === 'paid' || s === 'completed';
 }
 
-function isPaymeCapturedStatus(paymeStatus) {
-  const s = String(paymeStatus || '').toLowerCase().replace(/[\s-]+/g, '_');
-  return s === 'success' || s === 'completed' || s === 'paid' || s === 'sale_complete';
+function isNeedsRefundStatus(status) {
+  return String(status || '').toLowerCase() === 'needs_refund';
 }
 
 export default function PaymeCheckoutSuccess() {
   const [searchParams] = useSearchParams();
   const orderIdRaw = searchParams.get('order_id');
   const { user, loading: authLoading } = useAuth();
-  const [phase, setPhase] = useState('processing'); // processing | success | safe_success | invalid
+  const [phase, setPhase] = useState('processing'); // processing | success | checking | needs_refund | invalid
   const [orderStatus, setOrderStatus] = useState(null);
   const [paymeStatus, setPaymeStatus] = useState(null);
   const [lastCheckedAt, setLastCheckedAt] = useState(null);
@@ -68,6 +65,7 @@ export default function PaymeCheckoutSuccess() {
   const authLoadingRef = useRef(authLoading);
   const guestEmailRef = useRef(null);
   const downloadTokenRef = useRef(null);
+  const [eventPath, setEventPath] = useState('/');
   userRef.current = user;
   authLoadingRef.current = authLoading;
 
@@ -148,13 +146,20 @@ export default function PaymeCheckoutSuccess() {
       if (res.data?.download_token) {
         downloadTokenRef.current = res.data.download_token;
       }
+      const slug = res.data?.event_slug;
+      if (slug) setEventPath(`/event/${encodeURIComponent(String(slug))}`);
+      // Success copy, downloads, stash clearing and purchase analytics ONLY on server-confirmed paid.
       if (isPaidOrderStatus(s)) {
         markPaidSuccess(res.data);
         return true;
       }
-      // PayMe captured but order row still pending — fire ads once; keep polling for download token.
-      if (isPaymeCapturedStatus(pm) && !purchaseTrackedRef.current) {
-        firePurchaseAnalytics(res.data);
+      if (isNeedsRefundStatus(s)) {
+        paidConfirmedRef.current = true;
+        stopPollingRef.current = true;
+        clearAllTimers();
+        setPhase('needs_refund');
+        clearPaymePendingOrder();
+        return true;
       }
       return false;
     } catch (err) {
@@ -168,7 +173,7 @@ export default function PaymeCheckoutSuccess() {
       }
       return false;
     }
-  }, [firePurchaseAnalytics, isValidOrderId, markPaidSuccess, orderId]);
+  }, [clearAllTimers, isValidOrderId, markPaidSuccess, orderId]);
 
   const handleDownloadTickets = useCallback(async () => {
     if (!isValidOrderId || downloading) return;
@@ -223,15 +228,15 @@ export default function PaymeCheckoutSuccess() {
 
     softTimeoutRef.current = window.setTimeout(() => {
       if (paidConfirmedRef.current || cancelled) return;
-      setPhase((prev) => (prev === 'success' ? prev : 'safe_success'));
-      clearPaymePendingOrder();
+      // Never claim payment here: keep the stash and keep polling until the server says paid.
+      setPhase((prev) => (prev === 'processing' ? 'checking' : prev));
     }, SOFT_TIMEOUT_MS);
 
     hardTimeoutRef.current = window.setTimeout(() => {
       if (paidConfirmedRef.current || cancelled) return;
       stopPollingRef.current = true;
       clearTimer(pollTimerRef);
-      setPhase((prev) => (prev === 'success' ? prev : 'safe_success'));
+      setPhase((prev) => (prev === 'processing' ? 'checking' : prev));
     }, HARD_POLL_MS);
 
     void poll();
@@ -252,7 +257,13 @@ export default function PaymeCheckoutSuccess() {
     });
   }, [adsPurchase]);
 
-  const showDownloadButton = phase === 'success' || phase === 'safe_success';
+  const showDownloadButton = phase === 'success';
+
+  const handleRecheck = useCallback(() => {
+    if (!isValidOrderId) return;
+    stopPollingRef.current = false;
+    void checkStatusOnce();
+  }, [checkStatusOnce, isValidOrderId]);
   const isLoggedIn = Boolean(user);
 
   const downloadActions = showDownloadButton ? (
@@ -346,18 +357,44 @@ export default function PaymeCheckoutSuccess() {
           </>
         )}
 
-        {phase === 'safe_success' && (
+        {phase === 'checking' && (
           <>
-            <div className="payme-success-icon" aria-hidden>✓</div>
-            <h1>התשלום התקבל בהצלחה!</h1>
-            <p className="payme-return-message">{SAFE_SUCCESS_COPY}</p>
-            <p className="payme-mail-notice" role="status">
-              {TICKET_MAIL_NOTICE}
+            <div className="payme-spinner" role="status" aria-label="בודקים את התשלום" />
+            <h1>אנחנו בודקים את התשלום מול PayMe…</h1>
+            <p className="payme-return-message">
+              עדיין לא קיבלנו אישור סופי על התשלום. אם שילמתם, הכרטיסים יגיעו אליכם
+              למייל ברגע שהתשלום יאושר.
             </p>
             <p className="payme-return-subtext">
-              אנחנו ממשיכים לאשר את ההזמנה ברקע. אפשר להישאר בעמוד — אין מעבר אוטומטי לדף הבית.
+              אפשר להישאר בעמוד — אנחנו ממשיכים לבדוק ברקע.
             </p>
-            {downloadActions}
+            <div className="payme-return-actions">
+              <button type="button" className="payme-download-button" onClick={handleRecheck}>
+                בדיקה חוזרת
+              </button>
+              <Link to={eventPath} className="payme-return-button payme-return-button--secondary">
+                חזרה לאירוע
+              </Link>
+            </div>
+          </>
+        )}
+
+        {phase === 'needs_refund' && (
+          <>
+            <h1>התשלום הגיע אחרי שהזמן לשמירת הכרטיסים הסתיים</h1>
+            <p className="payme-return-message">
+              התשלום התקבל אחרי שפג תוקף ההזמנה, והכרטיסים כבר אינם זמינים. יבוצע החזר כספי
+              מלא על התשלום.
+            </p>
+            <p className="payme-return-subtext">
+              לשאלות אפשר לפנות אלינו ונשמח לעזור, ולצרף את מספר ההזמנה.
+            </p>
+            <div className="payme-return-actions">
+              <Link to="/contact" className="payme-return-button">פנייה לתמיכה</Link>
+              <Link to="/" className="payme-return-button payme-return-button--secondary">
+                חזרה לדף הבית
+              </Link>
+            </div>
           </>
         )}
 
@@ -366,7 +403,7 @@ export default function PaymeCheckoutSuccess() {
             מספר הזמנה: <strong>{orderIdRaw}</strong>
           </p>
         )}
-        {(lastStatusText || checkError) && (phase === 'processing' || phase === 'safe_success') && (
+        {(lastStatusText || checkError) && (phase === 'processing' || phase === 'checking') && (
           <p className="payme-last-status">
             {lastStatusText || 'סטטוס הזמנה טרם זמין'}
             {checkError ? ` · ${checkError}` : ''}

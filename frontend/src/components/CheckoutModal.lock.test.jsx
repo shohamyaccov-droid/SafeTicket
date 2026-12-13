@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 import CheckoutModal from './CheckoutModal';
 import { orderAPI, paymentAPI, ticketAPI } from '../services/api';
+import { paymeDeadlineNotice } from '../utils/paymentDeadline';
 import {
   openBlankPaymeTab,
   openPaymeCheckoutTab,
@@ -364,7 +365,7 @@ describe('CheckoutModal PayMe waiting room', () => {
 
   it('jumps the waiting-room timer to ten minutes', async () => {
     await startPaymeWait();
-    expect(screen.getByText(/שמור ל-10 דקות/)).toBeInTheDocument();
+    expect(screen.getByText('זמן שנותר להשלמת התשלום')).toBeInTheDocument();
     expect(screen.getByText(/10:00|09:59/)).toBeInTheDocument();
   });
 
@@ -384,5 +385,102 @@ describe('CheckoutModal PayMe waiting room', () => {
     await waitFor(() =>
       expect(navigateMock).toHaveBeenCalledWith('/checkout/payme/success?order_id=77'),
     );
+  });
+});
+
+describe('CheckoutModal server-authoritative PayMe deadline', () => {
+  let deadlineMs;
+  beforeEach(() => {
+    shouldUsePaymeCheckout.mockReturnValue(true);
+    openBlankPaymeTab.mockReturnValue(null);
+    openPaymeCheckoutTab.mockReturnValue({ closed: false, close: vi.fn() });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const now = Date.now();
+    deadlineMs = now + 10 * 60 * 1000 + 30_000; // server clock is 30s ahead of this browser
+    orderAPI.createOrder.mockResolvedValue({
+      data: {
+        id: 77,
+        payment_confirm_token: 'tok-1',
+        payment_deadline: new Date(deadlineMs).toISOString(),
+        lock_expires_at: new Date(deadlineMs).toISOString(),
+        server_now: new Date(now + 30_000).toISOString(),
+      },
+    });
+    paymentAPI.paymeInitCheckout.mockResolvedValue({
+      data: {
+        redirect_url: 'https://payme.test/hosted',
+        payment_deadline: new Date(deadlineMs).toISOString(),
+        server_now: new Date(now + 30_000).toISOString(),
+      },
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function startWait() {
+    const view = renderCheckout();
+    const payBtn = await acceptTermsAndFindPayButton();
+    fireEvent.click(payBtn);
+    expect(await screen.findByRole('heading', { name: 'ממתינים להשלמת התשלום' })).toBeInTheDocument();
+    return view;
+  }
+
+  function goBackTo(ms) {
+    vi.setSystemTime(ms);
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
+
+  it('shows the deadline notice before redirecting and a server-derived countdown', async () => {
+    await startWait();
+    expect(screen.getByText(paymeDeadlineNotice(deadlineMs))).toBeInTheDocument();
+    expect(screen.getByText(/^(10:00|09:59)$/)).toBeInTheDocument();
+  });
+
+  it('resumes the real remaining time after the buyer returns (visibilitychange)', async () => {
+    await startWait();
+    const t0 = Date.now();
+    // Browser clock jumps 60s while the tab was throttled; no interval ticks ran.
+    goBackTo(t0 + 60_000);
+    await waitFor(() => expect(screen.getByText(/^(09:00|08:59)$/)).toBeInTheDocument());
+    expect(orderAPI.getPaymentStatus).toHaveBeenCalled();
+  });
+
+  it('shows the expired state after the deadline but checks order status once first', async () => {
+    await startWait();
+    orderAPI.getPaymentStatus.mockClear();
+    goBackTo(deadlineMs + 5_000);
+    expect(
+      await screen.findByRole('heading', { name: 'הזמן להשלמת התשלום הסתיים' }),
+    ).toBeInTheDocument();
+    expect(orderAPI.getPaymentStatus).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'להתחיל מחדש' })).toBeInTheDocument();
+    expect(orderAPI.cancelPendingPayment).not.toHaveBeenCalled();
+  });
+
+  it('goes to success instead of expired when the late status check says paid', async () => {
+    await startWait();
+    orderAPI.getPaymentStatus.mockResolvedValue({ data: { status: 'paid' } });
+    goBackTo(deadlineMs + 5_000);
+    await waitFor(() =>
+      expect(navigateMock).toHaveBeenCalledWith('/checkout/payme/success?order_id=77'),
+    );
+    expect(screen.queryByRole('heading', { name: 'הזמן להשלמת התשלום הסתיים' })).not.toBeInTheDocument();
+  });
+
+  it('does not cancel the order on pagehide / unmount while awaiting PayMe', async () => {
+    const view = await startWait();
+    window.dispatchEvent(new Event('pagehide'));
+    window.dispatchEvent(new Event('beforeunload'));
+    view.unmount();
+    expect(orderAPI.cancelPendingPaymentKeepalive).not.toHaveBeenCalled();
+    expect(orderAPI.cancelPendingPayment).not.toHaveBeenCalled();
+    expect(ticketAPI.releaseReservationKeepalive).not.toHaveBeenCalled();
+  });
+
+  it('still cancels on explicit user cancel', async () => {
+    await startWait();
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול הזמנה' }));
+    await waitFor(() => expect(orderAPI.cancelPendingPayment).toHaveBeenCalled());
   });
 });

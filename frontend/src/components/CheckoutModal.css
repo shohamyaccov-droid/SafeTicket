@@ -1858,6 +1858,19 @@
   font-weight: 600;
 }
 
+.payme-waiting-deadline {
+  margin: 0 auto 1rem;
+  max-width: 28rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #78350f;
+  font-weight: 700;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
 .payme-waiting-order {
   margin: 0 0 1.25rem;
   color: var(--text-tertiary, #64748b);

@@ -223,7 +223,8 @@
 
 @media (max-width: 640px) {
   .payme-return-page {
-    padding: 28px 14px;
+    /* extra bottom room so the fixed cookie strip never sits on top of the CTAs */
+    padding: 28px 14px 140px;
   }
 
   .payme-return-card {
