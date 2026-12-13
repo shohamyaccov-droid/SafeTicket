@@ -430,7 +430,8 @@ class ConfirmPayMeSaleStatusTests(SimpleTestCase):
         result = confirm_payme_sale_status(payme_sale_id='SALE-1')
         self.assertFalse(result['ok'])
         self.assertEqual(result['http_status'], 500)
-        self.assertIn('/get-sales', result.get('url') or '')
+        # The legacy get-transactions retry (same id) now runs after get-sales fails too.
+        self.assertIn('/get-', result.get('url') or '')
 
     def test_build_payme_query_url_from_generate_sale(self):
         self.assertEqual(

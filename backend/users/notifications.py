@@ -272,3 +272,26 @@ def notify_late_payment_needs_refund(order) -> None:
         buyer_email,
         {**ctx, 'cta_url': '', 'cta_label': ''},
     )
+
+
+def notify_duplicate_charge(order, sale_id: str) -> None:
+    """Staff only: a second PayMe sale of an already-paid order was confirmed (refund it)."""
+    cur = (order.currency or 'ILS').strip().upper()
+    paid = order.total_paid_by_buyer if order.total_paid_by_buyer is not None else order.total_amount
+    ctx = {
+        'event_name': (order.event_name or '').strip() or 'האירוע',
+        'order_id': order.id,
+        'paid_display': format_money_for_email(paid, cur),
+        'currency_code': cur,
+        'payme_sale_id': sale_id,
+        'reason': 'חיוב כפול: הזמנה שכבר שולמה חויבה במכירה נוספת. יש להחזיר את המכירה הנוספת.',
+        'cta_url': '',
+        'cta_label': '',
+    }
+    for staff_email in _staff_notification_emails():
+        _send_notification(
+            f'TradeTix — חיוב כפול בהזמנה #{order.id}: נדרש החזר',
+            'order_late_payment_staff',
+            staff_email,
+            ctx,
+        )

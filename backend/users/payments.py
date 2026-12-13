@@ -1066,18 +1066,27 @@ def _order_ticket_id_set(order) -> set[int]:
 
 
 def _tickets_claimed_by_other_paid_order(order) -> int | None:
-    """Return conflicting paid/completed order id if any ticket is already owned elsewhere."""
-    from users.models import Order
+    """
+    Return conflicting paid/completed order id if any ticket is already owned elsewhere.
+
+    Indexed FK lookups first; the ``ticket_ids`` JSON list can't be queried portably, so it
+    is only scanned among paid orders of the SAME event(s), not every paid order.
+    """
+    from django.db.models import Q
+
+    from users.models import Order, Ticket
 
     wanted = _order_ticket_id_set(order)
     if not wanted:
         return None
-    for other in (
-        Order.objects.filter(status__in=('paid', 'completed'))
-        .exclude(pk=order.pk)
-        .only('id', 'ticket_ids', 'ticket_id', 'held_ticket_id')
-        .iterator()
-    ):
+    paid = Order.objects.filter(status__in=('paid', 'completed')).exclude(pk=order.pk)
+    hit = paid.filter(Q(ticket_id__in=wanted) | Q(held_ticket_id__in=wanted)).values_list('pk', flat=True).first()
+    if hit is not None:
+        return int(hit)
+    event_ids = set(Ticket.objects.filter(pk__in=wanted).values_list('event_id', flat=True))
+    if not event_ids:
+        return None
+    for other in paid.filter(ticket__event_id__in=event_ids).only('id', 'ticket_ids', 'ticket_id', 'held_ticket_id'):
         if wanted & _order_ticket_id_set(other):
             return int(other.pk)
     return None
@@ -1127,6 +1136,42 @@ def lock_and_mark_tickets_sold(ticket_ids) -> list:
             ]
         )
     return locked
+
+
+def _reclaim_sale_ticket_rows(order, ticket_ids) -> list:
+    """
+    Reclaim path (cancelled/expired order paid late). A multi-quantity single-row listing
+    (one ticket id, quantity > 1) loses only this order's quantity; the row is marked sold
+    only when nothing is left. Group / single-unit orders keep the full-row sold behaviour.
+    """
+    from users.models import Ticket
+
+    ids = sorted({int(t) for t in ticket_ids or []})
+    qty = int(order.quantity or 1)
+    if len(ids) == 1 and qty > 1:
+        t = Ticket.objects.select_for_update().get(pk=ids[0])
+        t.available_quantity = max(0, int(t.available_quantity or 0) - qty)
+        if t.available_quantity <= 0:
+            t.status = 'sold'
+        elif t.status == 'reserved':
+            t.status = 'active'
+        t.reserved_at = None
+        t.locked_until = None
+        t.reserved_by = None
+        t.reservation_email = None
+        t.save(
+            update_fields=[
+                'status',
+                'available_quantity',
+                'reserved_at',
+                'locked_until',
+                'reserved_by',
+                'reservation_email',
+                'updated_at',
+            ]
+        )
+        return [t]
+    return lock_and_mark_tickets_sold(ids)
 
 
 def _fulfill_paid_order_ticket_rows(order) -> None:
@@ -1282,6 +1327,20 @@ def finalize_payme_webhook_once(
                 idempotency_key,
             )
             return False, 'payme_sale_already_bound_to_other_order', 'conflict'
+
+        if claim == 'claimed' and order.status in ('paid', 'completed') and sale_id:
+            paying = (
+                PayMeWebhookIdempotency.objects.filter(
+                    order_id=order_id, status=PayMeWebhookIdempotency.STATUS_COMPLETED
+                )
+                .exclude(payme_sale_id='')
+                .exclude(payme_sale_id=sale_id)
+                .exists()
+            )
+            if paying:
+                _record_duplicate_charge(order_id, sale_id)
+                _mark_payme_idempotency_completed(row)
+                return True, None, 'duplicate_charge'
 
         if claim == 'duplicate':
             ok, err = finalize_pending_order_to_paid(
@@ -1555,6 +1614,37 @@ def _record_late_payment_needs_refund(order_id: int, reason: str, *, source: str
     return True
 
 
+def _record_duplicate_charge(order_id: int, sale_id: str) -> bool:
+    """
+    A different sale of an ALREADY PAID order was confirmed (buyer paid in two tabs).
+    Append it to ``needs_refund_reason`` (no status change on the paid order) and email
+    staff once per sale so the duplicate charge is refunded manually.
+    """
+    from users.models import Order
+
+    sale_id = (sale_id or '').strip()
+    if not sale_id:
+        return False
+    marker = f'duplicate_charge sale={sale_id}'
+    with transaction.atomic():
+        order = Order.objects.select_for_update().filter(pk=order_id).first()
+        if order is None or order.status not in ('paid', 'completed'):
+            return False
+        if marker in (order.needs_refund_reason or ''):
+            return False
+        note = f'{order.needs_refund_reason}; {marker}' if order.needs_refund_reason else marker
+        order.needs_refund_reason = note[-255:]
+        order.save(update_fields=['needs_refund_reason', 'updated_at'])
+    logger.error('PayMe DUPLICATE CHARGE order_id=%s extra_sale_id=%s', order_id, sale_id)
+    try:
+        from users.notifications import notify_duplicate_charge
+
+        notify_duplicate_charge(Order.objects.get(pk=order_id), sale_id)
+    except Exception:
+        logger.error('duplicate charge notification failed order_id=%s', order_id, exc_info=True)
+    return True
+
+
 def _sale_bound_to_other_paid_order(order) -> bool:
     """True when any of this order's PayMe sale ids (current or earlier) belongs to a different paid order."""
     from users.models import Order
@@ -1670,7 +1760,7 @@ def finalize_pending_order_to_paid(
                     claimable, why = _late_payment_tickets_claimable(order, ticket_ids)
                     if not claimable:
                         raise _LateNeedsRefund(why)
-                _finalize_group_sale_ticket_rows(ticket_ids)
+                _reclaim_sale_ticket_rows(order, ticket_ids)
                 ticket_ref = Ticket.objects.filter(pk=ticket_ids[0]).first() or ticket_ref
             elif order.held_ticket_id and order.held_quantity:
                 t = Ticket.objects.select_for_update().get(pk=order.held_ticket_id)

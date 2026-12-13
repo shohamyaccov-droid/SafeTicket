@@ -1075,7 +1075,7 @@ def payme_init_checkout(request):
         )
 
     # Store the PayMe SALE id (what get-sales filters on); transaction_id only as a fallback.
-    p_tid = (str(result.get('payme_sale_id') or '').strip()) or result.get('transaction_id')
+    p_tid = (str(result.get('payme_sale_id') or '').strip()) or str(result.get('transaction_id') or '').strip()
     payme_sale_url = result['payme_sale_url']
 
     if not p_tid:

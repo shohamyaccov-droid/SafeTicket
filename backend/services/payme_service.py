@@ -708,13 +708,17 @@ def confirm_payme_sale_status(
         if hit:
             return hit
 
-    if txn_id:
+    # Legacy/fallback stored ids (orders created before the sale-id fix may hold a
+    # transaction id): when get-sales finds nothing, retry get-transactions with the SAME
+    # id. The returned item must still match that exact id (and our merchant order id).
+    txn_lookup_id = txn_id or sale_id
+    if txn_lookup_id:
         hit = _try(
             _query_payme_endpoint(
                 cfg,
                 path='get-transactions',
                 api_key=seller_id,
-                payme_transaction_id=txn_id,
+                payme_transaction_id=txn_lookup_id,
                 wanted=wanted,
                 order_id=order_id,
             )
@@ -955,10 +959,15 @@ def _payme_item_ids(item: dict[str, Any]) -> set[str]:
 
 
 def _payme_item_merchant_order_matches(item: dict[str, Any], order_id: int | str | None) -> bool:
-    """If the item names a merchant/order id it must be exactly this order's pk."""
+    """
+    If the item carries OUR merchant order id it must equal this order's pk.
+
+    Only ``merchant_order_id`` / ``merchantOrderId`` are enforced. A generic ``order_id``
+    can be PayMe-internal (Apple Pay / wallets), so a mismatch there is only logged.
+    """
     if order_id in (None, ''):
         return True
-    for key in ('merchant_order_id', 'merchantOrderId', 'order_id', 'orderId'):
+    for key in ('merchant_order_id', 'merchantOrderId'):
         raw = item.get(key)
         if raw in (None, ''):
             continue
@@ -967,6 +976,20 @@ def _payme_item_merchant_order_matches(item: dict[str, Any], order_id: int | str
                 return False
         except (TypeError, ValueError):
             return False
+    for key in ('order_id', 'orderId'):
+        raw = item.get(key)
+        if raw in (None, ''):
+            continue
+        try:
+            same = int(str(raw).strip()) == int(order_id)
+        except (TypeError, ValueError):
+            same = False
+        if not same:
+            logger.warning(
+                'PayMe lookup item generic %s differs from order pk=%s (ignored: may be PayMe-internal)',
+                key,
+                order_id,
+            )
     return True
 
 

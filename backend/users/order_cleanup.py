@@ -208,36 +208,43 @@ MAX_PAYME_LOOKUPS_PER_RUN = 10
 
 def _payme_sale_payment_state(order: Order) -> str:
     """
-    Exact-match PayMe lookup of the order's STORED sale id.
+    Exact-match PayMe lookup of EVERY sale id bound to the order (current + earlier re-init ids).
 
-    Returns 'unpaid' (PayMe has no such sale, or it is pending/failed), 'paid'
-    (confirmed success) or 'unknown' (lookup error / authorized-only hold) — callers
-    must leave 'paid' and 'unknown' orders untouched.
+    Returns 'paid' if any is confirmed success, else 'authorized' if any is an
+    authorized-only hold, else 'unknown' if any lookup errored, else 'unpaid'
+    (every id missing / pending / failed). Only 'unpaid' may be cancelled.
     """
-    sale_id = (order.payme_transaction_id or '').strip()
-    if not sale_id:
+    from users.payments import order_payme_sale_ids
+
+    sale_ids = order_payme_sale_ids(order)
+    if not sale_ids:
         return 'unpaid'
     try:
         from services.payme_service import confirm_payme_sale_status
-
-        confirmed = confirm_payme_sale_status(payme_sale_id=sale_id, order_id=order.pk)
     except Exception:
-        logger.exception('PayMe expiry lookup crashed order_id=%s; leaving pending', order.pk)
         return 'unknown'
-    if not isinstance(confirmed, dict) or not confirmed.get('ok'):
-        logger.warning(
-            'PayMe expiry lookup unavailable order_id=%s error=%s; leaving pending',
-            order.pk,
-            (confirmed or {}).get('error') if isinstance(confirmed, dict) else None,
-        )
-        return 'unknown'
-    if not confirmed.get('found'):
-        return 'unpaid'
-    api_status = confirmed.get('status')
-    if api_status == 'success':
-        return 'paid'
-    if api_status == 'authorized':
-        return 'unknown'
+    states: list[str] = []
+    for sale_id in sale_ids:
+        try:
+            confirmed = confirm_payme_sale_status(payme_sale_id=sale_id, order_id=order.pk)
+        except Exception:
+            logger.exception('PayMe expiry lookup crashed order_id=%s; leaving pending', order.pk)
+            states.append('unknown')
+            continue
+        if not isinstance(confirmed, dict) or not confirmed.get('ok'):
+            logger.warning('PayMe expiry lookup unavailable order_id=%s; leaving pending', order.pk)
+            states.append('unknown')
+        elif not confirmed.get('found'):
+            states.append('unpaid')
+        elif confirmed.get('status') == 'success':
+            states.append('paid')
+        elif confirmed.get('status') == 'authorized':
+            states.append('authorized')
+        else:
+            states.append('unpaid')
+    for state in ('paid', 'authorized', 'unknown'):
+        if state in states:
+            return state
     return 'unpaid'
 
 
@@ -304,6 +311,15 @@ def cancel_abandoned_pending_payment_orders(
                 continue
             lookups += 1
             state = _payme_sale_payment_state(snapshot)
+            if state in ('paid', 'authorized'):
+                # PayMe has the money (or a hold) but the webhook may have been lost/lagged:
+                # finalize it (or flag needs_refund) instead of stranding a paid buyer.
+                try:
+                    from users.payments import reconcile_pending_payme_order_via_api
+
+                    reconcile_pending_payme_order_via_api(snapshot)
+                except Exception:
+                    logger.exception('expiry reconcile failed order_id=%s', snapshot.id)
             if state != 'unpaid':
                 skipped_payme_sale_pending += 1
                 logger.warning(
