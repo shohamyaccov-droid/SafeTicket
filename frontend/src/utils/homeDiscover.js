@@ -22,44 +22,17 @@ export const HOME_DISCOVER_ROW_ORDER = [
   'sports',
 ];
 
-const commonsFile = (filename) =>
-  `https://commons.wikimedia.org/wiki/Special:FilePath/${filename}?width=1200`;
-
-/** Official club crests (Hebrew Wikipedia infobox) for the sports season homepage row. */
-export const SPORT_TEAM_PLACEHOLDERS = {
-  'מכבי חיפה':
-    'https://upload.wikimedia.org/wikipedia/he/1/1e/%D7%A1%D7%9E%D7%9C_%D7%9E%D7%9B%D7%91%D7%99_%D7%97%D7%99%D7%A4%D7%94_2023.png',
-  'מכבי תל אביב': 'https://upload.wikimedia.org/wikipedia/he/4/45/Maccabi_Tel_Aviv_FC.png',
-  'בית"ר ירושלים': 'https://upload.wikimedia.org/wikipedia/he/3/31/BeitarJerusalemCrestStar2020.png',
-  'הפועל באר שבע': 'https://upload.wikimedia.org/wikipedia/he/e/eb/LogoOfHBS.png',
-  'הפועל תל אביב': 'https://upload.wikimedia.org/wikipedia/he/5/52/Hapoel_Tel_Aviv_Logo.png',
-  'הפועל ירושלים':
-    'https://upload.wikimedia.org/wikipedia/he/7/78/HapoelJerusalemFootballClubLogo2021.png',
-};
-
-/** Category fallbacks when the home/away team is not in SPORT_TEAM_PLACEHOLDERS. */
-export const SPORT_EVENT_PLACEHOLDERS = {
-  football: commonsFile('Ramat_Gan_Stadium_10.jpg'),
-  basketball: commonsFile('Ramat_Gan_Stadium_10.jpg'),
-};
-
+/**
+ * Sports events without a catalog image fall back to the card's gradient.
+ * Club crests and third-party photos are not hotlinked: they need a licence
+ * (see CLAUDE.md / legal review) and must be uploaded with source + credit.
+ */
 export const SPORT_EVENT_CATEGORIES = ['sport', 'football', 'basketball'];
 export const SEASON_SPORTS_CATEGORIES = ['football', 'basketball'];
 
-/** Attach a club-crest placeholder when the sports event has no image. */
+/** Kept for callers: returns the event unchanged (no unlicensed placeholder images). */
 export function applySportEventPlaceholder(ev) {
-  if (!ev) return ev;
-  if (ev.image_url || ev.artist_detail?.image_url) return ev;
-  const teamName = String(
-    ev.artist_detail?.name || ev.artist_name || ev.home_team || '',
-  ).trim();
-  const teamUrl = SPORT_TEAM_PLACEHOLDERS[teamName];
-  if (teamUrl) return { ...ev, image_url: teamUrl };
-  const cat = eventCategoryKey(ev);
-  return {
-    ...ev,
-    image_url: SPORT_EVENT_PLACEHOLDERS[cat] || SPORT_EVENT_PLACEHOLDERS.football,
-  };
+  return ev;
 }
 
 export function isSportEventCategory(ev) {
@@ -120,7 +93,24 @@ export function performerDisplayName(ev) {
 
 /** @param {object} ev */
 export function performerImageUrl(ev) {
-  return ev?.image_url || ev?.artist_detail?.image_url || ev?.artist_detail?.cover_image_url || '';
+  return (
+    ev?.image_url ||
+    ev?.artist_detail?.image_url ||
+    ev?.artist_detail?.cover_image_url ||
+    (typeof ev?.artist === 'object' ? ev.artist?.image_url : '') ||
+    ''
+  );
+}
+
+/** Photo for a single-event card: event image first, then the artist photo (same order as the event page hero). */
+export function eventCardImageUrl(ev) {
+  return (
+    ev?.image_url ||
+    ev?.image ||
+    ev?.artist_detail?.image_url ||
+    (typeof ev?.artist === 'object' ? ev.artist?.image_url || ev.artist?.image : '') ||
+    ''
+  );
 }
 
 /** @param {object} ev */

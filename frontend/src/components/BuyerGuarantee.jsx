@@ -91,13 +91,13 @@ const FEATURES = [
     id: 'community',
     icon: IconCommunityVerified,
     headline: 'קהילה אמינה',
-    exactDesktop: 'קהילה אמינה: כל מוכר עובר אימות זהות מקיף.',
+    exactDesktop: 'קהילה אמינה: כל כרטיס נבדק ומאושר על ידי הצוות לפני שהוא מתפרסם.',
   },
   {
     id: 'secure',
     icon: IconSecureLock,
     headline: 'קנייה מאובטחת',
-    exactDesktop: 'קנייה מאובטחת: הצטרפו למאות שקונים ומוכרים כרטיסים בבטחה בכל יום.',
+    exactDesktop: 'קנייה מאובטחת: תשלום בסליקה מאובטחת, והכסף מוגן אצלנו עד אחרי האירוע.',
   },
 ];
 

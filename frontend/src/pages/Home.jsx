@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { eventHref } from '../utils/eventSeo';
 import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from '../utils/siteSeo';
 import { PUBLIC_SITE_ORIGIN } from '../utils/publicSite';
@@ -12,11 +12,8 @@ import EventsPageSkeleton from '../components/skeletons/EventsPageSkeleton';
 import EmptyState from '../components/EmptyState';
 import EventCard from '../components/EventCard';
 import PerformerCard from '../components/PerformerCard';
-import BuyerGuarantee from '../components/BuyerGuarantee';
 import NumeralSteps from '../components/NumeralSteps';
 import TrustTransparency from '../components/TrustTransparency';
-import { ESCROW_RELEASE_HOURS, SELLER_FEE_PERCENT } from '../config/legalConfig';
-import { toastError } from '../utils/toast';
 import {
   groupEventsByPerformer,
   sortPerformersByDemand,
@@ -48,6 +45,52 @@ const HOME_ROW_ACCENT_OFFSET = {
   standup: 3,
   sports: 5,
 };
+
+const trustIconProps = {
+  width: 24,
+  height: 24,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.8,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+};
+
+function IconEscrow() {
+  return (
+    <svg {...trustIconProps} aria-hidden="true">
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2.2" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+      <path d="M9.6 15.2l1.8 1.8 3.2-3.4" />
+    </svg>
+  );
+}
+
+function IconRefund() {
+  return (
+    <svg {...trustIconProps} aria-hidden="true">
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5" />
+      <path d="M4.5 4.5v4h4" />
+      <path d="M12 8.5v4l2.4 1.4" />
+    </svg>
+  );
+}
+
+function IconPriceCap() {
+  return (
+    <svg {...trustIconProps} aria-hidden="true">
+      <path d="M3.8 12.3V5.6c0-.9.7-1.6 1.6-1.6h6.7l8 8a1.6 1.6 0 0 1 0 2.3l-5.4 5.4a1.6 1.6 0 0 1-2.3 0z" />
+      <circle cx="8.4" cy="8.4" r="1.2" />
+    </svg>
+  );
+}
+
+const HERO_TRUST_ITEMS = [
+  { id: 'escrow', icon: IconEscrow, text: 'כסף בנאמנות עד אחרי האירוע' },
+  { id: 'refund', icon: IconRefund, text: 'החזר מלא אם הכרטיס לא תקין' },
+  { id: 'price', icon: IconPriceCap, text: 'מחיר עד המחיר המקורי' },
+];
 
 const RECOMMENDED_ROW_SUBTITLE = 'הצטרפו לרשימת ההמתנה וקבלו עדכון ראשונים';
 
@@ -214,9 +257,6 @@ const Home = () => {
         setSeasonSportsEvents([]);
         setArtists([]);
         setRecommendedArtists([]);
-        if (!aborted) {
-          toastError('לא ניתן לטעון את דף הבית. נסו לרענן או לבדוק את החיבור.');
-        }
       } finally {
         clear();
         if (!cancelled) setLoading(false);
@@ -486,7 +526,13 @@ const Home = () => {
     if (!items?.length) return null;
 
     return (
-      <section className="home-ticket-section" aria-labelledby={`row-${id}`} data-home-row={id}>
+      <section
+        className={`home-ticket-section${items.length <= 3 ? ' home-ticket-section--few' : ''}${
+          items.length === 1 ? ' home-ticket-section--single' : ''
+        }`}
+        aria-labelledby={`row-${id}`}
+        data-home-row={id}
+      >
         <div className="home-ticket-head">
           <div className="home-ticket-heading">
             <h2 id={`row-${id}`} className="h2">
@@ -537,6 +583,7 @@ const Home = () => {
                     singleEvent={singleEv}
                     city={sharedEventCity(group.events)}
                     gradientIndex={index + accentOffset}
+                    imageUrl={group.imageUrl}
                     waitlistOnly={Boolean(group.waitlistOnly)}
                     waitlistCount={Number(group.waitlistCount) || 0}
                     onNavigate={() => handlePerformerNavigate(group)}
@@ -563,30 +610,14 @@ const Home = () => {
   return (
     <div className="home-container">
       <HomeSeo />
-      {loadError && (
-        <div className="home-fetch-banner" role="alert">
-          <p>
-            {loadError === 'timeout'
-              ? 'הטעינה ארכה יותר מדי (ייתכן שהשרת מתעורר). נסו שוב.'
-              : 'לא הצלחנו לטעון את האירועים. בדקו את החיבור ונסו שוב.'}
-          </p>
-          <button type="button" className="home-retry-button" onClick={() => setRetryKey((k) => k + 1)}>
-            נסה שוב
-          </button>
-        </div>
-      )}
-
-      <section className="hero-search-section">
+      <section className="hero-search-section" aria-label="חיפוש כרטיסים">
         <div className="hero-light-veil" aria-hidden="true">
           <span className="hero-light-veil__orb hero-light-veil__orb--a" />
           <span className="hero-light-veil__orb hero-light-veil__orb--b" />
-          <span className="hero-light-veil__grain" />
         </div>
         <div className="hero-stack">
           <div className="hero-content">
-            <span className="hero-sabbath-badge">אתר שומר שבת</span>
-            <p className="hero-eyebrow">TradeTix</p>
-            <p className="hero-blessing">הכל בחסדי השם יתברך</p>
+            <p className="hero-eyebrow">אתר שומר שבת · בחסדי השם יתברך</p>
             <h1 className="hero-title">מצאו את הכרטיסים המושלמים</h1>
             <div className="search-wrapper">
               <input
@@ -621,21 +652,49 @@ const Home = () => {
                 />
               </svg>
             </div>
-            <ul className="hero-trust-signals">
-              <li>נאמנות {ESCROW_RELEASE_HOURS} שעות אחרי האירוע</li>
-              <li>עמלת מוכר {SELLER_FEE_PERCENT}%</li>
-            </ul>
+            <Link to="/buyer-guarantee" className="hero-trust-strip" data-testid="hero-trust-strip">
+              <ul>
+                {HERO_TRUST_ITEMS.map(({ id, icon: Icon, text }) => (
+                  <li key={id}>
+                    <span className="hero-trust-strip__icon" aria-hidden="true">
+                      <Icon />
+                    </span>
+                    <span className="hero-trust-strip__text">{text}</span>
+                  </li>
+                ))}
+              </ul>
+            </Link>
+            <p className="hero-disclaimer">
+              TradeTix היא זירת סחר עצמאית לכרטיסים מיד שנייה ואינה הקופה הראשית של האירועים.
+            </p>
           </div>
         </div>
-        <aside className="hero-buyer-guarantee" aria-label="ביטחון קונים">
-          <BuyerGuarantee />
-        </aside>
       </section>
-      <NumeralSteps />
-      <TrustTransparency />
+      <TrustTransparency metricsOnly />
 
       <section ref={resultsRef} className="home-layout" aria-label="אירועים ואמנים">
-        {inventoryEvents.length === 0 &&
+        {loadError ? (
+          <div className="home-empty-wrap home-layout__rows">
+            <div className="home-load-error" role="alert">
+              <span className="home-load-error__icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.75" />
+                  <path d="M12 7.5v5.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+                  <circle cx="12" cy="16.4" r="1.1" fill="currentColor" />
+                </svg>
+              </span>
+              <h2 className="home-load-error__title">לא הצלחנו לטעון את האירועים</h2>
+              <p className="home-load-error__text">
+                {loadError === 'timeout'
+                  ? 'הטעינה ארכה יותר מדי (ייתכן שהשרת מתעורר). נסו שוב.'
+                  : 'בדקו את החיבור לאינטרנט ונסו שוב.'}
+              </p>
+              <button type="button" className="home-retry-button" onClick={() => setRetryKey((k) => k + 1)}>
+                נסו שוב
+              </button>
+            </div>
+          </div>
+        ) : inventoryEvents.length === 0 &&
         allPerformers.length === 0 &&
         seasonSportsDisplayEvents.length === 0 ? (
           <div className="home-empty-wrap home-layout__rows">
@@ -673,6 +732,7 @@ const Home = () => {
           </div>
         )}
       </section>
+      <NumeralSteps />
 
       {datePickGroup ? (
         <div

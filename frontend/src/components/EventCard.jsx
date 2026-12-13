@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { formatTicketStubDate } from '../utils/eventLocalTime';
 import { eventHref } from '../utils/eventSeo';
 import { sellTicketsPathForEvent } from '../utils/sellEventPrefill';
+import { eventCardImageUrl } from '../utils/homeDiscover';
 import HomeTicketStub from './HomeTicketStub';
 
 /**
@@ -16,6 +17,7 @@ export default function EventCard({
   variant = 'default',
   hasListings,
   gradientIndex = 0,
+  imageUrl = '',
 }) {
   void formatEventDateHe;
   void variant;
@@ -41,6 +43,7 @@ export default function EventCard({
       dateLabel={when?.primary || ''}
       dateSub={when?.sub || ''}
       gradientIndex={gradientIndex}
+      imageUrl={imageUrl || eventCardImageUrl(event)}
       waitlistCount={Number(event?.waitlist_count) || 0}
       onActivate={onNavigate}
     >

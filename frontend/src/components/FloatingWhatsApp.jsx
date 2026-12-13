@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useScrollAway } from '../hooks/useScrollAway';
 import './FloatingWhatsApp.css';
 
 /** Dedicated TradeTix WhatsApp Business support link (pre-filled Hebrew greeting). */
@@ -10,41 +10,7 @@ const WHATSAPP_SUPPORT_HREF =
  * Hides while the user scrolls down so it never covers purchase CTAs; returns on scroll-up or idle.
  */
 const FloatingWhatsApp = () => {
-  const [away, setAway] = useState(false);
-
-  useEffect(() => {
-    let lastY = window.scrollY || 0;
-    let ticking = false;
-    let idleTimer = 0;
-
-    const reveal = () => setAway(false);
-
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(() => {
-        const y = window.scrollY || 0;
-        const dy = y - lastY;
-        if (y < 32) {
-          setAway(false);
-        } else if (dy > 10) {
-          setAway(true);
-        } else if (dy < -10) {
-          setAway(false);
-        }
-        lastY = y;
-        ticking = false;
-        window.clearTimeout(idleTimer);
-        idleTimer = window.setTimeout(reveal, 1400);
-      });
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.clearTimeout(idleTimer);
-    };
-  }, []);
+  const away = useScrollAway();
 
   return (
     <a

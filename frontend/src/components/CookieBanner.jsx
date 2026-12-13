@@ -16,13 +16,13 @@ export default function CookieBanner() {
     const el = bannerRef.current;
     if (!el) return undefined;
     const apply = () => {
-      root.style.setProperty('--tt-cookie-offset', `${el.offsetHeight + 24}px`);
+      root.style.setProperty('--tt-cookie-offset', `${el.offsetHeight}px`);
     };
     apply();
-    const observer = new ResizeObserver(apply);
-    observer.observe(el);
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(apply) : null;
+    observer?.observe(el);
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       root.style.removeProperty('--tt-cookie-offset');
     };
   }, [open]);
@@ -42,14 +42,13 @@ export default function CookieBanner() {
 
   return (
     <div ref={bannerRef} className="cookie-banner" dir="rtl" role="dialog" aria-label="הגדרות עוגיות">
-      <p>
-        אנו משתמשים בעוגיות חיוניות להפעלת האתר ובעוגיות מדידה ושיווק (Google, Meta, PostHog) לשיפור
-        השירות והתאמת מודעות. המשך הגלישה מהווה הסכמה, וניתן להשבית עוגיות לא-חיוניות בכל עת.{' '}
-        <Link to="/privacy#cookies">מדיניות העוגיות</Link>
+      <p className="cookie-banner__text">
+        אנו משתמשים בעוגיות לתפעול, מדידה ושיווק.{' '}
+        <Link to="/privacy#cookies" aria-label="הגדרות ומדיניות עוגיות">הגדרות</Link>
       </p>
       <div className="cookie-banner__actions">
         <button type="button" className="cookie-banner__primary" onClick={() => choose('accepted')}>
-          הבנתי / אישור
+          אישור
         </button>
         <button type="button" className="cookie-banner__secondary" onClick={() => choose('essential_only')}>
           חיוניות בלבד

@@ -235,7 +235,7 @@
 
 .ta .n-unit {
   font-family: 'Heebo', 'Assistant', sans-serif;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0;
   color: #f8fafc;
@@ -248,7 +248,38 @@
 
 .ta .l {
   font-size: 12px;
+  font-weight: 600;
   color: #E3EEFF;
+}
+
+/* Photo variant: the stub's left panel shows the artist/event photo; gradient stays behind as fallback */
+.ta--photo {
+  width: 128px;
+}
+
+.ta .ta-img {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+/* Scrim keeps the date and label readable on any photo */
+.ta--photo::after {
+  background: linear-gradient(180deg, rgba(8, 16, 44, 0.45) 0%, rgba(8, 16, 44, 0.12) 38%, rgba(8, 16, 44, 0.72) 100%);
+}
+
+.ta--photo::before {
+  display: none;
+}
+
+.ta--photo .n,
+.ta--photo .l {
+  text-shadow: 0 1px 6px rgba(8, 16, 44, 0.55);
 }
 
 .td {
@@ -293,7 +324,7 @@
 }
 
 .tb .nm {
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.3px;
@@ -307,8 +338,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
-  color: #4A5B85;
+  font-size: 14px;
+  color: #3f4f78;
   margin-top: 4px;
 }
 
@@ -322,10 +353,21 @@
 }
 
 .tb .wl-note {
-  margin-top: 6px;
-  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #FFF4E5;
+  color: #8A4A06;
+  font-size: 14px;
   font-weight: 700;
-  color: #B45309;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tb .bt {
@@ -347,8 +389,9 @@
   padding: 0 16px;
   border-radius: 10px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 14px;
   font-family: inherit;
+  white-space: nowrap;
   border: 1px solid transparent;
   cursor: pointer;
   background: #2563EB;
@@ -419,8 +462,8 @@
   }
 
   .tk {
-    flex: 0 0 82%;
-    max-width: 320px;
+    flex: 0 0 86%;
+    max-width: 340px;
     min-height: 140px;
   }
 
@@ -430,8 +473,17 @@
     overflow: hidden;
   }
 
+  .ta--photo {
+    width: 104px;
+  }
+
+  .tk .btn {
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+
   .ta .l {
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.2;
     white-space: normal;
   }
@@ -445,7 +497,7 @@
   }
 
   .ta .n-unit {
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .ta .n--soon {
@@ -461,11 +513,30 @@
   }
 
   .tb .nm {
-    font-size: 17px;
+    font-size: 18px;
+  }
+
+  .home-ticket-section {
+    margin-bottom: 0.5rem;
   }
 
   .home-ticket-section .rail {
     margin: 0;
-    padding: 10px 0 24px;
+    padding: 10px 0 16px;
+  }
+}
+
+/* Rails with only a few cards: no scroll arrows on desktop, a lone card gets a deliberate width */
+@media (min-width: 901px) {
+  .home-ticket-section--few .home-ticket-arrows {
+    display: none;
+  }
+
+  .home-ticket-section--few .rail {
+    cursor: default;
+  }
+
+  .home-ticket-section--single .tk {
+    flex-basis: 440px;
   }
 }

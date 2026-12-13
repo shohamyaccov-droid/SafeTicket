@@ -282,3 +282,13 @@ textarea {
   padding-right: 1.5rem;
 }
 
+
+
+/* Mobile: text fields at 16px+ so iOS Safari does not zoom on focus */
+@media (max-width: 768px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='submit']):not([type='button']),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}

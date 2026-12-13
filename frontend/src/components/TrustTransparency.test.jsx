@@ -67,4 +67,20 @@ describe('TrustTransparency', () => {
     expect(screen.getByRole('link', { name: /וואטסאפ/ })).toHaveAttribute('href', 'https://wa.me/972557214170');
     expect(screen.queryByText('עסקאות שהושלמו')).not.toBeInTheDocument();
   });
+
+  it('metricsOnly renders nothing without real metrics and hides the static guarantees', async () => {
+    siteAPI.getTrustStats.mockRejectedValue(new Error('offline'));
+    const { container } = render(<TrustTransparency metricsOnly />);
+    await Promise.resolve();
+    expect(container.querySelector('[data-testid="trust-transparency"]')).toBeNull();
+  });
+
+  it('metricsOnly shows only measured numbers', async () => {
+    siteAPI.getTrustStats.mockResolvedValue({
+      data: { completed_orders: { available: true, value: 40 } },
+    });
+    render(<TrustTransparency metricsOnly />);
+    expect(await screen.findByText('עסקאות שהושלמו')).toBeInTheDocument();
+    expect(screen.queryByText('החזר מלא')).not.toBeInTheDocument();
+  });
 });

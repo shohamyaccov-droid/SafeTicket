@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useScrollAway } from '../hooks/useScrollAway';
 import './AccessibilityWidget.css';
 
 const STORAGE_KEY = 'tradetix_a11y_prefs_v1';
@@ -68,6 +69,8 @@ export default function AccessibilityWidget() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
+  const away = useScrollAway();
+
   const cycleText = () => {
     const order = ['normal', 'large', 'xlarge'];
     const i = order.indexOf(prefs.text);
@@ -81,7 +84,7 @@ export default function AccessibilityWidget() {
       <a href="#main-content" className="a11y-skip-link">
         דלג לתוכן הראשי
       </a>
-      <div className="a11y-widget" dir="rtl">
+      <div className={`a11y-widget${away && !open ? ' a11y-widget--away' : ''}`} dir="rtl">
         <button
           type="button"
           className="a11y-widget__fab"

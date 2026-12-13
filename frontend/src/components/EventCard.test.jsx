@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import EventCard from './EventCard';
@@ -68,5 +68,40 @@ describe('EventCard dual CTAs and FOMO', () => {
     expect(screen.getByText('היסטריה')).toBeInTheDocument();
     expect(screen.getByText('ירושלים')).toBeInTheDocument();
     expect(screen.queryByText('היסטריה - ירושלים')).not.toBeInTheDocument();
+  });
+});
+
+describe('EventCard photo and waitlist pill', () => {
+  it('shows a compact single-line waitlist pill and hides it at zero', () => {
+    const { unmount } = renderCard({ event: { ...event, waitlist_count: 2 } });
+    expect(screen.getByText('2 ממתינים לכרטיס')).toBeInTheDocument();
+    expect(screen.queryByText(/ברשימת ההמתנה/)).not.toBeInTheDocument();
+    unmount();
+    const one = renderCard({ event: { ...event, waitlist_count: 1 } });
+    expect(screen.getByText('אדם אחד ממתין')).toBeInTheDocument();
+    one.unmount();
+    renderCard({ event: { ...event, waitlist_count: 0 } });
+    expect(screen.queryByText(/ממתינ/)).not.toBeInTheDocument();
+  });
+
+  it('renders a lazy decorative photo from the event or its artist and falls back to the letter on error', () => {
+    const { container } = renderCard({
+      event: { ...event, image_url: '', artist_detail: { image_url: 'https://cdn.example.com/a.jpg' } },
+    });
+    const img = container.querySelector('img.ta-img');
+    expect(img).not.toBeNull();
+    expect(img).toHaveAttribute('src', 'https://cdn.example.com/a.jpg');
+    expect(img).toHaveAttribute('alt', '');
+    expect(img).toHaveAttribute('loading', 'lazy');
+    expect(img).toHaveAttribute('decoding', 'async');
+    fireEvent.error(img);
+    expect(container.querySelector('img.ta-img')).toBeNull();
+    expect(container.querySelector('.ta .lt')).not.toBeNull();
+  });
+
+  it('keeps the gradient and letter when there is no image', () => {
+    const { container } = renderCard();
+    expect(container.querySelector('img.ta-img')).toBeNull();
+    expect(container.querySelector('.ta .lt')).not.toBeNull();
   });
 });

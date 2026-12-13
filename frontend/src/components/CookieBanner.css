@@ -1,54 +1,86 @@
 .cookie-banner {
   position: fixed;
   z-index: 14000;
-  inset-inline: 12px;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  max-width: 720px;
-  margin-inline: auto;
+  inset-inline: 0;
+  bottom: 0;
   box-sizing: border-box;
-  padding: 1rem 1.1rem;
-  border-radius: 16px;
-  background: #0f172a;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+  background: #0b1b4a;
   color: #f8fafc;
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 -8px 24px rgba(11, 27, 74, 0.18);
 }
 
-.cookie-banner p {
-  margin: 0 0 0.85rem;
-  line-height: 1.55;
-  font-size: 0.92rem;
+.cookie-banner__text {
+  margin: 0;
+  flex: 1 1 18rem;
+  min-width: 0;
+  line-height: 1.4;
+  font-size: 0.875rem;
 }
 
 .cookie-banner a {
   color: #bfdbfe;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .cookie-banner__actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+  flex: 0 0 auto;
+  gap: 0.5rem;
 }
 
 .cookie-banner__primary,
 .cookie-banner__secondary {
   min-height: 44px;
-  padding: 0.55rem 1rem;
+  padding: 0.4rem 1rem;
   border-radius: 10px;
+  font-size: 0.9375rem;
   font-weight: 800;
   font-family: inherit;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .cookie-banner__primary {
-  border: none;
-  background: #0045af;
-  color: #fff;
+  border: 1px solid transparent;
+  background: #fff;
+  color: #0b1b4a;
 }
 
 .cookie-banner__secondary {
-  border: 1px solid #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.45);
   background: transparent;
-  color: #e2e8f0;
+  color: #f1f5f9;
+}
+
+@media (max-width: 520px) {
+  .cookie-banner__actions {
+    width: 100%;
+  }
+
+  .cookie-banner__primary,
+  .cookie-banner__secondary {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 900px) {
+  .cookie-banner {
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+
+  .cookie-banner__text {
+    flex: 0 1 auto;
+  }
 }
 
 .privacy-notice-snippet {

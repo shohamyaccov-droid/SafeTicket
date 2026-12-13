@@ -1,5 +1,7 @@
 /* eslint-disable react/prop-types */
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { getFullImageUrl } from '../utils/formatters';
 import './HomeTicketStub.css';
 
 const STUB_GRADIENTS = [
@@ -38,6 +40,13 @@ function titleWithoutRepeatedCity(title, city) {
   return next || name;
 }
 
+/** Compact single-line waitlist pill copy. Real numbers only; empty string when nobody waits. */
+function waitlistPillLabel(count) {
+  const n = Number(count);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  return n === 1 ? 'אדם אחד ממתין' : `${n} ממתינים לכרטיס`;
+}
+
 /**
  * Shared homepage ticket-stub. Callers own the CTA children, labels, and navigation.
  */
@@ -48,6 +57,7 @@ export default function HomeTicketStub({
   dateLabel = '',
   dateSub = '',
   gradientIndex = 0,
+  imageUrl = '',
   waitlistCount = 0,
   href = '',
   onActivate,
@@ -58,6 +68,13 @@ export default function HomeTicketStub({
   const hasCount = !when && typeof count === 'number' && Number.isFinite(count) && count > 1;
   const cityLabel = String(city || '').trim();
   const displayTitle = titleWithoutRepeatedCity(title, cityLabel);
+  const photoSrc = imageUrl ? getFullImageUrl(imageUrl) || '' : '';
+  const [failedSrc, setFailedSrc] = useState('');
+  useEffect(() => {
+    setFailedSrc('');
+  }, [photoSrc]);
+  const showPhoto = Boolean(photoSrc) && failedSrc !== photoSrc;
+  const waitlistLabel = waitlistPillLabel(waitlistCount);
 
   const onPointerMove = (event) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -70,8 +87,21 @@ export default function HomeTicketStub({
 
   const inner = (
     <>
-      <div className="ta" style={{ background: ticketGradient(gradientIndex) }}>
-        {letter ? (
+      <div
+        className={`ta${showPhoto ? ' ta--photo' : ''}`}
+        style={{ background: ticketGradient(gradientIndex) }}
+      >
+        {showPhoto ? (
+          <img
+            className="ta-img"
+            src={photoSrc}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => setFailedSrc(photoSrc)}
+          />
+        ) : null}
+        {letter && !showPhoto ? (
           <span className="lt" aria-hidden="true">
             {letter}
           </span>
@@ -96,12 +126,9 @@ export default function HomeTicketStub({
         <div>
           <div className="nm">{displayTitle}</div>
           {cityLabel ? <div className="ct">{cityLabel}</div> : null}
-          {Number(waitlistCount) > 0 ? (
+          {waitlistLabel ? (
             <div className="wl-note">
-              🔥{' '}
-              {Number(waitlistCount) === 1
-                ? 'אדם אחד כבר ממתין ברשימת ההמתנה'
-                : `${Number(waitlistCount)} אנשים כבר ממתינים ברשימת ההמתנה`}
+              <span aria-hidden="true">🔥</span> {waitlistLabel}
             </div>
           ) : null}
         </div>

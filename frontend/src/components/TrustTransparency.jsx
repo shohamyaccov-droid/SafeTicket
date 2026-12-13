@@ -3,7 +3,9 @@ import { siteAPI } from '../services/api';
 import { buildTrustCards } from '../utils/trustTransparencyCards';
 import './TrustTransparency.css';
 
-export default function TrustTransparency() {
+/** @param {{ metricsOnly?: boolean }} props metricsOnly: show only real measured numbers (no static commitment cards) and hide when there are none. */
+// eslint-disable-next-line react/prop-types
+export default function TrustTransparency({ metricsOnly = false }) {
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
@@ -21,7 +23,9 @@ export default function TrustTransparency() {
     };
   }, []);
 
-  const cards = buildTrustCards(stats);
+  const allCards = buildTrustCards(stats);
+  const cards = metricsOnly ? allCards.filter((card) => card.kind === 'metric') : allCards;
+  if (metricsOnly && cards.length === 0) return null;
 
   return (
     <section
@@ -34,7 +38,9 @@ export default function TrustTransparency() {
         שקיפות ונתוני אמת
       </h2>
       <p className="trust-transparency__lead">
-        מוצגים רק נתונים מהמערכת. בלי מדגם מספיק נשארות ההתחייבויות — בלי אפסים ובלי מספרים מומצאים.
+        {metricsOnly
+          ? 'נתונים אמיתיים מהמערכת בלבד, בלי הערכות ובלי מספרים מומצאים.'
+          : 'מוצגים רק נתונים מהמערכת. בלי מדגם מספיק נשארות ההתחייבויות — בלי אפסים ובלי מספרים מומצאים.'}
       </p>
       <ul className="trust-transparency__grid">
         {cards.map((card) => (
