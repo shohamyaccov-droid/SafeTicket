@@ -3645,3 +3645,10 @@ html.a11y-no-animations .event-details-container--map-sheet .venue-map-recede-ov
     --event-nav-offset: 0px !important;
   }
 }
+
+/* No event image: on phones skip the empty placeholder block so title, date and tickets come first. */
+@media (max-width: 640px) {
+  .event-hero-card--no-image .event-hero-media {
+    display: none;
+  }
+}

@@ -55,6 +55,7 @@ import {
 } from '../utils/priceFormat';
 import BuyerListingPrice from '../components/BuyerListingPrice';
 import { formatExactAmountForCurrency } from '../utils/priceFormat';
+import { waitlistBadgeLabel } from '../components/home/homeLuxUtils';
 import { getFullImageUrl } from '../utils/formatters';
 import { toastError } from '../utils/toast';
 import { apiErrorMessageHe } from '../utils/apiErrors';
@@ -1463,7 +1464,10 @@ const EventDetailsPage = () => {
         <button type="button" onClick={() => navigate(-1)} className="back-button" aria-label="חזרה לעמוד הקודם">
           ← חזרה
         </button>
-        <section className="event-hero-card" aria-labelledby="event-hero-title">
+        <section
+          className={`event-hero-card${showHeroFallback ? ' event-hero-card--no-image' : ''}`}
+          aria-labelledby="event-hero-title"
+        >
           <div className="event-hero-media">
             {showHeroFallback ? (
               <div className="event-hero-fallback" dir="rtl" role="img" aria-label={heroAlt}>
@@ -1485,7 +1489,7 @@ const EventDetailsPage = () => {
           <div className="event-hero-body">
             {Number(event.waitlist_count) > 0 ? (
               <p className="event-hero-waiting" data-testid="event-hero-waiting">
-                {Number(event.waitlist_count)} ממתינים לכרטיס
+                {waitlistBadgeLabel(Number(event.waitlist_count))}
               </p>
             ) : null}
             <h1 id="event-hero-title" className="event-hero-title">{event.name}</h1>
