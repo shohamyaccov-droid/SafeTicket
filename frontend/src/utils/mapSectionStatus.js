@@ -84,3 +84,111 @@ export function classifyMapBlockRows(rows) {
   if (list.some(mapRowIsTaken)) return 'taken';
   return 'empty';
 }
+
+/* ------------------------------------------------------------------ */
+/* Shared section visual states (price tiers, labels, a11y helpers)    */
+/* ------------------------------------------------------------------ */
+
+/** Lux palette: cheap = light, expensive = deep accent. Text on tier 3 must be light. */
+export const MAP_TIER_FILLS = Object.freeze({
+  1: '#c7d5f7',
+  2: '#8aa3e6',
+  3: '#1f3fa8',
+});
+export const MAP_TIER_LABEL_COLORS = Object.freeze({
+  1: '#0b1a4a',
+  2: '#0b1a4a',
+  3: '#ffffff',
+});
+/** No-tickets: light grey base + diagonal hatch (pattern id is per-map via MapHatchDefs). */
+export const MAP_FILL_NO_TICKETS = '#e5e7eb';
+export const MAP_COLOR_NIGHT = '#040b1f';
+export const MAP_COLOR_ACCENT = '#1f3fa8';
+export const MAP_COLOR_COPPER = '#c9773a';
+
+function finitePrices(prices) {
+  return (Array.isArray(prices) ? prices : [])
+    .map((p) => (typeof p === 'string' ? parseFloat(p) : p))
+    .filter((p) => typeof p === 'number' && Number.isFinite(p) && p >= 0)
+    .sort((a, b) => a - b);
+}
+
+/**
+ * Terciles of this event's per-section minimum prices.
+ * Returns the upper bounds of tier 1 and tier 2 (inclusive); everything above is tier 3.
+ * @param {Array<number|string|null|undefined>} sectionMinPrices
+ * @returns {{ t1: number, t2: number } | null} null when there are no prices
+ */
+export function computePriceTiers(sectionMinPrices) {
+  const sorted = finitePrices(sectionMinPrices);
+  const n = sorted.length;
+  if (n === 0) return null;
+  const at = (frac) => sorted[Math.min(n - 1, Math.max(0, Math.ceil(n * frac) - 1))];
+  return { t1: at(1 / 3), t2: at(2 / 3) };
+}
+
+/** @returns {1|2|3} tier for a price (1 = cheapest). Missing tiers/price -> 1. */
+export function getPriceTier(price, tiers) {
+  const p = typeof price === 'string' ? parseFloat(price) : price;
+  if (!tiers || typeof p !== 'number' || !Number.isFinite(p)) return 1;
+  if (p <= tiers.t1) return 1;
+  if (p <= tiers.t2) return 2;
+  return 3;
+}
+
+/**
+ * Single state for a section.
+ * @returns {'selected'|'has-tickets'|'no-tickets'}
+ */
+export function getSectionVisualState({ hasTickets, isSelected }) {
+  if (!hasTickets) return 'no-tickets';
+  return isSelected ? 'selected' : 'has-tickets';
+}
+
+/** Index of the cheapest price among entries; ties all count as cheapest (returns the min value). */
+export function cheapestPrice(sectionMinPrices) {
+  const sorted = finitePrices(sectionMinPrices);
+  return sorted.length ? sorted[0] : null;
+}
+
+/**
+ * Hebrew accessible name for a map section.
+ * "גוש 12, החל מ-240 ₪, 6 כרטיסים" / "גוש 12, אין כרטיסים"
+ * @param {{ name: string, minPrice?: number|null, count?: number|null, currencySymbol?: string, prefix?: string }} p
+ */
+export function formatSectionAriaLabel({
+  name,
+  minPrice = null,
+  count = null,
+  currencySymbol = '₪',
+  prefix = 'גוש',
+}) {
+  const base = `${prefix ? `${prefix} ` : ''}${String(name ?? '').trim()}`.trim();
+  const n = Number(count);
+  const hasCount = Number.isFinite(n) && n > 0;
+  const price = typeof minPrice === 'string' ? parseFloat(minPrice) : minPrice;
+  const hasPrice = typeof price === 'number' && Number.isFinite(price);
+  if (!hasCount && !hasPrice) return `${base}, אין כרטיסים`;
+  const parts = [base];
+  if (hasPrice) {
+    const shown = Number.isInteger(price) ? String(price) : price.toFixed(2);
+    parts.push(`החל מ-${shown} ${currencySymbol}`);
+  }
+  if (hasCount) parts.push(n === 1 ? 'כרטיס אחד' : `${n} כרטיסים`);
+  return parts.join(', ');
+}
+
+/** Text for the polite aria-live region. */
+export function formatSelectionAnnouncement(label) {
+  return label ? `נבחר ${label}` : '';
+}
+
+/** Enter / Space activation for role="button" SVG elements. */
+export function activateOnKey(handler) {
+  return (e) => {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      handler(e);
+    }
+  };
+}

@@ -3,13 +3,6 @@
   transform-box: fill-box;
 }
 
-.bloomfield-stadium-section.is-hover {
-  transform: scale(1.03);
-}
-
-.bloomfield-stadium-section.is-active {
-  filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.3));
-}
 
 .bloomfield-map-shell {
   display: flex;
@@ -76,7 +69,7 @@
   }
 
   .bloomfield-map-root {
-    min-height: 330px !important;
+    min-height: 0 !important;
     max-height: min(62vh, 520px) !important;
     border-radius: 0.85rem !important;
     border-color: #eef2f7 !important;
@@ -96,7 +89,7 @@
   }
 
   .bloomfield-map-root {
-    min-height: 360px !important;
+    min-height: 0 !important;
     max-height: min(66vh, 560px) !important;
   }
 }

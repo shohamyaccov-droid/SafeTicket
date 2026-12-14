@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { currencySymbol, formatListingAmountForCurrency } from '../utils/priceFormat';
 import {
   VIEWBOX,
@@ -9,17 +9,21 @@ import {
   CAESAREA_SELECTABLE_COUNT,
 } from '../utils/caesareaGeometry';
 import {
-  MAP_FILL_AVAILABLE,
-  MAP_FILL_TAKEN,
   MAP_TAKEN_BUBBLE_LABEL,
+  MAP_TIER_FILLS,
+  MAP_TIER_LABEL_COLORS,
+  computePriceTiers,
+  getPriceTier,
+  cheapestPrice,
+  formatSectionAriaLabel,
+  formatSelectionAnnouncement,
+  activateOnKey,
 } from '../utils/mapSectionStatus';
+import { MapHatchDefs, MapFooter, MapLiveRegion } from './VenueMapChrome';
 import './InteractiveMenoraMap.css';
 import './CaesareaMap.css';
 
-/** Empty-section fills by tier (premium sky depth). Ticket / active colors stay elsewhere. */
-function emptyTierFill() {
-  return '#bae6fd'; // sky-200
-}
+const HATCH_ID = 'caesarea-no-tickets';
 
 const CaesareaMap = ({
   activeSection,
@@ -39,6 +43,41 @@ const CaesareaMap = ({
     setZoomLevel((prev) => Math.max(prev - 0.2, 0.5));
   }, []);
 
+  const handleZoomReset = useCallback(() => setZoomLevel(1), []);
+
+  /** Per-section min price (buyable only) -> tiers, cheapest, and aria summaries. */
+  const priceById = useMemo(() => {
+    const out = {};
+    for (const section of CAESAREA_SECTIONS) {
+      const meta = sectionMapStatus[section.id];
+      if (meta?.status === 'taken') continue;
+      const raw = meta?.status === 'available' ? meta.minPrice : lowestPrices[section.id];
+      const price = raw !== undefined && raw !== null ? Number(raw) : NaN;
+      if (Number.isFinite(price)) out[section.id] = price;
+    }
+    return out;
+  }, [sectionMapStatus, lowestPrices]);
+  const tiers = useMemo(() => computePriceTiers(Object.values(priceById)), [priceById]);
+  const bestId = useMemo(() => {
+    const floor = cheapestPrice(Object.values(priceById));
+    if (floor == null) return null;
+    return CAESAREA_SECTIONS.find((sec) => priceById[sec.id] === floor)?.id ?? null;
+  }, [priceById]);
+  const sectionLabel = useCallback(
+    (sec) =>
+      formatSectionAriaLabel({
+        name: sec.id,
+        minPrice: priceById[sec.id] ?? null,
+        count: null,
+        currencySymbol: currencySymbol(currencyIso),
+      }),
+    [priceById, currencyIso]
+  );
+  const selectedLabel = useMemo(() => {
+    const sec = CAESAREA_SECTIONS.find((x) => x.id === activeSectionId);
+    return sec ? formatSelectionAnnouncement(sectionLabel(sec)) : '';
+  }, [activeSectionId, sectionLabel]);
+
   const handleSectionClick = useCallback(
     (sectionId, isTaken) => {
       if (isTaken) return;
@@ -48,21 +87,14 @@ const CaesareaMap = ({
   );
 
   return (
+    <div className="venue-map-with-legend">
     <div className="interactive-map-container caesarea-map-container">
-      <div className="zoom-controls">
-        <button type="button" className="zoom-btn zoom-in" onClick={handleZoomIn} aria-label="Zoom in">
-          +
-        </button>
-        <button type="button" className="zoom-btn zoom-out" onClick={handleZoomOut} aria-label="Zoom out">
-          −
-        </button>
-      </div>
-
       <div
         className="svg-map-wrapper"
         style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center center' }}
       >
-        <svg viewBox={VIEWBOX} className="interactive-stadium-svg caesarea-stadium-svg" preserveAspectRatio="xMidYMid meet">
+        <svg viewBox={VIEWBOX} className={`interactive-stadium-svg caesarea-stadium-svg${activeSectionId ? ' venue-map--has-selection' : ''}`} preserveAspectRatio="xMidYMid meet" role="group" aria-label="מפת ישיבה — קיסריה">
+          <MapHatchDefs id={HATCH_ID} size={6} />
           <path d={ARENA_OUTLINE.d} fill="#FFFFFF" stroke="#e5e7eb" strokeWidth="1.5" className="caesarea-outline" />
 
           {CAESAREA_SECTIONS.map((section) => {
@@ -77,56 +109,30 @@ const CaesareaMap = ({
             const isOrchestra = section.id === 'אורקסטרה';
             const labelText = section.displayLabel || section.id;
 
-            let fillColor;
-            let sectionToneClass = 'caesarea-section--empty';
-            if (isTaken) {
-              fillColor = MAP_FILL_TAKEN;
-              sectionToneClass = 'caesarea-section--taken';
-            } else if (isActive) {
-              fillColor = '#1f2937';
-              sectionToneClass = 'caesarea-section--active';
-            } else if (hasPrice) {
-              fillColor = MAP_FILL_AVAILABLE;
-              sectionToneClass = 'caesarea-section--available';
-            } else {
-              fillColor = emptyTierFill();
-            }
+            const tier = hasPrice ? getPriceTier(price, tiers) : 0;
+            const fillColor = hasPrice ? MAP_TIER_FILLS[tier] : `url(#${HATCH_ID})`;
 
             const labelY = section.labelY;
             const priceTagY = section.labelY - (isOrchestra ? 34 : 28);
 
             return (
-              <g
-                key={section.id}
-                onClick={() => handleSectionClick(section.id, isTaken)}
-                style={{ cursor: isTaken ? 'not-allowed' : 'pointer' }}
-                role={isTaken ? undefined : 'button'}
-                tabIndex={isTaken ? undefined : 0}
-                aria-label={isTaken ? `${section.id} — נתפס` : section.id}
-                aria-disabled={isTaken ? true : undefined}
-                onKeyDown={
-                  isTaken
-                    ? undefined
-                    : (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleSectionClick(section.id, false);
-                        }
-                      }
-                }
-              >
+              <g key={section.id}>
                 <path
                   d={section.d}
                   fill={fillColor}
                   stroke="#ffffff"
-                  strokeWidth={isActive && !isTaken ? 2.5 : 2}
                   strokeLinejoin="round"
                   strokeLinecap="round"
-                  className={`section-path caesarea-section-path ${sectionToneClass}${isTaken ? ' section-path--taken' : ''}`}
-                  style={{
-                    transition: 'all 0.2s ease',
-                    filter: isActive && !isTaken ? 'drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))' : 'none',
-                  }}
+                  data-section-id={section.id}
+                  data-tier={hasPrice ? tier : undefined}
+                  className={`venue-map-section caesarea-section-path${isTaken ? ' is-disabled' : ' is-clickable'}${isActive && !isTaken ? ' is-selected' : ''}`}
+                  onClick={() => handleSectionClick(section.id, isTaken)}
+                  role="button"
+                  tabIndex={hasPrice || isActive ? 0 : undefined}
+                  aria-label={isTaken ? `גוש ${section.id}, אין כרטיסים` : sectionLabel(section)}
+                  aria-pressed={isTaken ? undefined : isActive}
+                  aria-disabled={hasPrice ? undefined : true}
+                  onKeyDown={isTaken ? undefined : activateOnKey(() => handleSectionClick(section.id, false))}
                 />
 
                 {showBubble && (
@@ -155,6 +161,14 @@ const CaesareaMap = ({
                         ? MAP_TAKEN_BUBBLE_LABEL
                         : `${currencySymbol(currencyIso)}${formatListingAmountForCurrency(price, currencyIso)}`}
                     </text>
+                    {bestId === section.id && !isTaken ? (
+                      <g className="venue-map-best-badge" transform="translate(0, -22)">
+                        <rect x="-26" y="-8" width="52" height="16" rx="8" fill="#c9773a" />
+                        <text x="0" y="0" textAnchor="middle" dominantBaseline="middle" fill="#ffffff" fontSize="10" fontWeight="800">
+                          הכי זול
+                        </text>
+                      </g>
+                    ) : null}
                     <polygon
                       points="0,11 -5,16 5,16"
                       fill={isTaken ? '#e5e7eb' : 'white'}
@@ -170,7 +184,7 @@ const CaesareaMap = ({
                   y={labelY}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fill={isActive && !isTaken ? '#f9fafb' : '#6b7280'}
+                  fill={hasPrice ? MAP_TIER_LABEL_COLORS[tier] : '#374151'}
                   fontSize={isOrchestra ? 12 : 14}
                   fontWeight={isOrchestra ? 600 : 500}
                   pointerEvents="none"
@@ -200,9 +214,10 @@ const CaesareaMap = ({
           </g>
         </svg>
       </div>
-      <span className="sr-only" aria-live="polite">
-        {CAESAREA_SELECTABLE_COUNT} selectable sections
-      </span>
+      <span className="sr-only">{CAESAREA_SELECTABLE_COUNT} אזורי ישיבה לבחירה</span>
+      <MapLiveRegion message={selectedLabel} />
+    </div>
+      <MapFooter onZoomIn={handleZoomIn} onZoomOut={handleZoomOut} onReset={handleZoomReset} />
     </div>
   );
 };

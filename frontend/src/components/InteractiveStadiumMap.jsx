@@ -7,7 +7,18 @@ import {
   INTERACTIVE_STADIUM_SECTION_IDS,
 } from '../utils/ramatGanStadiumGeometry.generated.js';
 import { STADIUM_CONFIG } from '../config/ramatGanMapConfig.js';
+import {
+  MAP_TIER_FILLS,
+  computePriceTiers,
+  getPriceTier,
+  formatSectionAriaLabel,
+  formatSelectionAnnouncement,
+  activateOnKey,
+} from '../utils/mapSectionStatus';
+import { MapHatchDefs, MapFooter, MapLiveRegion } from './VenueMapChrome';
 import './InteractiveStadiumMap.css';
+
+const HATCH_ID = 'ramat-gan-no-tickets';
 
 const CONFIG_BY_SVG_PATH_ID = Object.fromEntries(
   STADIUM_CONFIG.map((entry) => [entry.svgPathId, entry])
@@ -52,22 +63,13 @@ export { INTERACTIVE_STADIUM_SECTION_IDS };
 const VIEWBOX = RAMAT_GAN_STADIUM_VIEWBOX;
 const SECTIONS_BASE = RAMAT_GAN_STADIUM_SECTIONS_BASE;
 
-/** Available = green; taken = gray; empty = soft sky. */
 const COLORS = {
   stroke: '#ffffff',
-  unavailable: '#bae6fd',
-  unavailableHover: '#bae6fd',
-  available: '#4ade80',
-  availableHover: '#22c55e',
-  selected: '#16a34a',
-  taken: '#d1d5db',
   stage: '#1e293b',
   stageHover: '#334155',
   stageStroke: '#64748b',
 };
 
-const STROKE_WIDTH = 2.5;
-const STROKE_WIDTH_SELECTED = 3.5;
 
 /**
  * Bottom grandstand labels — fixed viewBox coordinates (1080×1080).
@@ -296,17 +298,14 @@ function PriceBubble({
   priceLabel,
   isBestDeal,
   isSelected,
-  isHover,
   isTaken = false,
   onActivate,
-  onMouseEnter,
-  onMouseLeave,
   animationDelay = 0,
 }) {
   const bubbleH = 26;
   const pinH = 7;
   const showDeal = isBestDeal && !isTaken;
-  const iconW = showDeal ? 18 : 0;
+  const iconW = 0;
   const textW = Math.max(44, String(priceLabel || '').length * 9.5);
   const bubbleW = textW + iconW + 16;
   const bx = x - bubbleW / 2;
@@ -317,9 +316,7 @@ function PriceBubble({
     <g
       className={`interactive-stadium-map__price-bubble${
         isSelected && !isTaken ? ' is-selected' : ''
-      }${isHover && !isTaken ? ' is-hover' : ''}${showDeal ? ' is-best-deal' : ''}${
-        isTaken ? ' is-taken' : ''
-      }`}
+      }${showDeal ? ' is-best-deal' : ''}${isTaken ? ' is-taken' : ''}`}
       style={{
         animationDelay: `${animationDelay}ms`,
         cursor: isTaken ? 'not-allowed' : 'pointer',
@@ -332,22 +329,7 @@ function PriceBubble({
               onActivate();
             }
       }
-      onMouseEnter={isTaken ? undefined : onMouseEnter}
-      onMouseLeave={isTaken ? undefined : onMouseLeave}
-      onKeyDown={
-        isTaken
-          ? undefined
-          : (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onActivate();
-              }
-            }
-      }
-      role={isTaken ? undefined : 'button'}
-      tabIndex={isTaken ? undefined : 0}
-      aria-label={isTaken ? 'נתפס' : `מחיר מ-${priceLabel}`}
-      aria-disabled={isTaken ? true : undefined}
+      aria-hidden="true"
     >
       <rect
         x={bx}
@@ -358,19 +340,23 @@ function PriceBubble({
         className="interactive-stadium-map__price-bubble-bg"
       />
       {showDeal ? (
-        <text
-          x={bx + 12}
-          y={by + bubbleH / 2 + 1}
-          textAnchor="middle"
-          dominantBaseline="middle"
-          className="interactive-stadium-map__price-bubble-deal-icon"
-          fontSize={13}
-        >
-          🔥
-        </text>
+        <g className="venue-map-best-badge">
+          <rect x={x - 26} y={by - 9} width={52} height={16} rx={8} fill="#c9773a" />
+          <text
+            x={x}
+            y={by - 1}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fill="#ffffff"
+            fontSize={10}
+            fontWeight={800}
+          >
+            הכי זול
+          </text>
+        </g>
       ) : null}
       <text
-        x={bx + bubbleW / 2 + (showDeal ? 8 : 0)}
+        x={bx + bubbleW / 2}
         y={by + bubbleH / 2 + 1}
         textAnchor="middle"
         dominantBaseline="middle"
@@ -390,23 +376,12 @@ function PriceBubble({
 
 /**
  * @param {SectionGeometry} section
- * @param {boolean} isSelected
- * @param {boolean} isHover
+ * @param {number} tier 1-3 for sections with tickets, 0 otherwise
  */
-function resolveSectionFill(section, isSelected, isHover) {
-  if (section.status === 'stage') {
-    if (isHover) return COLORS.stageHover;
-    return COLORS.stage;
-  }
-  if (section.status === 'taken') {
-    return COLORS.taken;
-  }
-  if (section.status === 'available') {
-    if (isSelected) return COLORS.selected;
-    if (isHover) return COLORS.availableHover;
-    return COLORS.available;
-  }
-  return COLORS.unavailable;
+function resolveSectionFill(section, tier) {
+  if (section.status === 'stage') return COLORS.stage;
+  if (section.status === 'available' && tier > 0) return MAP_TIER_FILLS[tier];
+  return `url(#${HATCH_ID})`;
 }
 
 /**
@@ -470,7 +445,6 @@ export default function InteractiveStadiumMap({
   onSelectedSectionChange,
 }) {
   const [internalSelectedId, setInternalSelectedId] = useState(null);
-  const [hoverId, setHoverId] = useState(null);
   const panZoom = useVenueMapPanZoom({ minScale: 0.55, maxScale: 3, zoomStep: 0.14 });
 
   const selectedSectionId =
@@ -504,6 +478,19 @@ export default function InteractiveStadiumMap({
   }, [activeListingsSummary]);
 
   /** One bubble per dbId — available price or taken נתפס (keeps map populated). */
+  const tiers = useMemo(() => {
+    const prices = [];
+    const seen = new Set();
+    for (const section of sections) {
+      if (section.status !== 'available') continue;
+      const dbId = getDbId(section.id);
+      if (seen.has(dbId)) continue;
+      seen.add(dbId);
+      prices.push(Number(activeListingsSummary?.[dbId]?.minPrice));
+    }
+    return computePriceTiers(prices);
+  }, [sections, activeListingsSummary]);
+
   const priceBubbleSections = useMemo(() => {
     const seen = new Set();
     const rows = [];
@@ -517,6 +504,40 @@ export default function InteractiveStadiumMap({
     }
     return rows;
   }, [sections]);
+
+  /** Single cheapest bubble gets the "הכי זול" badge (first on ties). */
+  const bestDealDbId = useMemo(() => {
+    if (stadiumMinPrice == null) return null;
+    for (const section of priceBubbleSections) {
+      if (section.status !== 'available') continue;
+      const dbId = getDbId(section.id);
+      if (Math.round(Number(activeListingsSummary?.[dbId]?.minPrice)) === Math.round(stadiumMinPrice)) {
+        return dbId;
+      }
+    }
+    return null;
+  }, [priceBubbleSections, stadiumMinPrice, activeListingsSummary]);
+
+  const sectionAria = useCallback(
+    (section) => {
+      const dbId = getDbId(section.id);
+      const listing = activeListingsSummary?.[dbId];
+      const buyable = section.status === 'available';
+      return formatSectionAriaLabel({
+        name: getDisplayName(section.id),
+        minPrice: buyable ? Number(listing?.minPrice) : null,
+        count: buyable ? listing?.ticketsLeft : 0,
+        currencySymbol: '₪',
+      });
+    },
+    [activeListingsSummary]
+  );
+
+  const selectedLabel = useMemo(() => {
+    if (selectedSectionId == null || selectedSectionId === '') return '';
+    const sec = sections.find((x) => getDbId(x.id) === selectedSectionId);
+    return sec ? formatSelectionAnnouncement(sectionAria(sec)) : '';
+  }, [selectedSectionId, sections, sectionAria]);
 
   const setSelected = useCallback(
     (id) => {
@@ -543,27 +564,6 @@ export default function InteractiveStadiumMap({
     <div className="interactive-stadium-map">
       <div className="interactive-stadium-map__canvas-wrap">
         <div
-          className="interactive-stadium-map__zoom-controls"
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            className="interactive-stadium-map__zoom-btn"
-            onClick={panZoom.zoomIn}
-            aria-label="התקרבות"
-          >
-            +
-          </button>
-          <button
-            type="button"
-            className="interactive-stadium-map__zoom-btn"
-            onClick={panZoom.zoomOut}
-            aria-label="התרחקות"
-          >
-            −
-          </button>
-        </div>
-        <div
           className="interactive-stadium-map__viewport"
           onPointerDown={panZoom.onPointerDown}
           onPointerMove={panZoom.onPointerMove}
@@ -581,10 +581,11 @@ export default function InteractiveStadiumMap({
               width="100%"
               height="auto"
               preserveAspectRatio="xMidYMid meet"
-              className="interactive-stadium-map__svg"
-              role="img"
+              className={`interactive-stadium-map__svg${selectedSectionId ? ' venue-map--has-selection' : ''}`}
+              role="group"
               aria-label="מפת אצטדיון אינטראקטיבית"
             >
+              <MapHatchDefs id={HATCH_ID} size={14} />
           <rect
             className="interactive-stadium-map__bg"
             x="0"
@@ -597,39 +598,36 @@ export default function InteractiveStadiumMap({
           {sections.map((section) => {
             const sectionDbId = getDbId(section.id);
             const isSelected = selectedSectionId === sectionDbId;
-            const isHover = hoverId === section.id;
-            const fill = resolveSectionFill(section, isSelected, isHover);
             const clickable = section.status === 'available';
             const isTaken = section.status === 'taken';
             const isStage = section.status === 'stage';
-            const interactive = clickable;
+            const tier = clickable
+              ? getPriceTier(activeListingsSummary?.[sectionDbId]?.minPrice, tiers)
+              : 0;
+            const fill = resolveSectionFill(section, tier);
 
-            const commonHandlers = interactive
-              ? {
-                  onMouseEnter: () => setHoverId(section.id),
-                  onMouseLeave: () => setHoverId(null),
-                  onClick: () => handleSectionActivate(section),
-                  onKeyDown: (e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleSectionActivate(section);
-                    }
-                  },
-                  role: 'button',
-                  tabIndex: 0,
-                  style: { cursor: 'pointer' },
-                }
+            const commonHandlers = isStage
+              ? {}
               : {
-                  style: { cursor: isTaken ? 'not-allowed' : 'default' },
+                  onClick: clickable ? () => handleSectionActivate(section) : undefined,
+                  onKeyDown: clickable
+                    ? activateOnKey(() => handleSectionActivate(section))
+                    : undefined,
+                  role: 'button',
+                  tabIndex: clickable ? 0 : undefined,
+                  'aria-label': sectionAria(section),
+                  'aria-pressed': clickable ? isSelected : undefined,
+                  'aria-disabled': clickable ? undefined : true,
                 };
 
             const shapeProps = {
               fill,
               stroke: isStage ? COLORS.stageStroke : COLORS.stroke,
-              strokeWidth: isSelected && clickable ? STROKE_WIDTH_SELECTED : STROKE_WIDTH,
+              strokeLinejoin: 'round',
+              'data-tier': clickable ? tier : undefined,
               className: `interactive-stadium-map__section interactive-stadium-map__section--${section.status}${
-                isSelected && clickable ? ' is-selected' : ''
-              }${isHover && clickable ? ' is-hover' : ''}${clickable ? ' is-clickable' : ''}${isTaken ? ' is-taken' : ''}`,
+                isStage ? '' : ' venue-map-section'
+              }${isSelected && clickable ? ' is-selected' : ''}${clickable ? ' is-clickable' : ' is-disabled'}${isTaken ? ' is-taken' : ''}`,
               ...commonHandlers,
             };
 
@@ -668,6 +666,10 @@ export default function InteractiveStadiumMap({
                 : resolveLabelCoordinates(section.id, placement).cy;
               const idFontSize = sectionIdFontSize(placement);
               const isStage = section.status === 'stage';
+              const labelTier =
+                section.status === 'available'
+                  ? getPriceTier(activeListingsSummary?.[sectionDbId]?.minPrice, tiers)
+                  : 0;
 
               return (
                 <g
@@ -676,6 +678,7 @@ export default function InteractiveStadiumMap({
                     isSelected ? ' is-selected' : ''
                   }`}
                   data-section-id={section.id}
+                  data-tier={labelTier || undefined}
                   data-label-anchor={grandstandCoords ? 'grandstand-fixed' : 'auto'}
                 >
                   {isStage ? (
@@ -705,21 +708,16 @@ export default function InteractiveStadiumMap({
             })}
           </g>
 
-          <g className="interactive-stadium-map__price-bubbles-layer" aria-hidden={false}>
+          <g className="interactive-stadium-map__price-bubbles-layer">
             {priceBubbleSections.map((section, bubbleIndex) => {
               const sectionDbId = getDbId(section.id);
               const isTaken = section.status === 'taken';
               const isSelected = selectedSectionId === sectionDbId;
-              const isHover = hoverId === section.id;
               const placement = placementById[section.id];
               const anchor = bubbleAnchor(section.id, placement);
               const listing = activeListingsSummary?.[sectionDbId];
               const minPrice = Math.round(Number(listing?.minPrice));
-              const isBestDeal =
-                !isTaken &&
-                stadiumMinPrice != null &&
-                Number.isFinite(minPrice) &&
-                minPrice === Math.round(stadiumMinPrice);
+              const isBestDeal = !isTaken && bestDealDbId === sectionDbId;
 
               return (
                 <PriceBubble
@@ -729,11 +727,8 @@ export default function InteractiveStadiumMap({
                   priceLabel={section.price}
                   isBestDeal={isBestDeal}
                   isSelected={isSelected}
-                  isHover={isHover}
                   isTaken={isTaken}
                   onActivate={() => handleSectionActivate(section)}
-                  onMouseEnter={() => setHoverId(section.id)}
-                  onMouseLeave={() => setHoverId(null)}
                   animationDelay={bubbleIndex * 35}
                 />
               );
@@ -743,6 +738,8 @@ export default function InteractiveStadiumMap({
           </div>
         </div>
       </div>
+      <MapFooter onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
+      <MapLiveRegion message={selectedLabel} />
     </div>
   );
 }

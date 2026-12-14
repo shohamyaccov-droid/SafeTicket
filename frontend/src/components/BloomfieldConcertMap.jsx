@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types -- project does not use PropTypes consistently */
-import { useMemo, useCallback, useState } from 'react';
+import { useMemo, useCallback } from 'react';
 import { useVenueMapPanZoom } from '../hooks/useVenueMapPanZoom';
 import { getTicketPrice, formatListingMoney, resolveTicketCurrency } from '../utils/priceFormat';
 import {
@@ -15,19 +15,23 @@ import './BloomfieldStadiumMap.css';
 import './BloomfieldConcertMap.css';
 import BloomfieldMapPriceTag from './BloomfieldMapPriceTag';
 import {
-  MAP_FILL_AVAILABLE,
-  MAP_FILL_TAKEN,
   MAP_TAKEN_BUBBLE_LABEL,
+  MAP_TIER_FILLS,
+  MAP_TIER_LABEL_COLORS,
   classifyMapBlockRows,
   mapRowIsBuyable,
+  computePriceTiers,
+  getPriceTier,
+  cheapestPrice,
+  formatSectionAriaLabel,
+  formatSelectionAnnouncement,
+  activateOnKey,
 } from '../utils/mapSectionStatus';
+import { currencySymbol } from '../utils/priceFormat';
+import { MapHatchDefs, MapFooter, MapLiveRegion } from './VenueMapChrome';
 
-const FILL_EMPTY = '#dbe4f3';
-const FILL_EMPTY_HOVER = '#a5b4fc';
+const HATCH_ID = 'bf-concert-no-tickets';
 const STROKE_SECTION = '#ffffff';
-const STROKE_EMPTY = '#c7d2e8';
-const STROKE_INACTIVE_W = 2;
-const STROKE_HIGHLIGHT_W = 5;
 
 function blockCenter(b) {
   return { cx: b.x + b.w / 2, cy: b.y + b.h / 2 };
@@ -47,41 +51,6 @@ function pickCheapestRow(list, { buyableOnly = false } = {}) {
     }
   }
   return best;
-}
-
-function globalMinListingPrice(rows) {
-  let minP = Infinity;
-  for (const row of rows) {
-    if (!mapRowIsBuyable(row)) continue;
-    const raw = parseFloat(getTicketPrice(row.firstTicket));
-    if (Number.isFinite(raw) && raw < minP) minP = raw;
-  }
-  return minP;
-}
-
-function globalMaxListingPrice(rows) {
-  let maxP = -Infinity;
-  for (const row of rows) {
-    if (!mapRowIsBuyable(row)) continue;
-    const raw = parseFloat(getTicketPrice(row.firstTicket));
-    if (Number.isFinite(raw) && raw > maxP) maxP = raw;
-  }
-  return maxP;
-}
-
-/** Higher price → deeper green (HSL). Taken sections use flat gray. */
-function fillForPriceTier(minP, maxP, price) {
-  if (!Number.isFinite(price)) {
-    return { fill: MAP_FILL_AVAILABLE, tier: 0 };
-  }
-  const lo = Number.isFinite(minP) ? minP : price;
-  const hi = Number.isFinite(maxP) ? maxP : price;
-  const span = hi > lo ? hi - lo : 0;
-  const t = span > 0 ? Math.min(1, Math.max(0, (price - lo) / span)) : 0;
-  const L = 90 - t * 44;
-  const S = 36 + t * 34;
-  const H = 142 + t * 12;
-  return { fill: `hsl(${H}, ${S}%, ${L}%)`, tier: t };
 }
 
 const VIEWBOX_PADDING = 40;
@@ -124,7 +93,6 @@ export default function BloomfieldConcertMap({
   onSelectGroup,
   onHoverGroup,
 }) {
-  const [hoverBlockId, setHoverBlockId] = useState(null);
   const panZoom = useVenueMapPanZoom({ minScale: 0.65, maxScale: 2.8, zoomStep: 0.14 });
 
   const { viewBoxStr, vbX, vbY, vbW, vbH } = useMemo(() => computeTightViewBox(), []);
@@ -166,8 +134,48 @@ export default function BloomfieldConcertMap({
     return raw != null && raw !== '' ? String(raw) : null;
   }, [rows, highlightStableId]);
 
-  const minP = useMemo(() => globalMinListingPrice(rows), [rows]);
-  const maxP = useMemo(() => globalMaxListingPrice(rows), [rows]);
+  /** Per-block min price, count and currency for buyable blocks. */
+  const blockInfoById = useMemo(() => {
+    const out = {};
+    for (const [k, list] of Object.entries(blockRowsById)) {
+      if (blockStatusById[k] !== 'available') continue;
+      const rep = pickCheapestRow(list, { buyableOnly: true });
+      if (!rep) continue;
+      const raw = parseFloat(getTicketPrice(rep.firstTicket));
+      out[k] = {
+        price: Number.isFinite(raw) ? raw : null,
+        count: list.filter(mapRowIsBuyable).reduce((n, r) => n + (Number(r.group?.available_count) || 0), 0),
+        currency: resolveTicketCurrency(rep.firstTicket),
+      };
+    }
+    return out;
+  }, [blockRowsById, blockStatusById]);
+
+  const tiers = useMemo(
+    () => computePriceTiers(Object.values(blockInfoById).map((i) => i.price)),
+    [blockInfoById]
+  );
+
+  /** Single cheapest block gets the "הכי זול" badge (first one on ties). */
+  const bestBlockId = useMemo(() => {
+    const floor = cheapestPrice(Object.values(blockInfoById).map((i) => i.price));
+    if (floor == null) return null;
+    return CONCERT_BLOCKS.map((b) => String(b.id)).find((id) => blockInfoById[id]?.price === floor) ?? null;
+  }, [blockInfoById]);
+
+  const selectedLabel = useMemo(() => {
+    if (!highlightBlockId) return '';
+    const b = CONCERT_BLOCKS.find((x) => String(x.id) === highlightBlockId);
+    const info = blockInfoById[highlightBlockId];
+    return formatSelectionAnnouncement(
+      formatSectionAriaLabel({
+        name: b?.label ?? highlightBlockId,
+        minPrice: info?.price,
+        count: info?.count,
+        currencySymbol: currencySymbol(info?.currency || 'ILS'),
+      })
+    );
+  }, [highlightBlockId, blockInfoById]);
 
   const firstRowInBlock = useCallback(
     (blockId) => {
@@ -179,13 +187,11 @@ export default function BloomfieldConcertMap({
 
   const handleBlockEnter = (blockId) => {
     if (!blocksAvailable.has(String(blockId))) return;
-    setHoverBlockId(String(blockId));
     const first = firstRowInBlock(blockId);
     onHoverGroup?.(first?.stableId ?? null);
   };
 
   const handleBlockLeave = () => {
-    setHoverBlockId(null);
     onHoverGroup?.(null);
   };
 
@@ -198,25 +204,6 @@ export default function BloomfieldConcertMap({
   return (
     <div className="bloomfield-map-shell">
     <div className="bloomfield-map-root relative h-full w-full min-h-[300px] max-h-[min(85vh,920px)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="absolute top-2 left-2 z-[5] flex flex-col overflow-hidden rounded-md shadow-md">
-        <button
-          type="button"
-          className="flex h-11 w-11 items-center justify-center border-0 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
-          onClick={panZoom.zoomIn}
-          aria-label="התקרבות"
-        >
-          +
-        </button>
-        <button
-          type="button"
-          className="flex h-11 w-11 items-center justify-center border-t border-slate-200 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
-          onClick={panZoom.zoomOut}
-          aria-label="התרחקות"
-        >
-          −
-        </button>
-      </div>
-
       <div
         className="absolute inset-0 cursor-grab active:cursor-grabbing"
         style={{ touchAction: 'pan-y pinch-zoom' }}
@@ -232,11 +219,12 @@ export default function BloomfieldConcertMap({
             viewBox={viewBoxStr}
             width="100%"
             height="auto"
-            className="block h-auto w-full max-h-full max-w-full select-none"
+            className={`block h-auto w-full max-h-full max-w-full select-none${highlightBlockId ? ' venue-map--has-selection' : ''}`}
             preserveAspectRatio="xMidYMid meet"
-            role="img"
+            role="group"
             aria-label="מפת הושבה — אצטדיון בלומפילד — הופעה"
           >
+            <MapHatchDefs id={HATCH_ID} size={26} />
             <defs>
               <filter id="bfc-seat-soft" x="-20%" y="-20%" width="140%" height="140%">
                 <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#0f172a" floodOpacity="0.08" />
@@ -296,15 +284,11 @@ export default function BloomfieldConcertMap({
               const isTaken = status === 'taken';
               const isAvailable = status === 'available';
               const isHi = highlightBlockId === sid && isAvailable;
-              const isHover = hoverBlockId === sid && isAvailable;
-              const rep = isAvailable ? firstRowInBlock(sid) : undefined;
-              const raw = rep ? parseFloat(getTicketPrice(rep.firstTicket)) : NaN;
-              const { fill } = isTaken
-                ? { fill: MAP_FILL_TAKEN, tier: 0 }
-                : isAvailable
-                  ? fillForPriceTier(minP, maxP, raw)
-                  : { fill: isHover ? FILL_EMPTY_HOVER : FILL_EMPTY, tier: 0 };
-              const cur = rep ? resolveTicketCurrency(rep.firstTicket) : 'ILS';
+              const info = isAvailable ? blockInfoById[sid] : undefined;
+              const raw = info?.price ?? NaN;
+              const tier = isAvailable ? getPriceTier(info?.price, tiers) : 0;
+              const fill = isAvailable ? MAP_TIER_FILLS[tier] : `url(#${HATCH_ID})`;
+              const cur = info?.currency || 'ILS';
               const priceLine = isTaken
                 ? MAP_TAKEN_BUBBLE_LABEL
                 : has && Number.isFinite(raw)
@@ -312,47 +296,34 @@ export default function BloomfieldConcertMap({
                   : '';
               const pts = concertBlockPolygonPoints(b);
               const { cx, cy } = blockCenter(b);
+              const ariaLabel = formatSectionAriaLabel({
+                name: b.label,
+                minPrice: isAvailable ? info?.price : null,
+                count: isAvailable ? info?.count : 0,
+                currencySymbol: currencySymbol(cur),
+              });
 
               return (
                 <g key={sid}>
                   <polygon
                     data-section-id={sid}
+                    data-tier={isAvailable ? tier : undefined}
                     points={pts}
                     fill={fill}
-                    stroke={isHi ? '#16a34a' : has ? STROKE_SECTION : STROKE_EMPTY}
-                    strokeWidth={isHi ? STROKE_HIGHLIGHT_W : STROKE_INACTIVE_W}
-                    filter={isAvailable ? 'url(#bfc-seat-soft)' : undefined}
-                    className={`bloomfield-concert-map__seat${isAvailable ? ' bloomfield-concert-map__seat--listed' : ''}${
-                      isTaken ? ' bloomfield-concert-map__seat--taken' : ''
-                    }${isHi ? ' bloomfield-concert-map__seat--active' : ''}${
-                      isHover ? ' bloomfield-concert-map__seat--hover' : ''
-                    }`}
-                    style={{
-                      transition: 'stroke 0.15s ease, stroke-width 0.15s ease',
-                      cursor: isTaken ? 'not-allowed' : isAvailable ? 'pointer' : 'default',
-                    }}
+                    stroke={STROKE_SECTION}
+                    strokeLinejoin="round"
+                    className={`bloomfield-concert-map__seat venue-map-section${
+                      isAvailable ? ' bloomfield-concert-map__seat--listed is-clickable' : ' is-disabled'
+                    }${isTaken ? ' bloomfield-concert-map__seat--taken' : ''}${isHi ? ' is-selected' : ''}`}
                     onMouseEnter={isAvailable ? () => handleBlockEnter(sid) : undefined}
                     onMouseLeave={isAvailable ? handleBlockLeave : undefined}
                     onClick={isAvailable ? () => handleBlockClick(sid) : undefined}
-                    role={isAvailable ? 'button' : undefined}
+                    role="button"
                     tabIndex={isAvailable ? 0 : undefined}
-                    onKeyDown={
-                      isAvailable
-                        ? (e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              handleBlockClick(sid);
-                            }
-                          }
-                        : undefined
-                    }
-                    aria-label={
-                      isTaken
-                        ? `${b.label}, נתפס`
-                        : isAvailable
-                          ? `${b.label}, ${priceLine}`
-                          : b.label
-                    }
+                    onKeyDown={isAvailable ? activateOnKey(() => handleBlockClick(sid)) : undefined}
+                    aria-label={ariaLabel}
+                    aria-pressed={isAvailable ? isHi : undefined}
+                    aria-disabled={isAvailable ? undefined : true}
                   />
                   <text
                     className="bloomfield-concert-map__seat-label"
@@ -360,7 +331,7 @@ export default function BloomfieldConcertMap({
                     y={cy}
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    fill={has ? '#0f172a' : '#475569'}
+                    fill={isAvailable ? MAP_TIER_LABEL_COLORS[tier] : '#334155'}
                     fontSize={sid.length > 3 ? 28 : 32}
                     fontWeight="800"
                     fontFamily="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
@@ -378,6 +349,7 @@ export default function BloomfieldConcertMap({
                       offsetX={Math.min(40, b.w * 0.34)}
                       offsetY={-Math.min(36, b.h * 0.42)}
                       variant={isTaken ? 'taken' : 'available'}
+                      bestDeal={bestBlockId === sid}
                     />
                   ) : null}
                 </g>
@@ -388,18 +360,11 @@ export default function BloomfieldConcertMap({
       </div>
     </div>
 
-      <div className="bloomfield-map-legend bloomfield-concert-map-legend" aria-hidden="true">
-        <span className="bloomfield-map-legend__item">
-          <span className="swatch swatch--available" /> זמין במלאי
-        </span>
-        <span className="bloomfield-map-legend__item">
-          <span className="swatch swatch--selected" /> נבחר
-        </span>
-        <span className="bloomfield-map-legend__item">
-          <span className="swatch swatch--unavailable" /> ללא מודעות
-        </span>
-        <span className="bloomfield-map-legend__meta">{CONCERT_BLOCK_COUNT} גושים · פריסת הופעה</span>
-      </div>
+      <MapFooter onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
+      <p className="bloomfield-map-legend__meta" style={{ margin: 0, padding: '0 0.65rem', fontSize: '0.7rem', color: '#475569' }}>
+        {CONCERT_BLOCK_COUNT} גושים · פריסת הופעה
+      </p>
+      <MapLiveRegion message={selectedLabel} />
     </div>
   );
 }

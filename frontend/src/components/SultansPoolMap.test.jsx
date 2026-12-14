@@ -8,8 +8,9 @@ describe('SultansPoolMap', () => {
     const orchestra = container.querySelector('#orchestra path');
     expect(orchestra).toBeTruthy();
     expect(orchestra).toHaveAttribute('data-active', 'true');
-    expect(orchestra).toHaveAttribute('fill', '#22c55e');
-    expect(orchestra).toHaveClass('fill-green-500');
+    expect(orchestra).toHaveClass('is-selected');
+    expect(container.querySelector('#orchestra')).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelector('#gush-1')).toHaveAttribute('aria-pressed', 'false');
 
     const gush1 = container.querySelector('#gush-1 path');
     expect(gush1).toHaveAttribute('data-active', 'false');
@@ -39,5 +40,19 @@ describe('SultansPoolMap', () => {
     expect(pins.length).toBe(2);
     expect(container).toHaveTextContent('₪299');
     expect(container).toHaveTextContent('₪180');
+  });
+
+  it('colors zones by price tier, hatches empty zones and labels them in Hebrew', () => {
+    const { container } = render(
+      <SultansPoolMap lowestPrices={{ orchestra: 300, 'gush-1': 100, 'gush-2': 200 }} currencyIso="ILS" />,
+    );
+    expect(container.querySelector('#gush-1 path')).toHaveAttribute('data-tier', '1');
+    expect(container.querySelector('#gush-2 path')).toHaveAttribute('data-tier', '2');
+    expect(container.querySelector('#orchestra path')).toHaveAttribute('data-tier', '3');
+    expect(container.querySelector('#gush-3 path')).toHaveAttribute('fill', 'url(#sultans-no-tickets)');
+    expect(container.querySelector('#gush-3')).toHaveAttribute('aria-disabled', 'true');
+    expect(container.querySelector('#gush-1').getAttribute('aria-label')).toMatch(/החל מ-100 ₪/);
+    // exactly one cheapest badge
+    expect(container.textContent.match(/הכי זול/g)).toHaveLength(1);
   });
 });

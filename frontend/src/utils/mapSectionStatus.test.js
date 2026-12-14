@@ -1,9 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildSectionMapStatus,
   classifyMapBlockRows,
   isListingGroupBuyable,
   MAP_TAKEN_BUBBLE_LABEL,
+  computePriceTiers,
+  getPriceTier,
+  getSectionVisualState,
+  cheapestPrice,
+  formatSectionAriaLabel,
+  formatSelectionAnnouncement,
+  activateOnKey,
 } from './mapSectionStatus';
 
 describe('mapSectionStatus', () => {
@@ -79,5 +86,72 @@ describe('mapSectionStatus', () => {
       ])
     ).toBe('taken');
     expect(classifyMapBlockRows([])).toBe('empty');
+  });
+
+  describe('price tiers', () => {
+    it('splits section min prices into terciles', () => {
+      const tiers = computePriceTiers([100, 120, 150, 200, 240, 400]);
+      expect(tiers).toEqual({ t1: 120, t2: 200 });
+      expect([100, 120, 150, 200, 240, 400].map((p) => getPriceTier(p, tiers))).toEqual([
+        1, 1, 2, 2, 3, 3,
+      ]);
+    });
+
+    it('handles empty, single, equal and bad inputs', () => {
+      expect(computePriceTiers([])).toBeNull();
+      expect(computePriceTiers(null)).toBeNull();
+      expect(computePriceTiers([null, undefined, NaN, 'x'])).toBeNull();
+      expect(getPriceTier(100, null)).toBe(1);
+      const single = computePriceTiers([250]);
+      expect(getPriceTier(250, single)).toBe(1);
+      const same = computePriceTiers([90, 90, 90]);
+      expect(getPriceTier(90, same)).toBe(1);
+      expect(getPriceTier('abc', single)).toBe(1);
+    });
+
+    it('accepts numeric strings and finds the cheapest price', () => {
+      expect(computePriceTiers(['10', '20', '30'])).toEqual({ t1: 10, t2: 20 });
+      expect(cheapestPrice([300, '120', null, 500])).toBe(120);
+      expect(cheapestPrice([])).toBeNull();
+    });
+  });
+
+  describe('labels and states', () => {
+    it('formats Hebrew aria labels', () => {
+      expect(formatSectionAriaLabel({ name: '12', minPrice: 240, count: 6 })).toBe(
+        'גוש 12, החל מ-240 ₪, 6 כרטיסים'
+      );
+      expect(formatSectionAriaLabel({ name: '12', minPrice: 240, count: 1 })).toBe(
+        'גוש 12, החל מ-240 ₪, כרטיס אחד'
+      );
+      expect(formatSectionAriaLabel({ name: '12' })).toBe('גוש 12, אין כרטיסים');
+      expect(formatSectionAriaLabel({ name: '12', minPrice: null, count: 0 })).toBe(
+        'גוש 12, אין כרטיסים'
+      );
+      expect(formatSectionAriaLabel({ name: 'VIP', prefix: '', minPrice: 99.5, count: 2 })).toBe(
+        'VIP, החל מ-99.50 ₪, 2 כרטיסים'
+      );
+      expect(formatSectionAriaLabel({ name: 'אורקסטרה', minPrice: 10, currencySymbol: '$' })).toBe(
+        'גוש אורקסטרה, החל מ-10 $'
+      );
+    });
+
+    it('announces selection and derives visual state', () => {
+      expect(formatSelectionAnnouncement('גוש 12, אין כרטיסים')).toBe('נבחר גוש 12, אין כרטיסים');
+      expect(formatSelectionAnnouncement('')).toBe('');
+      expect(getSectionVisualState({ hasTickets: false, isSelected: true })).toBe('no-tickets');
+      expect(getSectionVisualState({ hasTickets: true, isSelected: true })).toBe('selected');
+      expect(getSectionVisualState({ hasTickets: true, isSelected: false })).toBe('has-tickets');
+    });
+
+    it('activates on Enter and Space only', () => {
+      const fn = vi.fn();
+      const handler = activateOnKey(fn);
+      const mk = (key) => ({ key, preventDefault: vi.fn() });
+      handler(mk('Enter'));
+      handler(mk(' '));
+      handler(mk('a'));
+      expect(fn).toHaveBeenCalledTimes(2);
+    });
   });
 });

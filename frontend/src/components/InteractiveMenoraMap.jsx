@@ -2,11 +2,16 @@
 import { useState, useCallback } from 'react';
 import { currencySymbol, formatListingAmountForCurrency } from '../utils/priceFormat';
 import {
-  MAP_FILL_AVAILABLE,
-  MAP_FILL_TAKEN,
-  MAP_FILL_EMPTY,
   MAP_TAKEN_BUBBLE_LABEL,
+  MAP_TIER_FILLS,
+  computePriceTiers,
+  getPriceTier,
+  cheapestPrice,
+  formatSectionAriaLabel,
+  formatSelectionAnnouncement,
+  activateOnKey,
 } from '../utils/mapSectionStatus';
+import { MapHatchDefs, MapFooter, MapLiveRegion } from './VenueMapChrome';
 import './InteractiveMenoraMap.css';
 
 const InteractiveMenoraMap = ({
@@ -28,6 +33,8 @@ const InteractiveMenoraMap = ({
   const handleZoomOut = useCallback(() => {
     setZoomLevel(prev => Math.max(prev - 0.2, 0.5));
   }, []);
+
+  const handleZoomReset = useCallback(() => setZoomLevel(1), []);
 
   const handleSectionClick = useCallback((sectionId, isTaken) => {
     if (isTaken) return;
@@ -185,33 +192,46 @@ const InteractiveMenoraMap = ({
     vipSection,
   ];
 
-  return (
-    <div className="interactive-map-container">
-      {/* Zoom Controls */}
-      <div className="map-zoom-controls">
-        <button 
-          className="zoom-btn zoom-in"
-          onClick={handleZoomIn}
-          aria-label="Zoom in"
-        >
-          +
-        </button>
-        <button 
-          className="zoom-btn zoom-out"
-          onClick={handleZoomOut}
-          aria-label="Zoom out"
-        >
-          −
-        </button>
-      </div>
+  const sectionDisplayName = (section) =>
+    section.displayLabel || section.id.replace('Lower', 'תחתון').replace('Upper', 'עליון');
 
+  /** Per-section min price (buyable only) -> tiers, cheapest, selection text. */
+  const priceById = {};
+  for (const section of allSections) {
+    const meta = sectionMapStatus[section.id];
+    if (meta?.status === 'taken') continue;
+    const raw = meta?.status === 'available' ? meta.minPrice : lowestPrices[section.id];
+    const price = raw !== undefined && raw !== null ? Number(raw) : NaN;
+    if (Number.isFinite(price)) priceById[section.id] = price;
+  }
+  const priceValues = Object.values(priceById);
+  const tiers = computePriceTiers(priceValues);
+  const floorPrice = cheapestPrice(priceValues);
+  const bestId = floorPrice == null ? null : allSections.find((x) => priceById[x.id] === floorPrice)?.id ?? null;
+  const sectionAria = (section) =>
+    formatSectionAriaLabel({
+      name: sectionDisplayName(section),
+      prefix: section.tier === 'VIP' ? '' : 'גוש',
+      minPrice: priceById[section.id] ?? null,
+      count: null,
+      currencySymbol: currencySymbol(currencyIso),
+    });
+  const activeDef = allSections.find((x) => x.id === activeSectionId);
+  const selectedLabel = activeDef ? formatSelectionAnnouncement(sectionAria(activeDef)) : '';
+
+  return (
+    <div className="venue-map-with-legend">
+    <div className="interactive-map-container">
       {/* SVG Map */}
       <div className="svg-map-wrapper" style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center center' }}>
         <svg 
           viewBox="0 0 800 600" 
-          className="interactive-stadium-svg"
+          className={`interactive-stadium-svg${activeSectionId ? ' venue-map--has-selection' : ''}`}
           preserveAspectRatio="xMidYMid meet"
+          role="group"
+          aria-label="מפת ישיבה — היכל מנורה מבטחים"
         >
+          <MapHatchDefs id="menora-no-tickets" size={6} />
           {/* Background/Arena Floor */}
           <ellipse 
             cx="400" 
@@ -234,37 +254,27 @@ const InteractiveMenoraMap = ({
             const hasPrice = !isTaken && price !== null && !Number.isNaN(price);
             const showBubble = (hasPrice || isTaken) && !isActive;
 
-            let fillColor;
-            if (isActive && !isTaken) {
-              fillColor = section.tier === 'VIP' ? '#d97706' : '#1f2937';
-            } else if (isTaken) {
-              fillColor = MAP_FILL_TAKEN;
-            } else if (section.tier === 'VIP') {
-              fillColor = hasPrice ? '#fde68a' : '#fef3c7';
-            } else if (hasPrice) {
-              fillColor = MAP_FILL_AVAILABLE;
-            } else {
-              fillColor = MAP_FILL_EMPTY;
-            }
+            const tier = hasPrice ? getPriceTier(price, tiers) : 0;
+            const fillColor = hasPrice ? MAP_TIER_FILLS[tier] : 'url(#menora-no-tickets)';
 
             return (
-              <g
-                key={section.id}
-                onClick={() => handleSectionClick(section.id, isTaken)}
-                style={{ cursor: isTaken ? 'not-allowed' : 'pointer' }}
-              >
+              <g key={section.id}>
                 <path
                   d={section.path}
                   fill={fillColor}
                   stroke="#ffffff"
-                  strokeWidth="1.5"
                   strokeLinejoin="round"
                   strokeLinecap="round"
-                  className={`section-path${section.tier === 'VIP' ? ' vip-section' : ''}${isTaken ? ' section-path--taken' : ''}`}
-                  style={{
-                    transition: 'all 0.2s ease',
-                    filter: isActive && !isTaken ? 'drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))' : 'none',
-                  }}
+                  data-section-id={section.id}
+                  data-tier={hasPrice ? tier : undefined}
+                  className={`venue-map-section${isTaken ? ' is-disabled' : ' is-clickable'}${isActive && !isTaken ? ' is-selected' : ''}`}
+                  onClick={() => handleSectionClick(section.id, isTaken)}
+                  role="button"
+                  tabIndex={hasPrice || isActive ? 0 : undefined}
+                  aria-label={isTaken ? `${sectionDisplayName(section)}, אין כרטיסים` : sectionAria(section)}
+                  aria-pressed={isTaken ? undefined : isActive}
+                  aria-disabled={hasPrice ? undefined : true}
+                  onKeyDown={isTaken ? undefined : activateOnKey(() => handleSectionClick(section.id, false))}
                 />
 
                 {showBubble ? (
@@ -273,13 +283,13 @@ const InteractiveMenoraMap = ({
                     y={section.centerY - 20}
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    fill="#9ca3af"
+                    fill={hasPrice && tier === 3 ? '#ffffff' : '#374151'}
                     fontSize="10.5"
                     fontWeight="500"
                     pointerEvents="none"
                     className="section-label"
                   >
-                    {section.displayLabel || section.id.replace('Lower', 'תחתון').replace('Upper', 'עליון')}
+                    {sectionDisplayName(section)}
                   </text>
                 ) : (
                   <text
@@ -287,13 +297,13 @@ const InteractiveMenoraMap = ({
                     y={section.textY}
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    fill="#9ca3af"
+                    fill={hasPrice && tier === 3 ? '#ffffff' : '#374151'}
                     fontSize="10.5"
                     fontWeight="500"
                     pointerEvents="none"
                     className="section-label"
                   >
-                    {section.displayLabel || section.id.replace('Lower', 'תחתון').replace('Upper', 'עליון')}
+                    {sectionDisplayName(section)}
                   </text>
                 )}
 
@@ -325,6 +335,14 @@ const InteractiveMenoraMap = ({
                         ? MAP_TAKEN_BUBBLE_LABEL
                         : `${currencySymbol(currencyIso)}${formatListingAmountForCurrency(price, currencyIso)}`}
                     </text>
+                    {bestId === section.id && !isTaken ? (
+                      <g className="venue-map-best-badge" transform="translate(0, -22)">
+                        <rect x="-26" y="-8" width="52" height="16" rx="8" fill="#c9773a" />
+                        <text x="0" y="0" textAnchor="middle" dominantBaseline="middle" fill="#ffffff" fontSize="10" fontWeight="800">
+                          הכי זול
+                        </text>
+                      </g>
+                    ) : null}
                     <polygon
                       points="0,12 -6,18 6,18"
                       fill={isTaken ? '#e5e7eb' : 'white'}
@@ -379,7 +397,9 @@ const InteractiveMenoraMap = ({
           </g>
         </svg>
       </div>
-
+      <MapLiveRegion message={selectedLabel} />
+    </div>
+      <MapFooter onZoomIn={handleZoomIn} onZoomOut={handleZoomOut} onReset={handleZoomReset} />
     </div>
   );
 };
