@@ -5,7 +5,10 @@ Marketplace offer/order emails are not sent via signals: see users.notifications
 (dispatch from OfferViewSet and confirm_order_payment) to control timing vs DB transactions.
 """
 import logging
+from functools import partial
 
+from django.conf import settings
+from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Q
 from django.db.models.signals import post_save
@@ -23,17 +26,55 @@ from .ticket_alert_matching import (
 logger = logging.getLogger(__name__)
 
 
-def _notify_matching_alerts(alerts_qs, available: int, scope_label: str):
-    """Mark matching waitlist entries as notified, specific quantities first."""
+def _send_alert_email(alert_id: int, event) -> None:
+    """Send one waitlist email; mark the alert notified only after a successful send."""
+    alert = TicketAlert.objects.filter(pk=alert_id, notified=False).first()
+    if alert is None or not (alert.email or '').strip():
+        return
+    base = (getattr(settings, 'FRONTEND_ORIGIN', '') or '').strip().rstrip('/')
+    slug = (getattr(event, 'slug', '') or '').strip()
+    event_url = f'{base}/event/{slug}' if slug else base
+    local_date = timezone.localtime(event.date) if timezone.is_aware(event.date) else event.date
+    date_text = local_date.strftime('%d/%m/%Y %H:%M')
+    subject = f'כרטיסים זמינים ל-{event.name} ב-TradeTix'
+    body = (
+        'שלום,\n\n'
+        f'נפתחו כרטיסים למכירה לאירוע שביקשת להתעדכן עליו: {event.name}.\n'
+        f'תאריך: {date_text}\n\n'
+        f'לצפייה ברכישה: {event_url}\n\n'
+        'הכרטיסים נמכרים מהר, מומלץ להזדרז.\n'
+        'צוות TradeTix'
+    )
+    try:
+        sent = send_mail(
+            subject,
+            body,
+            getattr(settings, 'DEFAULT_FROM_EMAIL', None),
+            [alert.email],
+            fail_silently=False,
+        )
+    except Exception:
+        logger.exception('ticket alert email failed alert_id=%s', alert_id)
+        return
+    if not sent:
+        logger.error('ticket alert email not sent alert_id=%s', alert_id)
+        return
+    TicketAlert.objects.filter(pk=alert_id, notified=False).update(
+        notified=True, notified_at=timezone.now()
+    )
+
+
+def _notify_matching_alerts(alerts_qs, available: int, scope_label: str, event=None):
+    """Email matching waitlist entries after commit, specific quantities first."""
     matching = alerts_qs.filter(matching_alerts_filter(available))
     for alert in prioritize_alerts(matching):
-        print(
-            f'Alerting {alert.email} ({scope_label}) '
-            f'desired={alert.desired_quantity!r} available={available}'
+        logger.info(
+            'ticket alert match alert_id=%s scope=%s desired=%r available=%s',
+            alert.pk, scope_label, alert.desired_quantity, available,
         )
-        alert.notified = True
-        alert.notified_at = timezone.now()
-        alert.save(update_fields=['notified', 'notified_at'])
+        if event is None:
+            continue
+        transaction.on_commit(partial(_send_alert_email, alert.pk, event))
 
 
 @receiver(post_save, sender=Ticket)
@@ -53,6 +94,7 @@ def notify_ticket_alerts(sender, instance, created, **kwargs):
                 ).distinct(),
                 available,
                 f'event {event.pk}',
+                event,
             )
 
             if event.artist_id:
@@ -64,6 +106,7 @@ def notify_ticket_alerts(sender, instance, created, **kwargs):
                     ),
                     available,
                     f'artist {event.artist_id}',
+                    event,
                 )
     except Exception:
         logger.exception('notify_ticket_alerts: suppressed error (ticket save must not fail)')

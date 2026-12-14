@@ -57,7 +57,7 @@ const HOME_ROW_ACCENT_OFFSET = {
   sports: 5,
 };
 
-const RECOMMENDED_ROW_SUBTITLE = 'הצטרפו לרשימת ההמתנה וקבלו עדכון ראשונים';
+const RECOMMENDED_ROW_SUBTITLE = 'נשלח לכם מייל כשיעלה כרטיס מתאים לאירוע.';
 
 function formatEventDateHe(iso) {
   if (!iso) return '';

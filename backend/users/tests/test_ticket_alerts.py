@@ -317,3 +317,71 @@ class BloomfieldMapLegendLayoutTests(TestCase):
         legend_idx = jsx.index('bloomfield-map-legend')
         root_close = jsx.rindex('bloomfield-map-root')
         self.assertGreater(legend_idx, root_close, 'Legend must render after map root closes')
+
+
+@override_settings(
+    DEBUG=True,
+    SECRET_KEY='test-secret-key-for-local',
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    FRONTEND_ORIGIN='https://example.test',
+)
+class TicketAlertEmailTests(TestCase):
+    def setUp(self):
+        self.seller = User.objects.create_user(
+            username='alertseller', email='seller@example.com', password='x12345678'
+        )
+        self.event = Event.objects.create(
+            name='Mail Show',
+            date=timezone.now() + timedelta(days=30),
+            venue='ישראל',
+            city='Tel Aviv',
+            category='concert',
+            status='פעיל',
+        )
+
+    def _make_ticket(self):
+        return Ticket.objects.create(
+            seller=self.seller,
+            event=self.event,
+            original_price=Decimal('100.00'),
+            asking_price=Decimal('100.00'),
+            available_quantity=2,
+            status='active',
+        )
+
+    def test_matching_alert_gets_one_email_and_notified(self):
+        from django.core import mail
+
+        alert = TicketAlert.objects.create(event=self.event, email='fan@example.com')
+        with self.captureOnCommitCallbacks(execute=True):
+            self._make_ticket()
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['fan@example.com'])
+        self.assertIn('Mail Show', mail.outbox[0].subject)
+        self.assertIn(f'https://example.test/event/{self.event.slug}', mail.outbox[0].body)
+        alert.refresh_from_db()
+        self.assertTrue(alert.notified)
+        self.assertIsNotNone(alert.notified_at)
+
+    def test_non_matching_alert_gets_no_email(self):
+        from django.core import mail
+
+        alert = TicketAlert.objects.create(
+            event=self.event, email='big@example.com', desired_quantity=5
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            self._make_ticket()
+        self.assertEqual(len(mail.outbox), 0)
+        alert.refresh_from_db()
+        self.assertFalse(alert.notified)
+
+    def test_send_failure_leaves_notified_false(self):
+        from unittest import mock
+
+        alert = TicketAlert.objects.create(event=self.event, email='fail@example.com')
+        with mock.patch('users.signals.send_mail', side_effect=OSError('smtp down')):
+            with self.captureOnCommitCallbacks(execute=True):
+                self._make_ticket()
+        alert.refresh_from_db()
+        self.assertFalse(alert.notified)
+        self.assertIsNone(alert.notified_at)

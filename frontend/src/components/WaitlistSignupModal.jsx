@@ -135,7 +135,7 @@ export default function WaitlistSignupModal({ event, artist, relatedEvents, onCl
       }
 
       await alertAPI.subscribeAlert(payload);
-      toastSuccess('נרשמתם לרשימת ההמתנה — נעדכן ברגע שיעלה כרטיס');
+      toastSuccess('נרשמתם לרשימת ההמתנה. נשלח לכם מייל כשיעלה כרטיס מתאים לאירוע.');
       onClose?.();
     } catch (err) {
       const d = err.response?.data;
@@ -175,7 +175,7 @@ export default function WaitlistSignupModal({ event, artist, relatedEvents, onCl
           </header>
           <div className="waitlist-modal-scroll">
         <p className="waitlist-modal-trust">
-          ברגע שכרטיס יעלה, תקבלו התראה מיידית. הקודם זוכה!
+          נשלח לכם מייל כשיעלה כרטיס מתאים לאירוע.
         </p>
           {allIds.length > 0 ? (
             <fieldset className="waitlist-modal-dates">
