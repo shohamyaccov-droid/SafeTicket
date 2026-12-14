@@ -87,6 +87,26 @@ def _send_notification(
         return
 
 
+def notify_payout_details_changed(user) -> None:
+    """Security notice to the seller after payout details change. Only last 4 digits, no other PII."""
+    to_email = (getattr(user, 'email', '') or '').strip()
+    if not to_email:
+        return
+    is_bit = (getattr(user, 'payout_method', '') or '') == 'bit'
+    raw = (getattr(user, 'bit_phone_number', '') if is_bit else getattr(user, 'account_number', '')) or ''
+    digits = ''.join(ch for ch in str(raw) if ch.isdigit())
+    _send_notification(
+        'TradeTix: פרטי התשלום שלך עודכנו',
+        'payout_details_changed',
+        to_email,
+        {
+            'seller_name': (user.get_full_name() or user.username or '').strip(),
+            'method_label': 'ביט' if is_bit else 'חשבון בנק',
+            'last4': digits[-4:] if len(digits) >= 4 else '',
+        },
+    )
+
+
 def notify_new_offer(offer) -> None:
     """Buyer created an initial offer — email the seller."""
     ticket = offer.ticket
@@ -295,3 +315,22 @@ def notify_duplicate_charge(order, sale_id: str) -> None:
             staff_email,
             ctx,
         )
+
+
+def notify_staff_payment_alert(headline: str, reason: str, *, order=None, order_id=None, payout_id=None) -> None:
+    """Staff-only money alert (refund/chargeback, orphan paid order, failed payout close). Never raises."""
+    try:
+        oid = order_id if order_id is not None else getattr(order, 'id', None)
+        ctx = {
+            'headline': headline,
+            'reason': reason,
+            'order_id': oid,
+            'payout_id': payout_id,
+            'event_name': ((getattr(order, 'event_name', '') or '').strip() or 'האירוע') if order else '',
+            'cta_url': '',
+            'cta_label': '',
+        }
+        for staff_email in _staff_notification_emails():
+            _send_notification(f'TradeTix — {headline}', 'staff_payment_alert', staff_email, ctx)
+    except Exception:
+        logger.error('notify_staff_payment_alert failed order_id=%s', order_id, exc_info=True)

@@ -623,9 +623,9 @@ export const orderAPI = {
       data?.guest_email ? { skipAuth: true } : undefined,
     );
   },
-  getReceipt: (orderId, guestEmail) =>
+  getReceipt: (orderId, guestEmail, guestOrderToken) =>
     api.get(`/users/orders/${orderId}/receipt/`, {
-      params: guestEmail ? { email: guestEmail } : {},
+      params: guestEmail ? { email: guestEmail, token: guestOrderToken || '' } : {},
       skipAuth: Boolean(guestEmail),
       skipSessionExpired: true,
     }),
@@ -638,7 +638,7 @@ export const orderAPI = {
       timeout: 8000,
     });
   },
-  cancelPendingPayment: async (orderId, { guestEmail, paymentConfirmToken, cartToken } = {}) => {
+  cancelPendingPayment: async (orderId, { guestEmail, paymentConfirmToken, cartToken, guestOrderToken } = {}) => {
     await ensureCsrfToken();
     const data = {};
     const email = guestEmail != null && String(guestEmail).trim() ? String(guestEmail).trim() : '';
@@ -649,6 +649,7 @@ export const orderAPI = {
     if (email) data.guest_email = email;
     if (token) data.payment_confirm_token = token;
     if (cart) data.cart_token = cart;
+    if (guestOrderToken) data.guest_order_token = String(guestOrderToken).trim();
     const asGuest = Boolean(email || token || cart) && !getEffectiveBearerAccess();
     return api.post(
       `/users/orders/${orderId}/cancel-payment/`,
@@ -659,7 +660,7 @@ export const orderAPI = {
       },
     );
   },
-  cancelPendingPaymentKeepalive: (orderId, { guestEmail, paymentConfirmToken, cartToken } = {}) => {
+  cancelPendingPaymentKeepalive: (orderId, { guestEmail, paymentConfirmToken, cartToken, guestOrderToken } = {}) => {
     if (orderId == null || orderId === '') return false;
     const email = guestEmail != null && String(guestEmail).trim() ? String(guestEmail).trim() : '';
     const token = paymentConfirmToken != null && String(paymentConfirmToken).trim()
@@ -670,6 +671,7 @@ export const orderAPI = {
     if (email) payload.guest_email = email;
     if (token) payload.payment_confirm_token = token;
     if (cart) payload.cart_token = cart;
+    if (guestOrderToken) payload.guest_order_token = String(guestOrderToken).trim();
     const body = JSON.stringify(payload);
     const base = String(API_URL || '').replace(/\/+$/, '');
     const url = `${base}/users/orders/${orderId}/cancel-payment/`;

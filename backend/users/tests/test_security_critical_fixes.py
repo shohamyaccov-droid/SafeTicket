@@ -131,6 +131,7 @@ class CookieCsrfTests(TestCase):
                 'phone_number': '0501234567',
                 'account_holder_name': 'Test User',
                 'accepted_escrow_terms': True,
+                'current_password': 'pass-12345',
                 'payout_method': 'bank',
                 'bank_name_or_code': '12',
                 'branch_number': '123',

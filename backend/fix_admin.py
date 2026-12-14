@@ -55,14 +55,19 @@ def main() -> int:
         else:
             _promote(qs.first(), 'primary admin')
 
-        qa = User.objects.filter(email__iexact=QA_BOT_EMAIL).first()
-        if qa:
-            _promote(qa, 'qa_bot')
+        from users.production_safety import qa_bot_allowed
+
+        if not qa_bot_allowed():
+            print('[fix_admin] qa_bot promotion skipped (production lock / ALLOW_QA_BOT not set)', flush=True)
         else:
-            print(
-                f'[fix_admin] INFO: no user {QA_BOT_EMAIL!r} yet (seed_production will create it).',
-                flush=True,
-            )
+            qa = User.objects.filter(email__iexact=QA_BOT_EMAIL).first()
+            if qa:
+                _promote(qa, 'qa_bot')
+            else:
+                print(
+                    f'[fix_admin] INFO: no user {QA_BOT_EMAIL!r} yet (seed_production will create it).',
+                    flush=True,
+                )
     except OperationalError as e:
         print(f'[fix_admin] WARNING: DB unavailable — skipping admin promotion: {e}', flush=True)
 

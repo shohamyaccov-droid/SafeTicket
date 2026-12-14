@@ -54,6 +54,33 @@ export function stashOrderAccessToken(orderId, token) {
   }
 }
 
+const GUEST_ORDER_TOKEN_KEY = 'safeticket_guest_order_token';
+
+export function stashGuestOrderToken(orderId, token) {
+  try {
+    const id = Number(orderId);
+    const value = String(token || '').trim();
+    if (!Number.isFinite(id) || id <= 0 || !value) return;
+    sessionStorage.setItem(GUEST_ORDER_TOKEN_KEY, JSON.stringify({ id, token: value, ts: Date.now() }));
+  } catch {
+    /* ignore quota / private mode */
+  }
+}
+
+export function readGuestOrderToken(orderId) {
+  try {
+    const raw = sessionStorage.getItem(GUEST_ORDER_TOKEN_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const id = Number(parsed?.id);
+    const token = String(parsed?.token || '').trim();
+    if (!Number.isFinite(id) || id !== Number(orderId) || !token) return null;
+    return token;
+  } catch {
+    return null;
+  }
+}
+
 export function readOrderAccessToken(orderId) {
   try {
     const raw = sessionStorage.getItem(ORDER_ACCESS_KEY);

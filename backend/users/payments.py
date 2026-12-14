@@ -514,6 +514,9 @@ def matched_order_sale_id(order, payload: dict[str, Any] | None) -> str | None:
     return None
 
 
+_REFUND_STATUS_TOKENS = ('refund', 'refunded', 'chargeback', 'chargedback', 'charge_back', 'charged_back')
+
+
 def _status_token_match(normalized: str, tokens: tuple[str, ...]) -> bool:
     """Match status tokens as whole segments (avoids 'complete' matching 'incomplete')."""
     if not normalized:
@@ -569,7 +572,7 @@ def _extract_payme_status_raw(payload: dict[str, Any]) -> Any:
 
 
 def normalize_payme_webhook_status(payload: dict[str, Any]) -> tuple[str | None, str | None]:
-    """Return (transaction_id, normalized_status) where normalized is success|authorized|failed|pending."""
+    """Return (transaction_id, normalized_status) where normalized is success|authorized|failed|refunded|pending."""
     tid = None
     for k in (
         'transaction_id',
@@ -609,6 +612,11 @@ def normalize_payme_webhook_status(payload: dict[str, Any]) -> tuple[str | None,
     # Compact form catches sale_complete / charge_succeeded without false positives.
     # Auth BEFORE success: sale_authorized contains both "sale" and "authorized".
     compact = s.replace('_', '')
+    # Refund / chargeback notifications must never fall through to success/failed handling.
+    if _status_token_match(s, _REFUND_STATUS_TOKENS) or compact in {
+        t.replace('_', '') for t in _REFUND_STATUS_TOKENS
+    }:
+        return tid, 'refunded'
     if _status_token_match(s, fail_tokens) or compact in {t.replace('_', '') for t in fail_tokens}:
         return tid, 'failed'
     if _status_token_match(s, auth_tokens) or compact in {t.replace('_', '') for t in auth_tokens}:
@@ -1661,6 +1669,77 @@ def _sale_bound_to_other_paid_order(order) -> bool:
     return False
 
 
+def _alert_payout_failure(order_id, detail: str) -> None:
+    """A paid order has no (or a broken) SellerPayout: error log + staff alert. Never raises."""
+    logger.error('PAID ORDER WITHOUT PAYOUT order_id=%s: %s', order_id, detail)
+    try:
+        from users.notifications import notify_staff_payment_alert
+
+        notify_staff_payment_alert(
+            f'הזמנה ששולמה ללא רשומת תשלום למוכר (#{order_id})', detail, order_id=order_id
+        )
+    except Exception:
+        logger.error('payout failure staff alert failed order_id=%s', order_id, exc_info=True)
+
+
+def handle_payme_refund_or_chargeback(order_id: int, *, source: str, kind: str = 'refund') -> str:
+    """
+    PayMe refund / chargeback notification for an order: mark it ``refunded``, cancel the
+    seller's pending payout and reverse the wallet credit in ONE atomic block.
+
+    Idempotent: a repeated notification finds the order already ``refunded`` and does nothing.
+    If the payout was already transferred nothing is reversed silently; staff are alerted to
+    claw back manually. Returns ``refunded`` | ``already_refunded`` | ``ignored`` | ``order_missing``.
+    """
+    from users.models import Order, SellerPayout
+    from wallets.services import cancel_seller_payout
+
+    payout_note = 'no payout row'
+    payout_id = None
+    with transaction.atomic():
+        order = Order.objects.select_for_update().filter(pk=order_id).first()
+        if order is None:
+            return 'order_missing'
+        if order.status == 'refunded':
+            return 'already_refunded'
+        if order.status not in ('paid', 'completed', 'needs_refund'):
+            logger.warning(
+                'PayMe %s notify ignored order_id=%s status=%s source=%s', kind, order_id, order.status, source
+            )
+            return 'ignored'
+        order.status = 'refunded'
+        order.payme_status = (kind or 'refund')[:64]
+        order.save(update_fields=['status', 'payme_status', 'updated_at'])
+
+        payout = SellerPayout.objects.select_for_update().filter(order_id=order.pk).first()
+        if payout is not None:
+            payout_id = payout.pk
+            if payout.payout_status == SellerPayout.PayoutStatus.TRANSFERRED:
+                payout_note = 'PAYOUT ALREADY TRANSFERRED to seller - manual clawback required (NOT reversed)'
+            else:
+                # Raises ValidationError on an inconsistent wallet -> whole block rolls back and the
+                # webhook is retried; staff see the error log.
+                cancel_seller_payout(payout, reason=f'PayMe {kind} order #{order.pk}')
+                payout_note = 'payout cancelled and wallet credit reversed'
+
+    logger.error(
+        'PayMe %s processed order_id=%s payout_id=%s source=%s result=%s',
+        kind, order_id, payout_id, source, payout_note,
+    )
+    try:
+        from users.notifications import notify_staff_payment_alert
+
+        notify_staff_payment_alert(
+            f'{"החזר" if kind == "refund" else "Chargeback"} התקבל מ-PayMe להזמנה #{order_id}',
+            f'{kind}: {payout_note}',
+            order=order,
+            payout_id=payout_id,
+        )
+    except Exception:
+        logger.error('refund staff alert failed order_id=%s', order_id, exc_info=True)
+    return 'refunded'
+
+
 def finalize_pending_order_to_paid(
     order_id: int,
     source: str = 'payme',
@@ -1712,11 +1791,7 @@ def finalize_pending_order_to_paid(
 
                     ensure_seller_payout_for_order(order)
                 except Exception as payout_exc:
-                    logger.warning(
-                        'finalize_pending_order_to_paid payout reconcile failed order_id=%s: %s',
-                        order_id,
-                        payout_exc,
-                    )
+                    _alert_payout_failure(order_id, f'payout reconcile failed: {payout_exc}')
                 return True, None
 
             allowed = _FINALIZE_ADMIN_FORCE_STATUSES if reclaim else _FINALIZE_DEFAULT_STATUSES
@@ -1828,11 +1903,7 @@ def finalize_pending_order_to_paid(
 
                         ensure_seller_payout_for_order(order)
                     except Exception as payout_exc:
-                        logger.warning(
-                            'finalize_pending_order_to_paid CAS loser payout reconcile failed order_id=%s: %s',
-                            order_id,
-                            payout_exc,
-                        )
+                        _alert_payout_failure(order_id, f'CAS loser payout reconcile failed: {payout_exc}')
                     return True, None
                 return False, 'order_not_pending'
 

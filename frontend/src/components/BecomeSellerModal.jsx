@@ -28,6 +28,7 @@ export default function BecomeSellerModal({
   const [bitPhoneConfirm, setBitPhoneConfirm] = useState('');
   const [bank, setBank] = useState(initialBank);
   const [acceptedEscrow, setAcceptedEscrow] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -49,6 +50,9 @@ export default function BecomeSellerModal({
     const fe = {};
     if (!acceptedEscrow) {
       fe.acceptedEscrow = 'יש לאשר את תנאי הנאמנות כדי להמשיך.';
+    }
+    if (!currentPassword) {
+      fe.current_password = 'יש להזין את הסיסמה הנוכחית.';
     }
     const ph = phone.trim();
     if (ph.length < 8) {
@@ -110,6 +114,7 @@ export default function BecomeSellerModal({
         branch_number: payoutMethod === 'bank' ? bank.branch_number.trim() : '',
         account_number: payoutMethod === 'bank' ? bank.account_number.trim() : '',
         accepted_escrow_terms: true,
+        current_password: currentPassword,
       });
       onSuccess?.();
     } catch (err) {
@@ -286,6 +291,30 @@ export default function BecomeSellerModal({
               </label>
             )}
           </fieldset>
+
+          <label className="become-seller-label">
+            סיסמה נוכחית
+            <input
+              type="password"
+              dir="ltr"
+              value={currentPassword}
+              onChange={(e) => {
+                setFieldErrors((prev) => {
+                  if (!prev.current_password) return prev;
+                  const next = { ...prev };
+                  delete next.current_password;
+                  return next;
+                });
+                setCurrentPassword(e.target.value);
+              }}
+              required
+              autoComplete="current-password"
+              data-e2e="become-seller-current-password"
+            />
+            {fieldErrors.current_password ? (
+              <span className="become-seller-field-error">{fieldErrors.current_password}</span>
+            ) : null}
+          </label>
 
           <label className="become-seller-check">
             <input

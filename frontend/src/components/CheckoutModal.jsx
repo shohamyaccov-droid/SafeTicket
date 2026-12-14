@@ -45,7 +45,7 @@ import {
   paymeDeadlineNotice,
   remainingSecondsToDeadline,
 } from '../utils/paymentDeadline';
-import { guestCanReserveCart, isGuestEmailRequiredError, stashPaymePendingOrder, stashOrderAccessToken, readOrderAccessToken, clearPaymePendingOrder } from '../utils/checkoutGuest';
+import { guestCanReserveCart, isGuestEmailRequiredError, stashPaymePendingOrder, stashOrderAccessToken, readOrderAccessToken, stashGuestOrderToken, readGuestOrderToken, clearPaymePendingOrder } from '../utils/checkoutGuest';
 import { getOrCreateCartToken, holdTimerLabel } from '../utils/cartToken';
 import { pickBuyableListingTicket } from '../utils/ticketAvailability';
 import {
@@ -1063,6 +1063,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
         throw new Error('יצירת ההזמנה נכשלה — לא התקבל מזהה הזמנה');
       }
       stashOrderAccessToken(pendingId, pendingOrder?.order_access_token);
+      stashGuestOrderToken(pendingId, pendingOrder?.guest_order_token);
 
       const serverDeadline = extractPaymentDeadline(pendingOrder);
       if (serverDeadline) {
@@ -1581,6 +1582,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
         guestEmail: email,
         paymentConfirmToken: confirmToken,
         cartToken,
+        guestOrderToken: readGuestOrderToken(orderId) || undefined,
       };
       if (keepalive) {
         orderAPI.cancelPendingPaymentKeepalive(orderId, payload);

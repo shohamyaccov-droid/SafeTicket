@@ -7,6 +7,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from users.guest_order_tokens import build_guest_order_token
 from users.models import Artist, Event, Order, Ticket
 
 User = get_user_model()
@@ -101,7 +102,10 @@ class CancelPendingPaymentTests(TestCase):
     def test_guest_email_cancel_releases_hold(self):
         res = self.client.post(
             CANCEL_URL.format(self.guest_order.pk),
-            {'guest_email': 'guest-cancel@example.test'},
+            {
+                'guest_email': 'guest-cancel@example.test',
+                'guest_order_token': build_guest_order_token(self.guest_order.pk, 'guest-cancel@example.test'),
+            },
             format='json',
         )
         self.assertEqual(res.status_code, 200, res.data)
@@ -109,6 +113,31 @@ class CancelPendingPaymentTests(TestCase):
         self.guest_ticket.refresh_from_db()
         self.assertEqual(self.guest_order.status, 'cancelled')
         self.assertEqual(self.guest_ticket.status, 'active')
+
+    def test_guest_email_only_cancel_is_rejected(self):
+        res = self.client.post(
+            CANCEL_URL.format(self.guest_order.pk),
+            {'guest_email': 'guest-cancel@example.test'},
+            format='json',
+        )
+        self.assertEqual(res.status_code, 404, res.data)
+        self.guest_order.refresh_from_db()
+        self.assertEqual(self.guest_order.status, 'pending_payment')
+
+    def test_guest_cancel_with_token_for_other_order_or_email_is_rejected(self):
+        for tok in (
+            build_guest_order_token(self.guest_order.pk + 999, 'guest-cancel@example.test'),
+            build_guest_order_token(self.guest_order.pk, 'someone-else@example.test'),
+            'garbage',
+        ):
+            res = self.client.post(
+                CANCEL_URL.format(self.guest_order.pk),
+                {'guest_email': 'guest-cancel@example.test', 'guest_order_token': tok},
+                format='json',
+            )
+            self.assertEqual(res.status_code, 404, res.data)
+        self.guest_order.refresh_from_db()
+        self.assertEqual(self.guest_order.status, 'pending_payment')
 
     def test_payment_confirm_token_cancel_without_auth(self):
         res = self.client.post(

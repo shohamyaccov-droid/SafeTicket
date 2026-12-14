@@ -1296,7 +1296,38 @@ class TicketSerializer(serializers.ModelSerializer):
             validated_data['verification_status'] = 'מאומת'
         return super().create(validated_data)
     
+    # Fields that define what a buyer pays for / receives; frozen once a listing is not editable.
+    _FROZEN_LISTING_FIELDS = (
+        'pdf_file', 'receipt_file', 'original_price', 'listing_price', 'available_quantity',
+        'event', 'delivery_method', 'is_together', 'split_type', 'ticket_type',
+    )
+
+    def _assert_listing_editable(self, instance, validated_data):
+        from .models import Order
+        from .ticket_status import listing_lock_is_live
+
+        touched = [f for f in self._FROZEN_LISTING_FIELDS if f in validated_data]
+        if not touched:
+            return
+        status_ok = instance.status in ('pending_approval', 'active')
+        busy = (
+            Order.objects.filter(
+                ticket=instance, status__in=('pending_payment', 'paid', 'completed'),
+            ).exists()
+            or listing_lock_is_live(instance)
+        )
+        if not status_ok or busy:
+            raise serializers.ValidationError({
+                'error': 'לא ניתן לערוך מודעה שנמכרה, שמורה או בתהליך רכישה.',
+            })
+        # After admin approval the file the admin verified must not be swapped.
+        if instance.status != 'pending_approval' and ('pdf_file' in touched or 'receipt_file' in touched):
+            raise serializers.ValidationError({
+                'error': 'לא ניתן להחליף קובץ כרטיס לאחר אישור המודעה. פנה לתמיכה.',
+            })
+
     def update(self, instance, validated_data):
+        self._assert_listing_editable(instance, validated_data)
         validated_data.pop('listing_price', None)
         if 'original_price' in validated_data and 'asking_price' not in validated_data:
             # Single-price edits: keep face and ask in lockstep.

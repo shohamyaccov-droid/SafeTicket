@@ -18,6 +18,7 @@ def _valid_payload(**overrides):
         'branch_number': '123',
         'account_number': '987654',
         'accepted_escrow_terms': True,
+        'current_password': 'pass',
     }
     base.update(overrides)
     return base
@@ -135,3 +136,44 @@ class UpgradeToSellerBankDetailsTests(TestCase):
         self.client.force_authenticate(self.buyer)
         res = self.client.post(UPGRADE_URL, _valid_payload(phone_number=''), format='json')
         self.assertEqual(res.status_code, 400, res.content)
+
+
+class UpgradeToSellerPasswordGateTests(TestCase):
+    def setUp(self):
+        from django.core import mail
+
+        self.mail = mail
+        self.client = APIClient()
+        self.user = User.objects.create_user(
+            username='pw-gate',
+            email='pw-gate@example.com',
+            password='pass',
+            role='seller',
+        )
+        self.client.force_authenticate(self.user)
+
+    def test_missing_password_is_400_and_nothing_saved(self):
+        payload = _valid_payload()
+        payload.pop('current_password')
+        res = self.client.post(UPGRADE_URL, payload, format='json')
+        self.assertEqual(res.status_code, 400, res.content)
+        self.assertIn('current_password', res.json())
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.account_number, '')
+
+    def test_wrong_password_is_400_and_nothing_saved(self):
+        res = self.client.post(UPGRADE_URL, _valid_payload(current_password='nope'), format='json')
+        self.assertEqual(res.status_code, 400, res.content)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.account_number, '')
+        self.assertEqual(len(self.mail.outbox), 0)
+
+    def test_change_sends_notification_with_last4_only(self):
+        res = self.client.post(UPGRADE_URL, _valid_payload(), format='json')
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertEqual(len(self.mail.outbox), 1)
+        msg = self.mail.outbox[0]
+        self.assertEqual(msg.to, ['pw-gate@example.com'])
+        body = msg.body + ''.join(c for c, _ in getattr(msg, 'alternatives', []))
+        self.assertIn('7654', body)
+        self.assertNotIn('987654', body)

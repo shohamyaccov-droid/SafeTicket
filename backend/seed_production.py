@@ -435,7 +435,13 @@ def seed_qa_user() -> None:
     """
     Ensure QA bot user exists with staff/superuser.
     Password is set only when SEED_QA_PASSWORD / QA_PASSWORD is present in the environment.
+    Never runs on production (see production_safety.qa_bot_allowed).
     """
+    from users.production_safety import qa_bot_allowed
+
+    if not qa_bot_allowed():
+        _seed_log('[seed] QA user skipped (production lock / ALLOW_QA_BOT not set)')
+        return
     u, created = _user_model().objects.update_or_create(
         username=QA_USER_USERNAME,
         defaults={

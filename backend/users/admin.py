@@ -611,10 +611,11 @@ class OrderAdmin(admin.ModelAdmin):
         'event_name',
         'payment_deadline',
         'needs_refund_at',
+        'dispute_open',
         'created_at',
     ]
     # status includes 'needs_refund' (late PayMe payment, tickets gone): staff refund manually.
-    list_filter = ['status', 'needs_refund_at', 'created_at']
+    list_filter = ['status', 'dispute_open', 'needs_refund_at', 'created_at']
     search_fields = [
         'id',
         'user__username',
@@ -1134,8 +1135,30 @@ class SellerPayoutAdmin(admin.ModelAdmin):
 
     @admin.action(description='Mark selected payouts as cancelled')
     def mark_cancelled(self, request, queryset):
-        updated = queryset.update(payout_status=SellerPayout.PayoutStatus.CANCELLED)
-        self.message_user(request, f'Marked {updated} payout(s) as cancelled.', level=messages.WARNING)
+        from django.core.exceptions import ValidationError
+
+        from wallets.services import cancel_seller_payout
+
+        updated = 0
+        failed = 0
+        for payout in queryset.select_related('seller', 'order'):
+            try:
+                cancel_seller_payout(
+                    payout,
+                    reason=f'admin cancel by user {getattr(request.user, "pk", None)}',
+                    acting_user=request.user,
+                )
+                updated += 1
+            except ValidationError:
+                failed += 1
+        if updated:
+            self.message_user(request, f'Marked {updated} payout(s) as cancelled.', level=messages.WARNING)
+        if failed:
+            self.message_user(
+                request,
+                f'{failed} payout(s) could not be cancelled (already transferred or wallet balance insufficient).',
+                level=messages.ERROR,
+            )
 
     @admin.display(description='Bank (seller)')
     def seller_bank_summary(self, obj):

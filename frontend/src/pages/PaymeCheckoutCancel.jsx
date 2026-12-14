@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { orderAPI, ticketAPI } from '../services/api';
 import { toastSuccess } from '../utils/toast';
-import { clearPaymePendingOrder } from '../utils/checkoutGuest';
+import { clearPaymePendingOrder, readGuestOrderToken } from '../utils/checkoutGuest';
 import { getOrCreateCartToken } from '../utils/cartToken';
 import './PaymeCheckoutSuccess.css';
 
@@ -38,6 +38,7 @@ export default function PaymeCheckoutCancel() {
       const res = await orderAPI.cancelPendingPayment(orderId, {
         guestEmail,
         paymentConfirmToken: token || undefined,
+        guestOrderToken: readGuestOrderToken(orderId) || undefined,
       });
       const ticketIds = Array.isArray(res.data?.ticket_ids) ? res.data.ticket_ids : [];
       const cartToken = getOrCreateCartToken();

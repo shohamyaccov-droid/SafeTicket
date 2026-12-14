@@ -50,3 +50,17 @@ def refuse_destructive(operation: str) -> None:
 def destructive_ops_allowed() -> bool:
     """Inverse of is_production_locked — for callers that prefer a boolean."""
     return not is_production_locked()
+
+
+def qa_bot_allowed() -> bool:
+    """
+    May the qa_bot superuser be created/elevated?
+
+    Never when the production lock is active. Otherwise only with DEBUG, the test
+    runner, or an explicit ALLOW_QA_BOT=1.
+    """
+    if is_production_locked():
+        return False
+    if getattr(settings, 'DEBUG', False) or _running_tests():
+        return True
+    return (os.environ.get('ALLOW_QA_BOT') or '').strip() == '1'

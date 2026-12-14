@@ -22,6 +22,7 @@ vi.mock('../utils/toast', () => ({
 
 vi.mock('../utils/checkoutGuest', () => ({
   clearPaymePendingOrder: vi.fn(),
+  readGuestOrderToken: vi.fn(() => null),
 }));
 
 vi.mock('../utils/cartToken', () => ({
@@ -57,6 +58,7 @@ describe('PaymeCheckoutCancel', () => {
     expect(orderAPI.cancelPendingPayment).toHaveBeenCalledWith(77, {
       guestEmail: undefined,
       paymentConfirmToken: 'abc',
+      guestOrderToken: undefined,
     });
     expect(ticketAPI.unlockTicket).toHaveBeenCalledWith(42, null, 'cart-token-test');
     expect(toastSuccess).toHaveBeenCalled();

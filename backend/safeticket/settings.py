@@ -443,6 +443,18 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = int(os.environ.get('FILE_UPLOAD_MAX_MEMORY_SIZE', 
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Number of trusted reverse proxies in front of Django (Render = 1). DRF throttles use it to
+# read the real client IP from X-Forwarded-For instead of a spoofable leftmost value.
+# None (DEBUG default) keeps DRF's legacy behaviour for local dev.
+_num_proxies_env = (os.environ.get('NUM_PROXIES') or '').strip()
+if _num_proxies_env:
+    try:
+        NUM_PROXIES = max(int(_num_proxies_env), 0)
+    except ValueError:
+        NUM_PROXIES = None if DEBUG else 1
+else:
+    NUM_PROXIES = None if DEBUG else 1
+
 # Django REST Framework settings
 # SessionAuthentication enforces CSRF; removed for JWT-only API (avoids 403 on cross-origin login)
 REST_FRAMEWORK = {
@@ -458,6 +470,7 @@ REST_FRAMEWORK = {
     'PAGE_SIZE': 20,
     # Scrub stack traces / provider payloads from client responses when DEBUG=False.
     'EXCEPTION_HANDLER': 'safeticket.exception_handler.custom_exception_handler',
+    'NUM_PROXIES': NUM_PROXIES,
     'DEFAULT_THROTTLE_RATES': {
         'anon': '120/hour',
         'user': '2000/hour',

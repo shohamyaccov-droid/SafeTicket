@@ -107,6 +107,7 @@ class FullPlatformE2ETest(TestCase):
                 'branch_number': '345',
                 'account_number': '678901',
                 'accepted_escrow_terms': True,
+                'current_password': 'SecurePlatformE2E1!',
             },
             format='json',
         )

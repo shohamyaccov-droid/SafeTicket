@@ -1,0 +1,9 @@
+{{ site_name }} — התראת כספים{% if order_id %} (הזמנה #{{ order_id }}){% endif %}
+
+{{ headline }}
+
+{% if order_id %}הזמנה: #{{ order_id }} — {{ event_name }}
+{% endif %}{% if payout_id %}תשלום למוכר (payout): #{{ payout_id }}
+{% endif %}פירוט: {{ reason }}
+
+נדרשת בדיקה ידנית של צוות.

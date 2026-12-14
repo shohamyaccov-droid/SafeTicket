@@ -1,0 +1,13 @@
+{% extends "emails/base.html" %}
+{% block title %}התראת כספים — {{ site_name }}{% endblock %}
+{% block preheader %}{{ headline }}{% endblock %}
+{% block hero_title %}התראת כספים{% endblock %}
+{% block hero_subtitle %}{{ headline }}{% endblock %}
+{% block content %}
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin:0 0 20px;background:#f8fafc;border-radius:14px;overflow:hidden;">
+    {% if order_id %}<tr><td style="padding:12px 14px;color:#64748b;">הזמנה</td><td style="padding:12px 14px;font-weight:800;">#{{ order_id }} — {{ event_name }}</td></tr>{% endif %}
+    {% if payout_id %}<tr><td style="padding:12px 14px;color:#64748b;">תשלום למוכר</td><td style="padding:12px 14px;font-weight:800;">#{{ payout_id }}</td></tr>{% endif %}
+    <tr><td style="padding:12px 14px;color:#64748b;">פירוט</td><td style="padding:12px 14px;direction:ltr;text-align:right;">{{ reason }}</td></tr>
+  </table>
+  <p style="margin:0;">נדרשת בדיקה ידנית של צוות.</p>
+{% endblock %}

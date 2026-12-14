@@ -131,7 +131,7 @@ def ensure_seller_payout_for_order(order: Order) -> SellerPayout | None:
 
     seller = resolve_order_seller(order)
     if seller is None:
-        logger.warning('ensure_seller_payout_for_order: no seller for order_id=%s', order.pk)
+        logger.error('PAID ORDER WITHOUT PAYOUT: no seller resolvable order_id=%s (see check_orphan_paid_orders)', order.pk)
         return None
 
     total_paid, platform_fee, net_payout = amounts

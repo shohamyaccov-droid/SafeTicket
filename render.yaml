@@ -36,6 +36,9 @@ services:
         value: "safeticket-api.onrender.com,localhost,127.0.0.1"
       - key: API_PUBLIC_ORIGIN
         value: https://safeticket-api.onrender.com
+      # Trusted reverse proxies in front of Django (Render = 1); used by DRF throttles for client IP.
+      - key: NUM_PROXIES
+        value: "1"
       - key: CORS_ALLOWED_ORIGINS
         sync: false
       # Set to true only while testing uploads; uses looser PDF MIME + PyPDF + fallbacks (see settings.RELAX_PDF_UPLOAD_VALIDATION).

@@ -87,16 +87,6 @@ else
   echo "[start_render] Skipping seed_dummy_tickets (set RUN_DUMMY_SEED=true only for non-prod)."
 fi
 
-# FOMO / map QA taken tickets — OFF by default. Enable with RUN_FOMO_SEED=true only on staging.
-# Never run destructive catalog wipes on boot; seed_taken_tickets only fills empty events, but
-# it must not block Gunicorn if Postgres rejects FOR UPDATE + GROUP BY (fixed in ORM).
-if [ "${RUN_FOMO_SEED:-}" = "true" ]; then
-  echo "[start_render] RUN_FOMO_SEED=true — seed taken FOMO tickets for empty active events..."
-  python manage.py seed_taken_tickets || true
-else
-  echo "[start_render] Skipping seed_taken_tickets (set RUN_FOMO_SEED=true only for non-prod FOMO QA)."
-fi
-
 echo "[start_render] Admin promotion hook..."
 python fix_admin.py
 

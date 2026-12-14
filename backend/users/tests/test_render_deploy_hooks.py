@@ -25,9 +25,9 @@ class RenderDeployHooksTests(SimpleTestCase):
         self.assertIn('python manage.py seed_platform_coupon', text)
         self.assertIn('python manage.py seed_dummy_tickets', text)
         self.assertIn('python manage.py mark_tickets_taken', text)
-        self.assertIn('python manage.py seed_taken_tickets', text)
+        self.assertNotIn('seed_taken_tickets', text)
         self.assertIn('RUN_DUMMY_SEED', text)
-        self.assertIn('RUN_FOMO_SEED', text)
+        self.assertNotIn('RUN_FOMO_SEED', text)
         self.assertNotIn('python manage.py seed_affiliate_coupon', text)
         self.assertNotIn('flush --no-input', text)
         # Destructive wipe must never be invoked on boot.
@@ -44,9 +44,7 @@ class RenderDeployHooksTests(SimpleTestCase):
         # taken lock must run after dummy seed re-creates active inventory
         dummy_idx = text.index('python manage.py seed_dummy_tickets')
         taken_idx = text.index('python manage.py mark_tickets_taken')
-        fomo_idx = text.index('python manage.py seed_taken_tickets')
         self.assertGreater(taken_idx, dummy_idx)
-        self.assertGreater(fomo_idx, taken_idx)
 
     def test_build_render_backs_up_before_migrate(self):
         self.assertTrue(_BUILD_RENDER.is_file(), f'missing {_BUILD_RENDER}')

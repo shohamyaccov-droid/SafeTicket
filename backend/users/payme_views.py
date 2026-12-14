@@ -33,11 +33,13 @@ from .models import Order, PayMeWebhookLog
 from .payments import (
     order_payme_sale_ids,
     build_payme_webhook_idempotency_key,
+    _extract_payme_status_raw,
     extract_payme_raw_sign_fields,
     finalize_payme_webhook_once,
     log_payme,
     log_payme_dev,
     normalize_payme_webhook_status,
+    handle_payme_refund_or_chargeback,
     parse_payme_raw_body_fields,
     payme_api_amount_matches_order,
     payme_webhook_already_completed,
@@ -539,6 +541,29 @@ def payme_webhook(request):
                 },
             )
             return Response({'error': 'invalid webhook', 'reason': verify_reason}, status=status.HTTP_403_FORBIDDEN)
+
+        if norm == 'refunded':
+            # Signature-verified refund/chargeback: cancel the seller payout + reverse the wallet
+            # credit (idempotent). Must run before the success-only PayMe API confirm below.
+            raw_kind = str(_extract_payme_status_raw(payload) or '').lower()
+            kind = 'chargeback' if 'charge' in raw_kind else 'refund'
+            try:
+                refund_result = handle_payme_refund_or_chargeback(
+                    order_id, source='payme_webhook', kind=kind
+                )
+            except Exception:
+                logger.exception('PayMe %s handling failed order_id=%s', kind, order_id)
+                outcome['error_message'] = 'refund_handling_failed'
+                return Response(
+                    {'received': True, 'finalized': False, 'reason': 'refund_handling_failed'},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            outcome['is_valid'] = True
+            outcome['error_message'] = None
+            return Response(
+                {'received': True, 'finalized': False, 'reason': kind, 'result': refund_result},
+                status=status.HTTP_200_OK,
+            )
 
         sale_for_confirm, txn_for_confirm = _payme_ids_for_api_confirm(payload, order)
         sale_for_log = sale_for_confirm

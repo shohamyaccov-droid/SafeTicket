@@ -2,6 +2,7 @@
 Balance mutations for wallet-to-wallet payouts. Uses select_for_update() for safe concurrent updates.
 """
 
+import logging
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -9,6 +10,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from wallets.models import UserWallet, WalletTransaction
+
+logger = logging.getLogger(__name__)
 
 
 def apply_completed_wallet_transfer(wt: WalletTransaction) -> None:
@@ -188,7 +191,11 @@ def release_eligible_wallet_payouts(*, seller=None) -> int:
 
     qs = (
         SellerPayout.objects.select_related('seller', 'order')
-        .filter(payout_status=SellerPayout.PayoutStatus.PENDING, order__payout_status='eligible')
+        .filter(
+            payout_status=SellerPayout.PayoutStatus.PENDING,
+            order__payout_status='eligible',
+            order__dispute_open=False,
+        )
     )
     if seller is not None:
         qs = qs.filter(seller=seller)
@@ -244,6 +251,65 @@ def _force_release_payout_wallet_credit(payout, *, wallet, credit_tx) -> None:
     credit_tx.save(update_fields=['status', 'note', 'updated_at'])
 
 
+def cancel_seller_payout(payout, *, reason: str = '', acting_user=None):
+    """
+    Cancel a pending SellerPayout and reverse its wallet credit atomically.
+
+    Idempotent: an already-cancelled payout is returned unchanged (no second reversal).
+    A TRANSFERRED payout is never touched silently: raises ValidationError so staff
+    handle the clawback manually.
+    """
+    from users.models import SellerPayout
+
+    with transaction.atomic():
+        payout = SellerPayout.objects.select_for_update().get(pk=payout.pk)
+        if payout.payout_status == SellerPayout.PayoutStatus.CANCELLED:
+            return payout
+        if payout.payout_status == SellerPayout.PayoutStatus.TRANSFERRED:
+            raise ValidationError('Payout already transferred; cannot cancel automatically.')
+
+        credit_tx = (
+            WalletTransaction.objects.select_for_update()
+            .filter(
+                seller_payout=payout,
+                transaction_type=WalletTransaction.TransactionType.SALE_CREDIT,
+            )
+            .first()
+        )
+        if credit_tx is not None and credit_tx.status in (
+            WalletTransaction.Status.PENDING,
+            WalletTransaction.Status.COMPLETED,
+        ):
+            amount = Decimal(credit_tx.amount or 0).quantize(Decimal('0.01'))
+            wallet = UserWallet.objects.select_for_update().get(pk=credit_tx.receiver_wallet_id)
+            if credit_tx.status == WalletTransaction.Status.PENDING:
+                if wallet.locked_balance < amount:
+                    raise ValidationError('Wallet locked balance is insufficient to reverse payout credit.')
+                wallet.locked_balance -= amount
+            else:
+                if wallet.available_balance < amount:
+                    raise ValidationError('Wallet available balance is insufficient to reverse payout credit.')
+                wallet.available_balance -= amount
+            wallet.save(update_fields=['locked_balance', 'available_balance', 'updated_at'])
+            # The row is kept (status FAILED) so credit_wallet_for_seller_payout stays idempotent
+            # and can never re-credit a cancelled payout.
+            credit_tx.status = WalletTransaction.Status.FAILED
+            credit_tx.note = (f'REVERSED: {reason or "payout cancelled"} | {credit_tx.note or ""}')[:255]
+            credit_tx.save(update_fields=['status', 'note', 'updated_at'])
+
+        payout.payout_status = SellerPayout.PayoutStatus.CANCELLED
+        payout.save(update_fields=['payout_status'])
+
+    logger.warning(
+        'SellerPayout cancelled payout_id=%s order_id=%s reason=%s by_user_id=%s',
+        payout.pk,
+        payout.order_id,
+        reason,
+        getattr(acting_user, 'pk', None),
+    )
+    return payout
+
+
 def mark_seller_payout_paid(payout, *, acting_user=None):
     """
     Mark one available SellerPayout as manually transferred and write a negative wallet withdrawal.
@@ -269,6 +335,21 @@ def mark_seller_payout_paid(payout, *, acting_user=None):
             return payout
         if payout.payout_status == SellerPayout.PayoutStatus.CANCELLED:
             raise ValidationError('Cannot mark a cancelled payout as paid.')
+        order = payout.order if payout.order_id else None
+        if order is not None:
+            # Re-read under the payout lock: a dispute/refund may have been recorded meanwhile.
+            fresh = Order.objects.filter(pk=order.pk).values('dispute_open', 'status').first() or {}
+            if fresh.get('dispute_open'):
+                raise ValidationError('Payout is blocked: an open dispute exists for this order.')
+            if fresh.get('status') not in ('paid', 'completed'):
+                raise ValidationError('Payout is blocked: order is not in a paid state.')
+        if bypass_escrow:
+            logger.warning(
+                'Superuser escrow bypass payout_id=%s order_id=%s admin_user_id=%s',
+                payout.pk,
+                payout.order_id,
+                getattr(acting_user, 'pk', None),
+            )
         if not bypass_escrow:
             if (payout.order.payout_status if payout.order_id else 'eligible') == 'locked':
                 raise ValidationError('Payout is still locked in escrow.')

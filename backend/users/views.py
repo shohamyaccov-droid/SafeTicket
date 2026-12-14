@@ -464,6 +464,8 @@ from .serializers import (
     build_listing_primary_order_map,
     user_can_access_ticket_pdf,
 )
+from .notifications import notify_payout_details_changed
+from .guest_order_tokens import build_guest_order_token, verify_guest_order_token
 from .ticket_download_tokens import (
     build_order_download_token,
     verify_order_download_token,
@@ -616,6 +618,9 @@ def _order_pending_checkout_response(order, request):
         data['payment_confirm_token'] = tok
     # Same checkout response only. Guests poll status and download with this, not with email.
     data['order_access_token'] = build_order_download_token(order.id)
+    guest_email = (getattr(order, 'guest_email', None) or '').strip()
+    if not order.user_id and guest_email:
+        data['guest_order_token'] = build_guest_order_token(order.id, guest_email)
     if lock_until is not None:
         data['lock_expires_at'] = lock_until.isoformat()
     return Response(data, status=status.HTTP_201_CREATED)
@@ -1628,6 +1633,18 @@ def upgrade_to_seller(request):
     ser = UpgradeToSellerSerializer(data=request.data)
     ser.is_valid(raise_exception=True)
     u = request.user
+    # Payout details redirect money: a stolen session alone must not be enough.
+    current_password = request.data.get('current_password')
+    if not isinstance(current_password, str) or not current_password:
+        return Response(
+            {'current_password': ['יש להזין את הסיסמה הנוכחית.']},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if not u.check_password(current_password):
+        return Response(
+            {'current_password': ['הסיסמה הנוכחית שגויה.']},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
     u.phone_number = ser.validated_data['phone_number']
     u.payout_details = ser.validated_data['payout_details']
     u.payout_method = ser.validated_data.get('payout_method', 'bank')
@@ -1656,6 +1673,10 @@ def upgrade_to_seller(request):
             'updated_at',
         ]
     )
+    try:
+        notify_payout_details_changed(u)
+    except Exception:
+        logger.exception('payout change notification failed user_id=%s', u.pk)
     return Response(UserSerializer(u).data, status=status.HTTP_200_OK)
 
 
@@ -1789,9 +1810,10 @@ def order_receipt(request, order_id):
     if not order:
         # Guest order: require email param to verify ownership
         guest_email = request.query_params.get('email', '').strip()
-        if not guest_email:
+        guest_token = (request.query_params.get('token') or '').strip()
+        if not guest_email or not guest_token:
             return Response(
-                {'error': 'Authentication or email required for guest order receipts'},
+                {'error': 'נדרשת התחברות או קישור חתום כדי לצפות בקבלה'},
                 status=status.HTTP_401_UNAUTHORIZED
             )
         order = (
@@ -1803,6 +1825,8 @@ def order_receipt(request, order_id):
             .select_related('ticket', 'ticket__event', 'ticket__event__artist', 'ticket__event__venue_place')
             .first()
         )
+        if order and not verify_guest_order_token(guest_token, order.id, order.guest_email):
+            order = None
     if not order:
         return Response(
             {'error': 'Order not found'},
@@ -2055,13 +2079,24 @@ def _buyer_may_cancel_pending_order(request, order) -> bool:
     )
     if _pending_confirm_tokens_match(getattr(order, 'payment_confirm_token', None) or '', provided_token):
         return True
+    # Email alone is not a secret: also require the signed guest-order token.
     guest_email = str(
         (body.get('guest_email') if isinstance(body, dict) else None)
         or request.query_params.get('email')
         or ''
     ).strip()
+    guest_token = str(
+        (body.get('guest_order_token') if isinstance(body, dict) else None)
+        or request.query_params.get('guest_token')
+        or ''
+    ).strip()
     order_email = (order.guest_email or '').strip()
-    if guest_email and order_email and guest_email.lower() == order_email.lower():
+    if (
+        guest_email
+        and order_email
+        and guest_email.lower() == order_email.lower()
+        and verify_guest_order_token(guest_token, order.pk, order_email)
+    ):
         return True
     return False
 
@@ -2828,6 +2863,8 @@ def create_order(request):
 
             if negotiated_offer:
                 if int(negotiated_offer.quantity or 1) != int(order_quantity):
+                    # Stock was already reserved above: roll the whole atomic block back.
+                    transaction.set_rollback(True)
                     return Response(
                         {'error': 'Order quantity must match the accepted offer.'},
                         status=status.HTTP_400_BAD_REQUEST,
@@ -2835,12 +2872,16 @@ def create_order(request):
                 if listing_group_id:
                     og = negotiated_offer.ticket.listing_group_id
                     if str(og or '') != str(listing_group_id):
+                        # Stock was already reserved above: roll the whole atomic block back.
+                        transaction.set_rollback(True)
                         return Response(
                             {'error': 'Offer does not apply to this listing.'},
                             status=status.HTTP_400_BAD_REQUEST,
                         )
                 else:
                     if int(negotiated_offer.ticket_id) != int(ticket_id):
+                        # Stock was already reserved above: roll the whole atomic block back.
+                        transaction.set_rollback(True)
                         return Response(
                             {'error': 'Offer does not apply to this ticket.'},
                             status=status.HTTP_400_BAD_REQUEST,
@@ -2856,6 +2897,8 @@ def create_order(request):
                     coupon_code=coupon_code,
                 )
             except CouponError as ce:
+                # Stock was already reserved above: roll the whole atomic block back.
+                transaction.set_rollback(True)
                 return Response(
                     {'error': ce.message, 'code': ce.code},
                     status=status.HTTP_400_BAD_REQUEST,
@@ -2866,7 +2909,10 @@ def create_order(request):
                 user=request.user,
             )
             if existing_order:
-                return _order_pending_checkout_response(existing_order, request)
+                # Double-submit: the reservation made above must not leak a second decrement.
+                existing_response = _order_pending_checkout_response(existing_order, request)
+                transaction.set_rollback(True)
+                return existing_response
             order = serializer.save(
                 status='pending_payment',
                 quantity=order_quantity,

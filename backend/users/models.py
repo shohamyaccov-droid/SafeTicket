@@ -752,6 +752,8 @@ class Order(models.Model):
         # PayMe confirmed a payment AFTER the reservation expired and the tickets are gone.
         # Money is held; staff must refund manually (no automatic refund is issued).
         ('needs_refund', 'Needs refund'),
+        # PayMe refund / chargeback notification received for a paid order.
+        ('refunded', 'Refunded'),
     ]
     
     # Optional user field for registered users
@@ -909,6 +911,11 @@ class Order(models.Model):
         blank=True,
         db_index=True,
         help_text='Server-authoritative end of the payment window; set once at checkout, never extended.',
+    )
+    dispute_open = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text='Open buyer/seller dispute: seller payout release is blocked until staff clears this.',
     )
     needs_refund_at = models.DateTimeField(
         null=True,
