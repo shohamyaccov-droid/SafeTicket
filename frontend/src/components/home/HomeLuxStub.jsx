@@ -59,6 +59,7 @@ export default function HomeLuxStub({ event, index = 0 }) {
           <>
             <span>החל מ-</span>
             <b>{price.text}</b>
+            {price.withFee ? <span>, כולל עמלה</span> : null}
           </>
         ) : (
           <span className="hl-stub__cta">לרכישת כרטיסים</span>

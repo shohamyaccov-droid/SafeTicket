@@ -60,6 +60,8 @@ export default function HomeTicketStub({
   imageUrl = '',
   waitlistCount = 0,
   href = '',
+  stretchHref = '',
+  priceLabel = '',
   onActivate,
   children,
 }) {
@@ -124,8 +126,17 @@ export default function HomeTicketStub({
       <div className="td" aria-hidden="true" />
       <div className="tb">
         <div>
-          <div className="nm">{displayTitle}</div>
+          <div className="nm">
+            {stretchHref ? (
+              <Link to={stretchHref} className="tk-stretch">
+                {displayTitle}
+              </Link>
+            ) : (
+              displayTitle
+            )}
+          </div>
           {cityLabel ? <div className="ct">{cityLabel}</div> : null}
+          {priceLabel ? <div className="tk-price">{priceLabel}</div> : null}
           {waitlistLabel ? (
             <div className="wl-note">
               <span aria-hidden="true">🔥</span> {waitlistLabel}
@@ -150,16 +161,16 @@ export default function HomeTicketStub({
   return (
     <article
       className="tk"
-      role="link"
-      tabIndex={0}
-      aria-label={title}
+      role={stretchHref ? undefined : 'link'}
+      tabIndex={stretchHref ? undefined : 0}
+      aria-label={stretchHref ? undefined : title}
       onPointerMove={onPointerMove}
       onClick={(e) => {
         if (e.target.closest('a, button')) return;
         onActivate?.();
       }}
       onKeyDown={(e) => {
-        if (e.target.closest('a, button')) return;
+        if (stretchHref || e.target.closest('a, button')) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           onActivate?.();

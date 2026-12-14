@@ -4,6 +4,7 @@ import { formatTicketStubDate } from '../utils/eventLocalTime';
 import { eventHref } from '../utils/eventSeo';
 import { sellTicketsPathForEvent } from '../utils/sellEventPrefill';
 import { eventCardImageUrl } from '../utils/homeDiscover';
+import { startingPriceLabel } from './home/homeLuxUtils';
 import HomeTicketStub from './HomeTicketStub';
 
 /**
@@ -45,6 +46,8 @@ export default function EventCard({
       gradientIndex={gradientIndex}
       imageUrl={imageUrl || eventCardImageUrl(event)}
       waitlistCount={Number(event?.waitlist_count) || 0}
+      stretchHref={buyHref}
+      priceLabel={startingPriceLabel(event)}
       onActivate={onNavigate}
     >
       <Link to={buyHref} className="btn" onClick={(e) => e.stopPropagation()}>

@@ -668,7 +668,7 @@ const Home = () => {
                     <circle cx="12" cy="16.4" r="1.1" fill="currentColor" />
                   </svg>
                 </span>
-                <h2 className="home-load-error__title">לא הצלחנו לטעון את האירועים</h2>
+                <h2 className="home-load-error__title">לא הצלחנו לטעון אירועים</h2>
                 <p className="home-load-error__text">
                   {loadError === 'timeout'
                     ? 'הטעינה ארכה יותר מדי (ייתכן שהשרת מתעורר). נסו שוב.'

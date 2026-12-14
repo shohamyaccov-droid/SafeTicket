@@ -44,12 +44,26 @@ export function eventWaitlistCount(ev) {
  * so this only returns a value when the API provides one. Never guess.
  */
 export function eventStartingPrice(ev) {
-  const raw = ev?.min_price ?? ev?.starting_price ?? ev?.from_price;
-  if (raw == null || raw === '') return null;
+  const usable = (v) => v != null && v !== '' && Number.isFinite(Number(v)) && Number(v) > 0;
+  const feeRaw = ev?.min_price_with_fee;
+  const withFee = usable(feeRaw);
+  const raw = withFee ? feeRaw : ev?.min_price ?? ev?.starting_price ?? ev?.from_price;
+  if (!usable(raw)) return null;
   const n = Number(raw);
-  if (!Number.isFinite(n) || n <= 0) return null;
   const symbol = String(ev?.currency_symbol || '₪').trim() || '₪';
-  return { amount: Math.round(n), symbol, text: `${symbol}${Math.round(n).toLocaleString('he-IL')}` };
+  return {
+    amount: Math.round(n),
+    symbol,
+    withFee,
+    text: `${symbol}${Math.round(n).toLocaleString('he-IL')}`,
+  };
+}
+
+/** "החל מ-₪X, כולל עמלה" (fee suffix only when the price really includes the fee). Empty when no price. */
+export function startingPriceLabel(ev) {
+  const p = eventStartingPrice(ev);
+  if (!p) return '';
+  return `החל מ-${p.text}${p.withFee ? ', כולל עמלה' : ''}`;
 }
 
 /** Highest demand first (waitlist, then flagged high demand), then soonest. Stable, no mutation. */

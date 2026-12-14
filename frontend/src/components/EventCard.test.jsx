@@ -42,13 +42,23 @@ describe('EventCard dual CTAs and FOMO', () => {
     expect(onNavigate).not.toHaveBeenCalled();
   });
 
-  it('navigates when the title, city, or date block is clicked', async () => {
+  it('exposes the title as a real link to the event page and navigates from city or date clicks', async () => {
     const user = userEvent.setup();
-    const { onNavigate } = renderCard({ variant: 'default', hasListings: true });
-    await user.click(screen.getByText('הופעה אחרונה'));
+    const { onNavigate, container } = renderCard({ variant: 'default', hasListings: true });
+    const titleLink = screen.getByRole('link', { name: 'הופעה אחרונה' });
+    expect(titleLink).toHaveAttribute('href', '/event/last-show');
+    expect(container.querySelectorAll('a a')).toHaveLength(0);
     await user.click(screen.getByText('תל אביב'));
     await user.click(screen.getByText('מועדים קרובים'));
-    expect(onNavigate).toHaveBeenCalledTimes(3);
+    expect(onNavigate).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the fee-inclusive starting price only when the API provides it', () => {
+    const { unmount } = renderCard({ event: { ...event, min_price: '100.00', min_price_with_fee: '112.00' } });
+    expect(screen.getByText('החל מ-₪112, כולל עמלה')).toBeInTheDocument();
+    unmount();
+    renderCard({ event: { ...event, min_price: null, min_price_with_fee: null } });
+    expect(screen.queryByText(/החל מ/)).not.toBeInTheDocument();
   });
 
   it('shows the event title, city, and upcoming-date count from the event', () => {

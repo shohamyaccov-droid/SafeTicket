@@ -4,7 +4,7 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Home from './Home';
 import { eventAPI, artistAPI } from '../services/api';
-import { waitlistBadgeLabel, pickFeaturedEvent, eventStartingPrice } from '../components/home/homeLuxUtils';
+import { waitlistBadgeLabel, pickFeaturedEvent, eventStartingPrice, startingPriceLabel } from '../components/home/homeLuxUtils';
 
 vi.mock('../services/api', () => ({
   eventAPI: { getEvents: vi.fn() },
@@ -99,6 +99,16 @@ describe('Home (luxury redesign)', () => {
   it('never invents a price', () => {
     expect(eventStartingPrice(ev(1))).toBeNull();
     expect(eventStartingPrice({ min_price: 120 }).text).toBe('₪120');
+    expect(eventStartingPrice({ min_price: null, min_price_with_fee: null })).toBeNull();
+  });
+
+  it('prefers min_price_with_fee and labels it as including the fee', () => {
+    const p = eventStartingPrice({ min_price: '100.00', min_price_with_fee: '112.00' });
+    expect(p.text).toBe('₪112');
+    expect(p.withFee).toBe(true);
+    expect(startingPriceLabel({ min_price: '100.00', min_price_with_fee: '112.00' })).toBe('החל מ-₪112, כולל עמלה');
+    expect(startingPriceLabel({ min_price: '100.00' })).toBe('החל מ-₪100');
+    expect(startingPriceLabel({ min_price_with_fee: null })).toBe('');
   });
 
   it('search still syncs ?q= and filters', async () => {
@@ -149,6 +159,28 @@ describe('Home (luxury redesign)', () => {
     artistAPI.getArtists.mockRejectedValue(new Error('boom'));
     renderHome();
     expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByText('לא הצלחנו לטעון אירועים')).toBeTruthy();
     expect(screen.getByText('נסו שוב')).toBeTruthy();
+  });
+
+  it('retry button refetches events and recovers', async () => {
+    eventAPI.getEvents.mockRejectedValue(new Error('boom'));
+    artistAPI.getArtists.mockRejectedValue(new Error('boom'));
+    renderHome();
+    const retry = await screen.findByText('נסו שוב');
+    const callsBefore = eventAPI.getEvents.mock.calls.length;
+    mockApi([ev(1, { name: 'עומר אדם' })]);
+    fireEvent.click(retry);
+    await waitFor(() => expect(eventAPI.getEvents.mock.calls.length).toBeGreaterThan(callsBefore));
+    await waitFor(() => expect(screen.queryByText('לא הצלחנו לטעון אירועים')).toBeNull());
+  });
+
+  it('shows the fee-inclusive price on the stub and nothing when the price is null', async () => {
+    mockApi([ev(1, { min_price: '100.00', min_price_with_fee: '112.00' }), ev(2, { min_price: null, min_price_with_fee: null })]);
+    renderHome();
+    const stubs = await screen.findAllByTestId('hl-stub');
+    const texts = stubs.map((s) => s.textContent);
+    expect(texts.some((t) => t.includes('החל מ-₪112, כולל עמלה'))).toBe(true);
+    expect(texts.filter((t) => t.includes('החל מ-')).length).toBe(1);
   });
 });
