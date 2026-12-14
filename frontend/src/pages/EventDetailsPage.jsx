@@ -2059,7 +2059,9 @@ const EventDetailsPage = () => {
                         <span className="section-row-text">{seatRange}</span>
                       </div>
                       <p className="ticket-availability-text">
-                        {listingAvailabilityLabel(splitType, group.available_count || 1)}
+                        {isTakenListing
+                          ? 'נמכר'
+                          : listingAvailabilityLabel(splitType, group.available_count || 1)}
                       </p>
                     </div>
                     

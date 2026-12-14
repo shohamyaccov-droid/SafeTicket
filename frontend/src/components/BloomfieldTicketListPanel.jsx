@@ -177,7 +177,7 @@ export default function BloomfieldTicketListPanel({
             const sym = currencySymbol(cur);
             const priceStr = buyerAllInFromTicket(firstTicket, Number(buyerFeePercent)).formattedTotal;
             const qty = group.available_count || 1;
-            const qtyLabel = listingAvailabilityLabel(splitType, qty);
+            const qtyLabel = isTakenListing ? 'נמכר' : listingAvailabilityLabel(splitType, qty);
 
             /* ── section title ────────────────────────────────────────────── */
             const rawSection =
