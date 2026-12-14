@@ -18,25 +18,29 @@ import {
 } from '../utils/jerusalemArenaGeometry';
 import {
   MAP_TAKEN_BUBBLE_LABEL,
+  MAP_TIER_FILLS,
+  MAP_TIER_LABEL_COLORS,
   classifyMapBlockRows,
   mapRowIsBuyable,
+  computePriceTiers,
+  getPriceTier,
+  formatSectionAriaLabel,
+  formatSelectionAnnouncement,
+  activateOnKey,
 } from '../utils/mapSectionStatus';
+import { currencySymbol } from '../utils/priceFormat';
+import { MapHatchDefs, MapZoomControls, MapLegend, MapLiveRegion } from './VenueMapChrome';
+import './BloomfieldStadiumMap.css';
 
-const FILL_DEFAULT = '#f3f4f6';
+const HATCH_ID = 'ja-no-tickets';
 const STROKE_SECTION = '#ffffff';
-const FILL_ACTIVE = '#4ade80';
-const FILL_TAKEN = '#d1d5db';
 const COURT_WOOD = '#d4a574';
 const COURT_STROKE = '#b88652';
 const LINE_COURT = '#92400e';
 const PIN_INVERTED = '#222222';
-const TEXT_SECTION_MUTED = '#9ca3af';
-const TEXT_ON_GREEN = '#14532d';
+const TEXT_SECTION_MUTED = '#475569';
 const ROSE_600 = '#e11d48';
-const BEST_BADGE_FILL = '#14532d';
-
-const STROKE_INACTIVE_W = 1.5;
-const STROKE_HIGHLIGHT_W = 2.75;
+const BEST_BADGE_FILL = '#c9773a';
 
 function isRenderableWedge(sec) {
   return (
@@ -103,6 +107,9 @@ function layoutPins(rows) {
         x: cx0,
         y: cy0 - 6,
         priceLine: MAP_TAKEN_BUBBLE_LABEL,
+        price: null,
+        count: 0,
+        currency: 'ILS',
         urgency: null,
         isBestPrice: false,
         isTaken: true,
@@ -127,10 +134,19 @@ function layoutPins(rows) {
       x: cx0,
       y: cy0 - 6,
       priceLine: priceLabel,
-      urgency: n > 0 && n < 5 ? `${n} left` : null,
+      price: Number.isFinite(raw) ? raw : null,
+      count: n,
+      currency: cur,
+      urgency: n > 0 && n < 5 ? `נותרו ${n}` : null,
       isBestPrice,
       isTaken: false,
     });
+  }
+  // A single "הכי זול" badge: only the first cheapest section, never ties.
+  let badged = false;
+  for (const pin of pins) {
+    if (pin.isBestPrice && !badged) badged = true;
+    else pin.isBestPrice = false;
   }
   return pins;
 }
@@ -184,6 +200,31 @@ export default function JerusalemArenaMap({
 
   const pins = useMemo(() => layoutPins(rows), [rows]);
 
+  const pinByBlock = useMemo(() => {
+    const m = {};
+    for (const p of pins) m[p.blockId] = p;
+    return m;
+  }, [pins]);
+
+  const tiers = useMemo(
+    () => computePriceTiers(pins.filter((p) => !p.isTaken).map((p) => p.price)),
+    [pins]
+  );
+
+  const selectedLabel = useMemo(() => {
+    if (!highlightBlockId) return '';
+    const pin = pinByBlock[highlightBlockId];
+    const sec = SECTION_WEDGES.find((w) => String(w.id) === highlightBlockId);
+    return formatSelectionAnnouncement(
+      formatSectionAriaLabel({
+        name: sec?.faceLabel ?? highlightBlockId,
+        minPrice: pin?.price,
+        count: pin?.count,
+        currencySymbol: currencySymbol(pin?.currency || 'ILS'),
+      })
+    );
+  }, [highlightBlockId, pinByBlock]);
+
   const firstRowInBlock = useCallback((blockId) => {
     const b = String(blockId);
     const list = rows.filter((r) => String(r.jerusalem?.blockId ?? '') === b);
@@ -215,25 +256,9 @@ export default function JerusalemArenaMap({
     (pinHoverId != null && String(stableId) === String(pinHoverId));
 
   return (
+    <div className="bloomfield-map-shell">
     <div className="bloomfield-map-root relative w-full aspect-[800/600] max-h-[min(540px,74vh)] min-h-[260px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="absolute top-2 left-2 z-[5] flex flex-col overflow-hidden rounded-md shadow-md">
-        <button
-          type="button"
-          className="flex h-11 w-11 items-center justify-center border-0 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
-          onClick={panZoom.zoomIn}
-          aria-label="התקרבות"
-        >
-          +
-        </button>
-        <button
-          type="button"
-          className="flex h-11 w-11 items-center justify-center border-t border-slate-200 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
-          onClick={panZoom.zoomOut}
-          aria-label="התרחקות"
-        >
-          −
-        </button>
-      </div>
+      <MapZoomControls onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
 
       <div
         className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
@@ -250,11 +275,12 @@ export default function JerusalemArenaMap({
         >
           <svg
             viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-            className="h-auto w-full max-h-full max-w-full select-none"
+            className={`h-auto w-full max-h-full max-w-full select-none${highlightBlockId ? ' venue-map--has-selection' : ''}`}
             preserveAspectRatio="xMidYMid meet"
-            role="img"
-            aria-label="Pais Arena Jerusalem seating map"
+            role="group"
+            aria-label="מפת ישיבה — פיס ארנה ירושלים"
           >
+            <MapHatchDefs id={HATCH_ID} size={7} />
             <defs>
               <filter id="ja-pin-shadow" x="-40%" y="-40%" width="180%" height="180%">
                 <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#000000" floodOpacity="0.12" />
@@ -327,27 +353,38 @@ export default function JerusalemArenaMap({
               if (!isRenderableWedge(sec)) return null;
               const sid = String(sec.id);
               const status = blockStatusById[sid] || 'empty';
-              const has = status !== 'empty';
-              const isTaken = status === 'taken';
               const isAvailable = status === 'available';
               const isHi = highlightBlockId === sid && isAvailable;
-              const fill = isTaken ? FILL_TAKEN : isAvailable ? FILL_ACTIVE : FILL_DEFAULT;
+              const pin = pinByBlock[sid];
+              const tier = isAvailable ? getPriceTier(pin?.price, tiers) : 0;
+              const fill = isAvailable ? MAP_TIER_FILLS[tier] : `url(#${HATCH_ID})`;
+              const ariaLabel = formatSectionAriaLabel({
+                name: sec.faceLabel ?? sid,
+                minPrice: isAvailable ? pin?.price : null,
+                count: isAvailable ? pin?.count : 0,
+                currencySymbol: currencySymbol(pin?.currency || 'ILS'),
+              });
               return (
                 <path
                   key={sid}
                   data-section-id={sid}
+                  data-tier={isAvailable ? tier : undefined}
                   d={sec.d}
                   fill={fill}
                   fillOpacity={1}
                   shapeRendering="geometricPrecision"
-                  stroke={isHi ? '#16a34a' : STROKE_SECTION}
-                  strokeWidth={isHi ? STROKE_HIGHLIGHT_W : STROKE_INACTIVE_W}
-                  strokeLinejoin={isHi ? 'round' : 'miter'}
-                  className="transition-[stroke,fill-opacity] duration-150 ease-out"
-                  style={{ cursor: isTaken ? 'not-allowed' : isAvailable ? 'pointer' : 'default' }}
+                  stroke={STROKE_SECTION}
+                  strokeLinejoin="round"
+                  className={`venue-map-section${isAvailable ? ' is-clickable' : ' is-disabled'}${isHi ? ' is-selected' : ''}`}
                   onMouseEnter={isAvailable ? () => handleBlockEnter(sid) : undefined}
                   onMouseLeave={isAvailable ? handleBlockLeave : undefined}
                   onClick={isAvailable ? () => handleBlockClick(sid) : undefined}
+                  role="button"
+                  tabIndex={isAvailable ? 0 : undefined}
+                  aria-label={ariaLabel}
+                  aria-pressed={isAvailable ? isHi : undefined}
+                  aria-disabled={isAvailable ? undefined : true}
+                  onKeyDown={isAvailable ? activateOnKey(() => handleBlockClick(sid)) : undefined}
                 />
               );
             })}
@@ -357,6 +394,7 @@ export default function JerusalemArenaMap({
               const sid = String(sec.id);
               const status = blockStatusById[sid] || 'empty';
               const has = status === 'available';
+              const lblTier = has ? getPriceTier(pinByBlock[sid]?.price, tiers) : 0;
               return (
                 <text
                   key={`lbl-${sid}`}
@@ -364,7 +402,7 @@ export default function JerusalemArenaMap({
                   y={sec.cy}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fill={has ? TEXT_ON_GREEN : TEXT_SECTION_MUTED}
+                  fill={has ? MAP_TIER_LABEL_COLORS[lblTier] : TEXT_SECTION_MUTED}
                   fontSize="8"
                   fontWeight={has ? '800' : '500'}
                   fontFamily="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
@@ -378,7 +416,7 @@ export default function JerusalemArenaMap({
             {pins.map((p) => {
               const hasUrgency = Boolean(p.urgency) && !p.isTaken;
               const bodyH = hasUrgency ? 34 : 26;
-              const bodyW = p.isTaken ? 88 : p.isBestPrice ? 118 : 100;
+              const bodyW = p.isTaken ? 88 : 100;
               const pillR = bodyH / 2;
               const bodyTop = -bodyH - 4;
               const inverted = !p.isTaken && pinInverted(p.stableId);
@@ -393,6 +431,7 @@ export default function JerusalemArenaMap({
                 <g
                   key={p.blockId}
                   transform={`translate(${p.x}, ${p.y})`}
+                  aria-hidden="true"
                   style={{ cursor: p.isTaken ? 'not-allowed' : 'pointer' }}
                   onMouseEnter={
                     p.isTaken
@@ -433,32 +472,23 @@ export default function JerusalemArenaMap({
                     />
                   </g>
                   {p.isBestPrice ? (
-                    <g pointerEvents="none">
-                      <rect
-                        x={-bodyW / 2 + 7}
-                        y={bodyTop + (bodyH - 18) / 2}
-                        width={18}
-                        height={18}
-                        rx={4}
-                        ry={4}
-                        fill={BEST_BADGE_FILL}
-                      />
+                    <g pointerEvents="none" className="venue-map-best-badge">
+                      <rect x={-26} y={bodyTop - 16} width={52} height={16} rx={8} ry={8} fill={BEST_BADGE_FILL} />
                       <text
-                        x={-bodyW / 2 + 16}
-                        y={bodyTop + bodyH / 2}
+                        x={0}
+                        y={bodyTop - 8}
                         textAnchor="middle"
                         dominantBaseline="central"
                         fill="#ffffff"
                         fontSize="10"
                         fontWeight="800"
-                        style={{ direction: 'ltr' }}
                       >
-                        $
+                        הכי זול
                       </text>
                     </g>
                   ) : null}
                   <text
-                    x={p.isBestPrice ? 7 : 0}
+                    x={0}
                     y={priceY}
                     textAnchor="middle"
                     dominantBaseline="central"
@@ -472,7 +502,7 @@ export default function JerusalemArenaMap({
                   </text>
                   {hasUrgency ? (
                     <text
-                      x={p.isBestPrice ? 7 : 0}
+                      x={0}
                       y={urgentY}
                       textAnchor="middle"
                       dominantBaseline="central"
@@ -491,6 +521,9 @@ export default function JerusalemArenaMap({
           </svg>
         </div>
       </div>
+      <MapLiveRegion message={selectedLabel} />
+    </div>
+      <MapLegend />
     </div>
   );
 }

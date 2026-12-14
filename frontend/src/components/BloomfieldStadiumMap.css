@@ -3,13 +3,6 @@
   transform-box: fill-box;
 }
 
-.bloomfield-stadium-section.is-hover {
-  transform: scale(1.03);
-}
-
-.bloomfield-stadium-section.is-active {
-  filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.3));
-}
 
 .bloomfield-map-shell {
   display: flex;

@@ -31,6 +31,7 @@ export default function BloomfieldMapPriceTag({
   offsetX = 0,
   offsetY = 0,
   variant = 'available',
+  bestDeal = false,
 }) {
   const metrics = metricsOverride ?? menoraPriceTagMetrics(width, height, priceLine);
   const { fontSize, tagW, tagH } = metrics;
@@ -76,6 +77,22 @@ export default function BloomfieldMapPriceTag({
       >
         {priceLine}
       </text>
+      {bestDeal && !isTaken ? (
+        <g className="venue-map-best-badge" transform={`translate(0, ${-tagH / 2 - 9})`}>
+          <rect x="-26" y="-9" width="52" height="18" rx="9" fill="#c9773a" />
+          <text
+            x="0"
+            y="0"
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fill="#ffffff"
+            fontSize="11"
+            fontWeight="800"
+          >
+            הכי זול
+          </text>
+        </g>
+      ) : null}
     </g>
   );
 }

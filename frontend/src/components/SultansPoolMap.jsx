@@ -3,8 +3,19 @@
  * Sultan's Pool (בריכת הסולטן) seating map.
  * Zone paths are the Figma export (frame 375×288); Hebrew labels match the designed overlay.
  */
+import { useMemo } from 'react';
 import { currencySymbol, formatListingAmountForCurrency } from '../utils/priceFormat';
-import { MAP_TAKEN_BUBBLE_LABEL } from '../utils/mapSectionStatus';
+import {
+  MAP_TAKEN_BUBBLE_LABEL,
+  MAP_TIER_FILLS,
+  computePriceTiers,
+  getPriceTier,
+  cheapestPrice,
+  formatSectionAriaLabel,
+  formatSelectionAnnouncement,
+  activateOnKey,
+} from '../utils/mapSectionStatus';
+import { MapHatchDefs, MapLegend, MapLiveRegion } from './VenueMapChrome';
 import { normalizeSultansPoolZoneId, SULTANS_POOL_ZONE_LABELS } from '../utils/sultansPoolMap';
 
 const VIEWBOX = '0 0 375 288';
@@ -119,7 +130,7 @@ function listingForZone(zone, sectionMapStatus, lowestPrices) {
   return null;
 }
 
-function ZonePricePin({ x, y, label, taken }) {
+function ZonePricePin({ x, y, label, taken, best }) {
   const fill = taken ? '#e5e7eb' : '#ffffff';
   const stroke = taken ? '#9ca3af' : '#e5e7eb';
   const text = taken ? '#6b7280' : '#1f2937';
@@ -138,6 +149,14 @@ function ZonePricePin({ x, y, label, taken }) {
       >
         {label}
       </text>
+      {best && !taken ? (
+        <g className="venue-map-best-badge" transform="translate(0, -20)">
+          <rect x="-24" y="-7" width="48" height="14" rx="7" fill="#c9773a" />
+          <text x="0" y="0" textAnchor="middle" dominantBaseline="middle" fill="#ffffff" fontSize="9" fontWeight="800" style={{ fontFamily: 'inherit' }}>
+            הכי זול
+          </text>
+        </g>
+      ) : null}
       <polygon points="0,11 -5.5,16.5 5.5,16.5" fill={fill} stroke={stroke} strokeWidth="1" />
       <rect x="-6" y="9.5" width="12" height="3" fill={fill} />
     </g>
@@ -211,6 +230,34 @@ export default function SultansPoolMap({
     if (typeof onZoneClick === 'function') onZoneClick(zoneId);
   };
 
+  /** Per-zone min price (buyable) for tiers, cheapest badge and aria labels. */
+  const zonePrices = useMemo(() => {
+    const out = {};
+    for (const zone of CLICKABLE_ZONES) {
+      const meta = listingForZone(zone, sectionMapStatus, lowestPrices);
+      if (meta?.status !== 'available') continue;
+      const price = Number(meta.minPrice);
+      if (Number.isFinite(price)) out[zone.id] = price;
+    }
+    return out;
+  }, [sectionMapStatus, lowestPrices]);
+  const tiers = useMemo(() => computePriceTiers(Object.values(zonePrices)), [zonePrices]);
+  const bestZoneId = useMemo(() => {
+    const floor = cheapestPrice(Object.values(zonePrices));
+    if (floor == null) return null;
+    return CLICKABLE_ZONES.find((z) => zonePrices[z.id] === floor)?.id ?? null;
+  }, [zonePrices]);
+  const zoneAria = (zone) =>
+    formatSectionAriaLabel({
+      name: SULTANS_POOL_ZONE_LABELS[zone.id] || zone.id,
+      prefix: zone.id.startsWith('gush-') ? 'גוש' : '',
+      minPrice: zonePrices[zone.id] ?? null,
+      count: null,
+      currencySymbol: currencySymbol(currencyIso),
+    });
+  const activeDef = CLICKABLE_ZONES.find((z) => z.id === activeId);
+  const selectedLabel = activeDef ? formatSelectionAnnouncement(zoneAria(activeDef)) : '';
+
   const pinForZone = (zone) => {
     const isActive = activeId === zone.id;
     const meta = listingForZone(zone, sectionMapStatus, lowestPrices);
@@ -233,14 +280,16 @@ export default function SultansPoolMap({
   };
 
   return (
+    <div className="w-full">
     <div className="relative w-full overflow-visible rounded-xl bg-slate-100">
       <svg
         viewBox={VIEWBOX}
-        className="block h-auto w-full overflow-visible"
+        className={`block h-auto w-full overflow-visible${activeId ? ' venue-map--has-selection' : ''}`}
         preserveAspectRatio="xMidYMid meet"
-        role="img"
+        role="group"
         aria-label="מפת ישיבה בריכת הסולטן"
       >
+        <MapHatchDefs id="sultans-no-tickets" size={5} />
         <defs>
           <filter id="sultans-zone-glow" x="-12%" y="-12%" width="124%" height="124%">
             <feDropShadow dx="0" dy="1" stdDeviation="1.2" floodColor="#c9a227" floodOpacity="0.4" />
@@ -275,37 +324,31 @@ export default function SultansPoolMap({
 
         {CLICKABLE_ZONES.map((zone) => {
           const isActive = activeId === zone.id;
+          const hasTickets = zonePrices[zone.id] != null;
+          const tier = hasTickets ? getPriceTier(zonePrices[zone.id], tiers) : 0;
           return (
             <g
               key={zone.id}
               id={zone.id}
               transform={`translate(${zone.x} ${zone.y})`}
-              className="group cursor-pointer outline-none"
+              className="outline-none"
               role="button"
               tabIndex={0}
-              aria-label={SULTANS_POOL_ZONE_LABELS[zone.id] || zone.id}
+              aria-label={zoneAria(zone)}
               aria-pressed={isActive}
+              aria-disabled={hasTickets ? undefined : true}
               filter="url(#sultans-zone-glow)"
               onClick={() => handleActivate(zone.id)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  handleActivate(zone.id);
-                }
-              }}
+              onKeyDown={activateOnKey(() => handleActivate(zone.id))}
             >
               <path
                 d={zone.d}
-                fill={isActive ? '#22c55e' : '#f4efe4'}
-                stroke={isActive ? '#16a34a' : STROKE_ZONE}
-                strokeWidth={isActive ? 2.4 : 1.6}
+                fill={hasTickets ? MAP_TIER_FILLS[tier] : 'url(#sultans-no-tickets)'}
+                stroke="#ffffff"
                 strokeLinejoin="round"
                 data-active={isActive ? 'true' : 'false'}
-                className={
-                  isActive
-                    ? 'fill-green-500 transition-colors duration-200'
-                    : 'fill-[#f4efe4] transition-colors duration-200 group-hover:fill-[#ebe3d0]'
-                }
+                data-tier={hasTickets ? tier : undefined}
+                className={`venue-map-section is-clickable${isActive ? ' is-selected' : ''}`}
               />
               <ZoneLabel zone={zone} isActive={isActive} />
             </g>
@@ -317,11 +360,14 @@ export default function SultansPoolMap({
           if (!pin) return null;
           return (
             <g key={`pin-${zone.id}`} transform={`translate(${zone.x} ${zone.y})`}>
-              <ZonePricePin x={zone.pinX} y={zone.pinY} label={pin.label} taken={pin.taken} />
+              <ZonePricePin x={zone.pinX} y={zone.pinY} label={pin.label} taken={pin.taken} best={bestZoneId === zone.id} />
             </g>
           );
         })}
       </svg>
+    </div>
+      <MapLegend />
+      <MapLiveRegion message={selectedLabel} />
     </div>
   );
 }

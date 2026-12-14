@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types -- project does not use PropTypes consistently */
-import { useState, useMemo, useCallback } from 'react';
+import { useMemo, useCallback } from 'react';
 import { useVenueMapPanZoom } from '../hooks/useVenueMapPanZoom';
 import { getTicketPrice, formatListingMoney, resolveTicketCurrency } from '../utils/priceFormat';
 import {
@@ -20,25 +20,26 @@ import {
 import './BloomfieldStadiumMap.css';
 import BloomfieldMapPriceTag, { menoraPriceTagMetrics } from './BloomfieldMapPriceTag';
 import {
-  MAP_FILL_AVAILABLE,
-  MAP_FILL_TAKEN,
   MAP_TAKEN_BUBBLE_LABEL,
+  MAP_TIER_FILLS,
   classifyMapBlockRows,
   mapRowIsBuyable,
+  computePriceTiers,
+  getPriceTier,
+  formatSectionAriaLabel,
+  formatSelectionAnnouncement,
+  activateOnKey,
 } from '../utils/mapSectionStatus';
+import { currencySymbol } from '../utils/priceFormat';
+import { MapHatchDefs, MapZoomControls, MapLegend, MapLiveRegion } from './VenueMapChrome';
 
-const FILL_DEFAULT = '#dbe4f3';
-const FILL_HOVER = '#86efac';
+const HATCH_ID = 'bf-stadium-no-tickets';
 const STROKE_SECTION = '#ffffff';
-const FILL_ACTIVE = MAP_FILL_AVAILABLE;
-const FILL_TAKEN = MAP_FILL_TAKEN;
 const PITCH_GRASS = '#2f855a';
 const LINE_WHITE = '#ffffff';
 /** Muted labels (Viagogo reference); active listings on green use dark text for contrast */
-const TEXT_SECTION_MUTED = '#64748b';
+const TEXT_SECTION_MUTED = '#334155';
 
-const STROKE_INACTIVE_W = 1.5;
-const STROKE_HIGHLIGHT_W = 2.75;
 
 function isRenderableWedge(sec) {
   return (
@@ -81,7 +82,7 @@ function globalMinListingPrice(rows) {
 }
 
 /** One pin per map block: price for available, נתפס for taken-only. */
-function layoutPins(rows) {
+export function layoutPins(rows) {
   const floorPrice = globalMinListingPrice(rows);
   const byBlock = {};
   for (const row of rows) {
@@ -108,6 +109,9 @@ function layoutPins(rows) {
         x: cx0,
         y: cy0 - 6,
         priceLine: MAP_TAKEN_BUBBLE_LABEL,
+        price: null,
+        count: 0,
+        currency: 'ILS',
         urgency: null,
         isBestPrice: false,
         isTaken: true,
@@ -132,10 +136,19 @@ function layoutPins(rows) {
       x: cx0,
       y: cy0 - 6,
       priceLine: priceLabel,
-      urgency: n > 0 && n < 5 ? `${n} left` : null,
+      price: Number.isFinite(raw) ? raw : null,
+      count: n,
+      currency: cur,
+      urgency: n > 0 && n < 5 ? `נותרו ${n}` : null,
       isBestPrice,
       isTaken: false,
     });
+  }
+  // A single "הכי זול" badge: only the first cheapest section, never ties.
+  let badged = false;
+  for (const pin of pins) {
+    if (pin.isBestPrice && !badged) badged = true;
+    else pin.isBestPrice = false;
   }
   return pins;
 }
@@ -146,7 +159,6 @@ export default function BloomfieldStadiumMap({
   onSelectGroup,
   onHoverGroup,
 }) {
-  const [hoverBlockId, setHoverBlockId] = useState(null);
   const panZoom = useVenueMapPanZoom({ minScale: 0.65, maxScale: 2.8, zoomStep: 0.14 });
 
   const blockStatusById = useMemo(() => {
@@ -195,6 +207,25 @@ export default function BloomfieldStadiumMap({
     return m;
   }, [rows]);
 
+  const tiers = useMemo(
+    () => computePriceTiers(Object.values(pinsByBlock).filter((p) => !p.isTaken).map((p) => p.price)),
+    [pinsByBlock]
+  );
+
+  const selectedLabel = useMemo(() => {
+    if (!highlightBlockId) return '';
+    const pin = pinsByBlock[highlightBlockId];
+    const sec = SECTION_WEDGES.find((w) => String(w.id) === highlightBlockId);
+    return formatSelectionAnnouncement(
+      formatSectionAriaLabel({
+        name: sec?.faceLabel ?? highlightBlockId,
+        minPrice: pin?.price,
+        count: pin?.count,
+        currencySymbol: currencySymbol(pin?.currency || 'ILS'),
+      })
+    );
+  }, [highlightBlockId, pinsByBlock]);
+
   const firstRowInBlock = useCallback((blockId) => {
     const b = String(blockId);
     const list = rows.filter((r) => String(r.bloomfield?.blockId ?? '') === b);
@@ -203,13 +234,11 @@ export default function BloomfieldStadiumMap({
 
   const handleBlockEnter = (blockId) => {
     if (!blocksAvailable.has(String(blockId))) return;
-    setHoverBlockId(String(blockId));
     const first = firstRowInBlock(blockId);
     onHoverGroup?.(first?.stableId ?? null);
   };
 
   const handleBlockLeave = () => {
-    setHoverBlockId(null);
     onHoverGroup?.(null);
   };
 
@@ -226,24 +255,7 @@ export default function BloomfieldStadiumMap({
   return (
     <div className="bloomfield-map-shell">
     <div className="bloomfield-map-root relative w-full aspect-[1000/640] max-h-[min(540px,74vh)] min-h-[260px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="absolute top-2 left-2 z-[5] flex flex-col overflow-hidden rounded-md shadow-md">
-        <button
-          type="button"
-          className="flex h-11 w-11 items-center justify-center border-0 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
-          onClick={panZoom.zoomIn}
-          aria-label="התקרבות"
-        >
-          +
-        </button>
-        <button
-          type="button"
-          className="flex h-11 w-11 items-center justify-center border-t border-slate-200 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
-          onClick={panZoom.zoomOut}
-          aria-label="התרחקות"
-        >
-          −
-        </button>
-      </div>
+      <MapZoomControls onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
 
       <div
         className="absolute inset-0 cursor-grab active:cursor-grabbing"
@@ -253,7 +265,7 @@ export default function BloomfieldStadiumMap({
         onPointerUp={panZoom.onPointerUp}
         onPointerCancel={panZoom.onPointerUp}
         role="application"
-        aria-label="Bloomfield seating map — drag to pan, use plus and minus to zoom"
+        aria-label="מפת ישיבה באצטדיון בלומפילד — גרירה להזזה, כפתורי פלוס ומינוס לזום"
       >
         <div
           className="flex h-full w-full items-center justify-center will-change-transform"
@@ -261,11 +273,12 @@ export default function BloomfieldStadiumMap({
         >
           <svg
             viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-            className="h-auto w-full max-h-full max-w-full select-none"
             preserveAspectRatio="xMidYMid meet"
-            role="img"
-            aria-label="Bloomfield stadium seating map"
+            role="group"
+            aria-label="מפת ישיבה — אצטדיון בלומפילד"
+            className={`h-auto w-full max-h-full max-w-full select-none${highlightBlockId ? ' venue-map--has-selection' : ''}`}
           >
+            <MapHatchDefs id={HATCH_ID} size={7} />
             <defs>
               <linearGradient id="bf-stage-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#1e3a8a" />
@@ -283,32 +296,38 @@ export default function BloomfieldStadiumMap({
               if (!isRenderableWedge(sec)) return null;
               const sid = String(sec.id);
               const status = blockStatusById[sid] || 'empty';
-              const has = status !== 'empty';
-              const isTaken = status === 'taken';
               const isAvailable = status === 'available';
               const isHi = highlightBlockId === sid && isAvailable;
-              const isHover = hoverBlockId === sid && isAvailable;
-              const fill = isTaken
-                ? FILL_TAKEN
-                : isAvailable
-                  ? (isHover ? FILL_HOVER : FILL_ACTIVE)
-                  : FILL_DEFAULT;
+              const pin = pinsByBlock[sid];
+              const tier = isAvailable ? getPriceTier(pin?.price, tiers) : 0;
+              const fill = isAvailable ? MAP_TIER_FILLS[tier] : `url(#${HATCH_ID})`;
+              const ariaLabel = formatSectionAriaLabel({
+                name: sec.faceLabel ?? sid,
+                minPrice: isAvailable ? pin?.price : null,
+                count: isAvailable ? pin?.count : 0,
+                currencySymbol: currencySymbol(pin?.currency || 'ILS'),
+              });
               return (
                 <path
                   key={sid}
                   data-section-id={sid}
+                  data-tier={isAvailable ? tier : undefined}
                   d={sec.d}
                   fill={fill}
                   fillOpacity={1}
                   shapeRendering="geometricPrecision"
-                  stroke={isHi || isHover ? '#16a34a' : STROKE_SECTION}
-                  strokeWidth={isHi || isHover ? STROKE_HIGHLIGHT_W : STROKE_INACTIVE_W}
-                  strokeLinejoin={isHi ? 'round' : 'miter'}
-                  className={`bloomfield-stadium-section transition-[stroke,fill-opacity,transform] duration-150 ease-out${isHover ? ' is-hover' : ''}${isHi ? ' is-active' : ''}${isTaken ? ' is-taken' : ''}`}
-                  style={{ cursor: isTaken ? 'not-allowed' : isAvailable ? 'pointer' : 'default' }}
+                  stroke={STROKE_SECTION}
+                  strokeLinejoin="round"
+                  className={`bloomfield-stadium-section venue-map-section${isAvailable ? ' is-clickable' : ' is-disabled'}${isHi ? ' is-selected' : ''}`}
                   onMouseEnter={isAvailable ? () => handleBlockEnter(sid) : undefined}
                   onMouseLeave={isAvailable ? handleBlockLeave : undefined}
                   onClick={isAvailable ? () => handleBlockClick(sid) : undefined}
+                  role="button"
+                  tabIndex={isAvailable ? 0 : undefined}
+                  aria-label={ariaLabel}
+                  aria-pressed={isAvailable ? isHi : undefined}
+                  aria-disabled={isAvailable ? undefined : true}
+                  onKeyDown={isAvailable ? activateOnKey(() => handleBlockClick(sid)) : undefined}
                 />
               );
             })}
@@ -332,6 +351,7 @@ export default function BloomfieldStadiumMap({
                     offsetX={14}
                     offsetY={-14}
                     variant={pin.isTaken || status === 'taken' ? 'taken' : 'available'}
+                    bestDeal={pin.isBestPrice}
                   />
                 );
               }
@@ -437,17 +457,8 @@ export default function BloomfieldStadiumMap({
         </div>
       </div>
     </div>
-      <div className="bloomfield-map-legend" aria-hidden="true">
-        <span className="bloomfield-map-legend__item">
-          <i className="swatch swatch--available" /> זמין
-        </span>
-        <span className="bloomfield-map-legend__item">
-          <i className="swatch swatch--selected" /> נבחר
-        </span>
-        <span className="bloomfield-map-legend__item">
-          <i className="swatch swatch--unavailable" /> לא זמין
-        </span>
-      </div>
+      <MapLegend />
+      <MapLiveRegion message={selectedLabel} />
     </div>
   );
 }

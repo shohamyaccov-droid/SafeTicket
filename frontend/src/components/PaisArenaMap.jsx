@@ -11,18 +11,23 @@ import {
 } from '../utils/paisArenaInteractiveGeometry';
 import { extractPaisArenaSectionId, paisArenaSectionTooltip } from '../utils/paisArenaSectionMap';
 import {
-  MAP_FILL_TAKEN,
-  MAP_FILL_EMPTY,
   MAP_TAKEN_BUBBLE_LABEL,
+  MAP_TIER_FILLS,
+  MAP_TIER_LABEL_COLORS,
   classifyMapBlockRows,
   mapRowIsBuyable,
+  computePriceTiers,
+  getPriceTier,
+  cheapestPrice,
+  formatSectionAriaLabel,
+  formatSelectionAnnouncement,
+  activateOnKey,
 } from '../utils/mapSectionStatus';
+import { currencySymbol } from '../utils/priceFormat';
+import { MapHatchDefs, MapZoomControls, MapLegend, MapLiveRegion } from './VenueMapChrome';
 
-const FILL_ACTIVE = '#22c55e';
-const FILL_UPPER_EMPTY = '#e0e7ff';
-const STROKE_EMPTY = '#cbd5e1';
-const STROKE_UPPER_EMPTY = '#818cf8';
-const STROKE_ACTIVE = '#15803d';
+const HATCH_ID = 'pais-no-tickets';
+const STROKE_BASE = '#ffffff';
 
 function pickCheapestRow(list, { buyableOnly = false } = {}) {
   const pool = buyableOnly ? list.filter(mapRowIsBuyable) : list;
@@ -44,7 +49,7 @@ function sectionIdFromRow(row) {
   return row?.pais?.sectionId || extractPaisArenaSectionId(row?.firstTicket) || null;
 }
 
-function PaisArenaPriceTag({ cx, cy, priceLine, isTaken, inverted }) {
+function PaisArenaPriceTag({ cx, cy, priceLine, isTaken, inverted, best }) {
   const w = 80;
   const h = 28;
   return (
@@ -62,6 +67,15 @@ function PaisArenaPriceTag({ cx, cy, priceLine, isTaken, inverted }) {
       >
         {priceLine}
       </div>
+      {best && !isTaken ? (
+        <div
+          xmlns="http://www.w3.org/1999/xhtml"
+          className="venue-map-best-badge pointer-events-none absolute left-1/2 -top-3 -translate-x-1/2 whitespace-nowrap rounded-full px-1.5 text-[9px] font-extrabold leading-4 text-white"
+          style={{ background: '#c9773a' }}
+        >
+          הכי זול
+        </div>
+      ) : null}
     </foreignObject>
   );
 }
@@ -147,6 +161,9 @@ export default function PaisArenaMap({
           cx: sec.cx,
           cy: sec.cy,
           priceLine: MAP_TAKEN_BUBBLE_LABEL,
+          price: null,
+          count: 0,
+          currency: 'ILS',
           isTaken: true,
           stableId: list[0]?.stableId,
         });
@@ -164,12 +181,57 @@ export default function PaisArenaMap({
         cx: sec.cx,
         cy: sec.cy,
         priceLine: priceLabel || '₪—',
+        price: Number.isFinite(raw) ? raw : null,
+        count: list.filter(mapRowIsBuyable).reduce((n, r) => n + (Number(r.group?.available_count) || 0), 0),
+        currency: cur,
         isTaken: false,
         stableId: rep?.stableId,
       });
     }
     return out;
   }, [blockRowsById, blockStatusById, availableSections]);
+
+  const pinById = useMemo(() => {
+    const m = {};
+    for (const p of pins) m[p.id] = p;
+    return m;
+  }, [pins]);
+
+  const tiers = useMemo(
+    () => computePriceTiers(pins.filter((p) => !p.isTaken).map((p) => p.price)),
+    [pins]
+  );
+
+  /** Single cheapest section gets the "הכי זול" badge (first on ties). */
+  const bestPinId = useMemo(() => {
+    const floor = cheapestPrice(pins.filter((p) => !p.isTaken).map((p) => p.price));
+    if (floor == null) return null;
+    return pins.find((p) => !p.isTaken && p.price === floor)?.id ?? null;
+  }, [pins]);
+
+  const sectionAria = (sec) => {
+    const pin = pinById[sec.id];
+    const available = blockStatusById[sec.id] === 'available';
+    const name = sec.kind === 'vip' ? 'VIP' : paisArenaSectionTooltip(sec.id) || sec.label || sec.id;
+    return formatSectionAriaLabel({
+      name,
+      prefix: '',
+      minPrice: available ? pin?.price : null,
+      count: available ? pin?.count : 0,
+      currencySymbol: currencySymbol(pin?.currency || 'ILS'),
+    });
+  };
+
+  const selectedLabel = useMemo(() => {
+    const sel = selectedSectionId || highlightBlockId;
+    if (!sel) return '';
+    const sec = PAIS_ARENA_SECTIONS.find((x) => x.id === sel);
+    if (!sec) return '';
+    return formatSelectionAnnouncement(sectionAria(sec));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedSectionId, highlightBlockId, pinById, blockStatusById]);
+
+  const hasSelection = Boolean(selectedSectionId || highlightBlockId);
 
   const handleEnter = (blockId) => {
     if (blockStatusById[blockId] !== 'available') return;
@@ -193,27 +255,29 @@ export default function PaisArenaMap({
     const isTaken = status === 'taken';
     const isHi = selectedSectionId === sec.id || (highlightBlockId === sec.id && isAvailable);
     const tooltip = sec.kind === 'vip' ? 'VIP' : paisArenaSectionTooltip(sec.id);
-    let fill = sec.kind === 'upper' ? FILL_UPPER_EMPTY : MAP_FILL_EMPTY;
-    let stroke = sec.kind === 'upper' ? STROKE_UPPER_EMPTY : STROKE_EMPTY;
-    if (isTaken) fill = MAP_FILL_TAKEN;
-    if (isAvailable) fill = FILL_ACTIVE;
-    if (isHi) stroke = STROKE_ACTIVE;
+    const tier = isAvailable ? getPriceTier(pinById[sec.id]?.price, tiers) : 0;
+    const fill = isAvailable ? MAP_TIER_FILLS[tier] : `url(#${HATCH_ID})`;
     return (
       <path
         key={sec.id}
         id={sec.id}
         data-section-id={sec.id}
         data-section-label={tooltip}
+        data-tier={isAvailable ? tier : undefined}
         d={sec.d}
         fill={fill}
-        stroke={stroke}
-        strokeWidth={isHi ? 2.6 : 1.1}
+        stroke={STROKE_BASE}
         strokeLinejoin="round"
-        className="transition-[fill,stroke] duration-150 ease-out"
-        style={{ cursor: isTaken ? 'not-allowed' : 'pointer' }}
+        className={`venue-map-section${isTaken ? ' is-disabled' : ' is-clickable'}${isHi ? ' is-selected' : ''}`}
         onMouseEnter={isAvailable ? () => handleEnter(sec.id) : undefined}
         onMouseLeave={isAvailable ? () => onHoverGroup?.(null) : undefined}
         onClick={isTaken ? undefined : () => handleClick(sec.id)}
+        role="button"
+        tabIndex={isTaken ? undefined : 0}
+        aria-label={sectionAria(sec)}
+        aria-pressed={isTaken ? undefined : isHi}
+        aria-disabled={isAvailable || isHi ? undefined : true}
+        onKeyDown={isTaken ? undefined : activateOnKey(() => handleClick(sec.id))}
       >
         {tooltip ? <title>{tooltip}</title> : null}
       </path>
@@ -221,6 +285,7 @@ export default function PaisArenaMap({
   };
 
   return (
+    <div className="pais-map-shell w-full">
     <div className="relative w-full max-h-[min(560px,74vh)] min-h-[240px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm aspect-[402/349]">
       <div className="absolute bottom-2 right-2 z-[5] flex flex-col gap-1 rounded-md bg-white/95 px-2 py-1.5 text-[11px] font-semibold text-slate-700 shadow-md" dir="rtl">
         <span className="inline-flex items-center gap-1.5">
@@ -232,27 +297,11 @@ export default function PaisArenaMap({
           עליון (יציע)
         </span>
       </div>
-      <div className="absolute top-2 left-2 z-[5] flex flex-col overflow-hidden rounded-md shadow-md">
-        <button
-          type="button"
-          className="flex h-11 w-11 items-center justify-center border-0 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
-          onClick={panZoom.zoomIn}
-          aria-label="התקרבות"
-        >
-          +
-        </button>
-        <button
-          type="button"
-          className="flex h-11 w-11 items-center justify-center border-t border-slate-200 bg-white text-lg font-semibold text-slate-900 hover:bg-slate-50"
-          onClick={panZoom.zoomOut}
-          aria-label="התרחקות"
-        >
-          −
-        </button>
-      </div>
+      <MapZoomControls onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
 
       <div
-        className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
+        className="absolute inset-0 cursor-grab active:cursor-grabbing"
+        style={{ touchAction: 'pan-y pinch-zoom' }}
         onPointerDown={panZoom.onPointerDown}
         onPointerMove={panZoom.onPointerMove}
         onPointerUp={panZoom.onPointerUp}
@@ -263,11 +312,12 @@ export default function PaisArenaMap({
         <div className="flex h-full w-full items-center justify-center will-change-transform" style={panZoom.transformStyle}>
           <svg
             viewBox={PAIS_ARENA_VIEWBOX}
-            className="h-auto w-full max-h-full max-w-full select-none"
+            className={`h-auto w-full max-h-full max-w-full select-none${hasSelection ? ' venue-map--has-selection' : ''}`}
             preserveAspectRatio="xMidYMid meet"
-            role="img"
+            role="group"
             aria-label="מפת ישיבה אינטראקטיבית — פיס ארנה ירושלים"
           >
+            <MapHatchDefs id={HATCH_ID} size={5} />
             <rect width="402" height="349" fill="#ffffff" />
             <path d={PAIS_ARENA_OUTLINE_D} fill="#f8fafc" stroke="#94a3b8" strokeWidth="1.4" />
 
@@ -298,7 +348,7 @@ export default function PaisArenaMap({
                   y={sec.cy + (pins.some((p) => p.id === sec.id) ? 10 : 0)}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fill={available ? '#14532d' : '#94a3b8'}
+                  fill={available ? MAP_TIER_LABEL_COLORS[getPriceTier(pinById[sec.id]?.price, tiers)] : '#475569'}
                   fontSize="8"
                   fontWeight="700"
                   style={{ pointerEvents: 'none', userSelect: 'none' }}
@@ -315,6 +365,7 @@ export default function PaisArenaMap({
               return (
                 <g
                   key={`pin-${p.id}`}
+                  aria-hidden="true"
                   style={{ cursor: p.isTaken ? 'not-allowed' : 'pointer' }}
                   onMouseEnter={
                     p.isTaken
@@ -347,6 +398,7 @@ export default function PaisArenaMap({
                     priceLine={p.priceLine}
                     isTaken={p.isTaken}
                     inverted={inverted}
+                    best={bestPinId === p.id}
                   />
                 </g>
               );
@@ -354,6 +406,9 @@ export default function PaisArenaMap({
           </svg>
         </div>
       </div>
+      <MapLiveRegion message={selectedLabel} />
+    </div>
+      <MapLegend />
     </div>
   );
 }
