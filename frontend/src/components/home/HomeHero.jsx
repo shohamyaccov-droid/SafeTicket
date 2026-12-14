@@ -1,7 +1,9 @@
 /* eslint-disable react/prop-types */
 import { Link } from 'react-router-dom';
 import { eventHref } from '../../utils/eventSeo';
-import { HeroBeams, HeroCrowd } from './HeroArt';
+import heroMobile from '../../assets/hero/hero-seat-mobile.webp';
+import hero960 from '../../assets/hero/hero-seat-960.webp';
+import hero1920 from '../../assets/hero/hero-seat-1920.webp';
 import {
   HOME_CATEGORIES,
   eventPlaceLine,
@@ -56,37 +58,40 @@ export default function HomeHero({
   featured,
 }) {
   return (
-    <section className="hl-hero-sec" data-scroll="pin" data-torn="0" aria-label="חיפוש כרטיסים">
-      <div className="hl-stage" data-stage>
-        <div className="hl-hero">
-          <div className="hl-pl hl-pl--beams" aria-hidden="true">
-            <HeroBeams />
-          </div>
-          <div className="hl-pl hl-pl--back" aria-hidden="true">
-            <HeroCrowd layer="back" />
-          </div>
-          <a
-            className="hl-howpill"
-            href="#how"
-            onClick={(e) => {
-              e.preventDefault();
-              scrollToId('how');
-            }}
-          >
-            איך זה עובד
-          </a>
+    <section className="hl-hero-sec" aria-label="חיפוש כרטיסים">
+      <div className="hl-hero">
+        <picture className="hl-hero__pic">
+          <source media="(max-width: 899px)" srcSet={heroMobile} type="image/webp" />
+          <source srcSet={`${hero960} 960w, ${hero1920} 1920w`} sizes="100vw" type="image/webp" />
+          <img
+            className="hl-hero__img"
+            src={hero1920}
+            width="1920"
+            height="1080"
+            alt=""
+            aria-hidden="true"
+            fetchPriority="high"
+            decoding="async"
+          />
+        </picture>
+        <div className="hl-body">
           <div className="hl-copy">
-            <p className="hl-eyebrow">כרטיסים לאירועים שאזלו</p>
+            <p className="hl-eyebrow">כרטיסים מיד שנייה, בתשלום מוגן</p>
             <h1 className="hl-h1">
-              הערב <br className="hl-m" />
-              שחיכיתם לו{' '}
-              <span>עוד לא אבוד.</span>
+              הערב שחיכיתם לו <span>עוד לא אבוד.</span>
             </h1>
+            <a
+              className="hl-howpill"
+              href="#how"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToId('how');
+              }}
+            >
+              איך זה עובד
+            </a>
           </div>
           <HeroFeaturedTicket event={featured} />
-          <div className="hl-pl hl-pl--front" aria-hidden="true">
-            <HeroCrowd layer="front" />
-          </div>
           <div className="hl-search">
             <form
               className="hl-searchbar"
@@ -133,13 +138,6 @@ export default function HomeHero({
               ))}
             </div>
           </div>
-          <div className="hl-tear" aria-hidden="true" />
-        </div>
-        <div className="hl-below">
-          <p>
-            <span>מישהו לא יכול להגיע.</span>{' '}
-            <em>הכרטיס שלו מחכה לכם.</em>
-          </p>
         </div>
       </div>
     </section>

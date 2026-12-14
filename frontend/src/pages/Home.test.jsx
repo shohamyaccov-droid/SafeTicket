@@ -151,7 +151,7 @@ describe('Home (luxury redesign)', () => {
     const sell = screen.getAllByRole('link', { name: /מכירת כרטיס/ }).find((a) => a.getAttribute('href') === '/sell/new');
     expect(sell).toBeTruthy();
     expect(screen.queryByTestId('hero-trust-strip')).toBeNull();
-    expect(screen.getByText('כרטיסים לאירועים שאזלו')).toBeTruthy();
+    expect(screen.getByText('כרטיסים מיד שנייה, בתשלום מוגן')).toBeTruthy();
   });
 
   it('shows an error state with retry', async () => {
