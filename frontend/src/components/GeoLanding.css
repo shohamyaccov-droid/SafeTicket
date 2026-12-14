@@ -104,3 +104,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* .terms-card ul adds disc bullets + right padding; venue cards need neither. */
+.geo-landing .terms-card ul.geo-venue-list {
+  list-style: none;
+  padding: 0;
+}
