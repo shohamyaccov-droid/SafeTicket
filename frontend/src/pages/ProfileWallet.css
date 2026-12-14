@@ -1,4 +1,8 @@
 .wallet-page {
+  --primary-blue: #1f3fa8;
+  --primary-blue-hover: #0a1633;
+  --text-primary: #0a1430;
+  --text-secondary: #4a5572;
   max-width: 1100px;
   margin: 0 auto;
   padding: 2rem 1.25rem 3rem;

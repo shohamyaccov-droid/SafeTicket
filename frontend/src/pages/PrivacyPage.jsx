@@ -10,12 +10,13 @@ import {
   SUPPORT_EMAIL,
   SUPPORT_WHATSAPP_DISPLAY,
 } from '../config/legalConfig';
+import '../styles/page-lux.css';
 import './Terms.css';
 
 const PrivacyPage = () => {
   const meta = getStaticPageMeta('/privacy');
   return (
-    <div className="terms-container">
+    <div className="terms-container page-lux page-lux--narrow">
       <PageSeo title={meta.title} description={meta.description} path="/privacy" breadcrumbs={staticPageBreadcrumbs('/privacy')} />
       <article className="terms-card">
         <h1 className="terms-title">מדיניות פרטיות</h1>

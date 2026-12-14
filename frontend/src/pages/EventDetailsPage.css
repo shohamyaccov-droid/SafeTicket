@@ -23,7 +23,7 @@ html:has(.event-details-container) {
 .event-waitlist-hero-banner {
   margin: 0.75rem 0 1rem;
   padding: 1rem 1.1rem;
-  border-radius: 12px;
+  border-radius: 3px;
   background: linear-gradient(135deg, #fff7ed, #ffedd5);
   border: 1px solid #fdba74;
   text-align: center;
@@ -41,7 +41,7 @@ html:has(.event-details-container) {
   display: inline-block;
   padding: 1rem 1.6rem;
   border: none;
-  border-radius: 12px;
+  border-radius: 3px;
   background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
   color: #fff;
   font-weight: 900;
@@ -65,7 +65,7 @@ html:has(.event-details-container) {
 .event-passed-banner {
   margin: 1rem 0 1.5rem;
   padding: 1.35rem 1.2rem;
-  border-radius: 14px;
+  border-radius: 3px;
   background: #f8fafc;
   border: 1px solid #cbd5e1;
   text-align: center;
@@ -88,7 +88,7 @@ html:has(.event-details-container) {
   display: inline-block;
   padding: 0.85rem 1.35rem;
   border: none;
-  border-radius: 10px;
+  border-radius: 3px;
   background: #0045af;
   color: #fff;
   font-weight: 800;
@@ -130,7 +130,7 @@ html:has(.event-details-container) {
   align-items: stretch;
   gap: 0.85rem;
   background: var(--bg-card);
-  border-radius: 14px;
+  border-radius: 3px;
   overflow: hidden;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
   border: 1px solid #e8eef5;
@@ -181,7 +181,7 @@ html:has(.event-details-container) {
   overflow: hidden;
   background:
     radial-gradient(circle at 18% 20%, rgba(59, 130, 246, 0.35), transparent 42%),
-    linear-gradient(145deg, #0f172a 0%, #1e293b 52%, #1d4ed8 100%);
+    linear-gradient(145deg, #0f172a 0%, #1e293b 52%, #040b1f 100%);
   direction: rtl;
 }
 
@@ -286,7 +286,7 @@ a.event-hero-artist:hover {
   .event-hero-card {
     flex-direction: column;
     gap: 0;
-    border-radius: 14px;
+    border-radius: 3px;
     direction: rtl;
     align-items: stretch;
   }
@@ -410,7 +410,7 @@ a.event-hero-artist:hover {
   margin-bottom: 8px;
   padding: 8px;
   background: var(--bg-card);
-  border-radius: 14px;
+  border-radius: 3px;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
@@ -422,7 +422,7 @@ a.event-hero-artist:hover {
   background: var(--primary-blue);
   color: white;
   border: none;
-  border-radius: 10px;
+  border-radius: 3px;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
@@ -495,7 +495,7 @@ a.event-hero-artist:hover {
   flex: 1;
   padding: 0.5rem;
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: 3px;
   font-size: 0.9rem;
   direction: ltr;
   text-align: left;
@@ -519,7 +519,7 @@ a.event-hero-artist:hover {
 .filter-select {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: 3px;
   font-size: 0.9rem;
   background: white;
   cursor: pointer;
@@ -538,7 +538,7 @@ a.event-hero-artist:hover {
   padding: 0.5rem 1rem;
   background: #f3f4f6;
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: 3px;
   color: var(--text-secondary);
   font-size: 0.9rem;
   cursor: pointer;
@@ -569,7 +569,7 @@ a.event-hero-artist:hover {
 .sort-select {
   padding: 0.5rem 1rem;
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: 3px;
   font-size: 0.9rem;
   background: white;
   cursor: pointer;
@@ -825,7 +825,7 @@ a.event-hero-artist:hover {
 .ramat-gan-section-filter-clear {
   border: 1px solid #93c5fd;
   background: #fff;
-  color: #1d4ed8;
+  color: #1f3fa8;
   border-radius: 6px;
   padding: 0.35rem 0.75rem;
   font-size: 0.875rem;
@@ -886,7 +886,7 @@ a.event-hero-artist:hover {
   color: #64748b;
   letter-spacing: 0.02em;
   border-top: 1px solid #f1f5f9;
-  background: linear-gradient(to bottom, #ffffff, #f8fafc);
+  background: #ffffff;
   flex-shrink: 0;
 }
 
@@ -1022,7 +1022,7 @@ a.event-hero-artist:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: linear-gradient(135deg, rgba(0, 69, 175, 0.1) 0%, rgba(0, 58, 148, 0.15) 100%);
+  background: #ffffff;
   border: 1px solid rgba(0, 69, 175, 0.3);
   border-radius: 6px;
   padding: 0.4rem 0.75rem;
@@ -1051,7 +1051,7 @@ a.event-hero-artist:hover {
 .viagogo-ticket-row {
   background: #ffffff;
   border: 1px solid #e8eef5;
-  border-radius: 14px;
+  border-radius: 3px;
   padding: 12px 16px;
   margin-bottom: 8px;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
@@ -1133,7 +1133,7 @@ a.event-hero-artist:hover {
 }
 
 .viagogo-ticket-row.expanded.active {
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 4px 12px rgba(31, 63, 168, 0.2);
 }
 
 /* Collapsed Row Content */
@@ -1215,7 +1215,7 @@ a.event-hero-artist:hover {
 
 .delivery-tag {
   background: #dbeafe;
-  color: #2563eb;
+  color: #1f3fa8;
 }
 
 .verified-tag {
@@ -1228,7 +1228,7 @@ a.event-hero-artist:hover {
   background: #fef08a;
   color: #854d0e;
   padding: 4px 8px;
-  border-radius: 12px;
+  border-radius: 3px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -1256,7 +1256,7 @@ a.event-hero-artist:hover {
   padding: 0.55rem 0.85rem;
   font-size: 0.875rem;
   white-space: nowrap;
-  border-radius: 10px;
+  border-radius: 3px;
 }
 
 .micro-trust-text--row {
@@ -1363,7 +1363,7 @@ a.event-hero-artist:hover {
 .viagogo-offer-button {
   flex: 1;
   padding: 12px;
-  border-radius: 10px;
+  border-radius: 3px;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
@@ -1386,14 +1386,14 @@ a.event-hero-artist:hover {
 }
 
 .viagogo-buy-button {
-  background: #2563eb;
+  background: #040b1f;
   color: white;
 }
 
 .viagogo-buy-button:hover:not(:disabled) {
-  background: #1d4ed8;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  background: #0a1633;
+  transform: none;
+  box-shadow: none;
 }
 
 .viagogo-buy-button:disabled {
@@ -1418,14 +1418,14 @@ a.event-hero-artist:hover {
 
 .viagogo-offer-button {
   background: white;
-  color: #2563eb;
-  border: 2px solid #2563eb;
+  color: #1f3fa8;
+  border: 2px solid #1f3fa8;
 }
 
 .viagogo-offer-button:hover:not(:disabled) {
   background: #eff6ff;
   transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 2px 8px rgba(31, 63, 168, 0.2);
 }
 
 .viagogo-offer-button:disabled {
@@ -1439,7 +1439,7 @@ a.event-hero-artist:hover {
   font-size: 17px;
   font-weight: 700;
   min-height: 48px;
-  box-shadow: 0 2px 12px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 2px 12px rgba(31, 63, 168, 0.25);
 }
 
 .your-listing-banner {
@@ -1448,7 +1448,7 @@ a.event-hero-artist:hover {
   align-items: center;
   gap: 0.5rem;
   padding: 14px 16px;
-  border-radius: 10px;
+  border-radius: 3px;
   background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
   border: 1px solid #f59e0b;
   color: #92400e;
@@ -1473,8 +1473,8 @@ a.event-hero-artist:hover {
 .viagogo-offer-button--login {
   width: 100%;
   background: #fff;
-  color: #1d4ed8;
-  border: 2px solid #2563eb;
+  color: #1f3fa8;
+  border: 2px solid #1f3fa8;
   font-weight: 700;
 }
 
@@ -1489,7 +1489,7 @@ a.event-hero-artist:hover {
   padding: 0.3rem 0.6rem;
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: white;
-  border-radius: 20px;
+  border-radius: 3px;
   font-size: 0.7rem;
   font-weight: 600;
   box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
@@ -1508,7 +1508,7 @@ a.event-hero-artist:hover {
   padding: 0.3rem 0.6rem;
   background: #dc2626;
   color: white;
-  border-radius: 20px;
+  border-radius: 3px;
   font-size: 0.7rem;
   font-weight: 600;
   box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3);
@@ -1805,7 +1805,7 @@ a.event-hero-artist:hover {
 .offer-ticket-info {
   margin-bottom: 1.5rem;
   padding: 1.25rem;
-  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  background: #ffffff;
   border-radius: var(--radius-md);
   border: 1px solid #e2e8f0;
 }
@@ -1946,7 +1946,7 @@ a.event-hero-artist:hover {
 
 .offer-helper-text.helper-info {
   background: #dbeafe;
-  color: #1e40af;
+  color: #1f3fa8;
   border: 1px solid #93c5fd;
 }
 
@@ -2438,7 +2438,7 @@ a.event-hero-artist:hover {
     z-index: 45;
     margin-bottom: 0.35rem;
     background: var(--bg-card, #ffffff);
-    border-radius: 14px;
+    border-radius: 3px;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
   }
 
@@ -2769,7 +2769,7 @@ a.event-hero-artist:hover {
   width: 100%;
   max-width: 560px;
   max-height: min(92dvh, 920px);
-  border-radius: 16px 16px 0 0;
+  border-radius: 3px 3px 0 0;
   margin: 0;
   padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;

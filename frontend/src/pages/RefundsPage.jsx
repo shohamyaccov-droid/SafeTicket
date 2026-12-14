@@ -11,12 +11,13 @@ import {
   SUPPORT_WHATSAPP_DISPLAY,
   SUPPORT_WHATSAPP_URL,
 } from '../config/legalConfig';
+import '../styles/page-lux.css';
 import './Terms.css';
 
 export default function RefundsPage() {
   const meta = getStaticPageMeta('/refunds');
   return (
-    <div className="terms-container">
+    <div className="terms-container page-lux page-lux--narrow">
       <PageSeo title={meta.title} description={meta.description} path="/refunds" breadcrumbs={staticPageBreadcrumbs('/refunds')} />
       <article className="terms-card">
         <h1 className="terms-title">ביטולים והחזרים</h1>

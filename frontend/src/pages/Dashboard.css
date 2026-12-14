@@ -1,5 +1,9 @@
 /* Dashboard - Enterprise Style - Compact & Centered */
 .dashboard-container {
+  --primary-blue: #1f3fa8;
+  --primary-blue-hover: #0a1633;
+  --text-primary: #0a1430;
+  --text-secondary: #4a5572;
   min-height: calc(100vh - 200px);
   min-height: calc(100dvh - 200px);
   padding: var(--spacing-md) var(--spacing-lg);

@@ -16,7 +16,7 @@
   padding: 0.875rem 1.5rem;
   background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
   border: 1px solid #fbbf24;
-  border-radius: 8px;
+  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -69,7 +69,7 @@
 .breadcrumb-link {
   background: none;
   border: none;
-  color: var(--primary-blue);
+  color: #1f3fa8;
   cursor: pointer;
   padding: 0 0.25rem;
   min-height: 44px;
@@ -82,7 +82,7 @@
 }
 
 .breadcrumb-link:hover {
-  color: var(--primary-blue-hover);
+  color: #040b1f;
 }
 
 .breadcrumb-link--event {
@@ -110,12 +110,12 @@
 .event-info-card {
   background: white;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 3px;
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 0 rgba(10, 20, 48, 0.12), 0 24px 50px -34px rgba(4, 11, 31, 0.45);
   direction: rtl;
 }
 
@@ -144,9 +144,9 @@
 .quantity-selector-section {
   background: white;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 3px;
   padding: 1.5rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 0 rgba(10, 20, 48, 0.12), 0 24px 50px -34px rgba(4, 11, 31, 0.45);
   direction: rtl;
 }
 
@@ -172,7 +172,7 @@
   height: 48px;
   border: 2px solid var(--border-color);
   background: white;
-  border-radius: 8px;
+  border-radius: 2px;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -199,7 +199,7 @@
   width: 80px;
   height: 48px;
   border: 2px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 2px;
   text-align: center;
   font-size: 1.25rem;
   font-weight: 700;
@@ -209,10 +209,10 @@
 }
 
 .quantity-input:focus {
-  outline: 2px solid var(--primary-blue);
+  outline: 2px solid #1f3fa8;
   outline-offset: 2px;
-  border-color: var(--primary-blue);
-  box-shadow: 0 0 0 3px rgba(0, 69, 175, 0.1);
+  border-color: #1f3fa8;
+  box-shadow: 0 0 0 3px rgba(31, 63, 168, 0.12);
 }
 
 .quantity-note {
@@ -229,7 +229,7 @@
   padding: 0.75rem;
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 8px;
+  border-radius: 2px;
   color: #dc2626;
   font-size: 0.9rem;
   font-weight: 600;
@@ -242,7 +242,7 @@
   padding: 1rem;
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 8px;
+  border-radius: 2px;
   color: #dc2626;
   font-size: 0.95rem;
   font-weight: 600;
@@ -267,7 +267,7 @@
   padding: 0.75rem 1rem;
   background: rgba(16, 185, 129, 0.1);
   border: 1px solid rgba(16, 185, 129, 0.3);
-  border-radius: 8px;
+  border-radius: 2px;
   color: #059669;
   font-size: 0.9rem;
   font-weight: 600;
@@ -304,12 +304,12 @@
 .price-summary {
   background: white;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 3px;
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 0 rgba(10, 20, 48, 0.12), 0 24px 50px -34px rgba(4, 11, 31, 0.45);
   direction: rtl;
 }
 
@@ -348,7 +348,8 @@
   font-size: 1.1rem;
   color: var(--text-primary);
   font-weight: 600;
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 .total-row {
@@ -360,30 +361,33 @@
 .total-price {
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--primary-blue);
+  color: #040b1f;
+  font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Continue to Checkout Button */
 .continue-checkout-button {
   width: 100%;
   padding: 1.25rem;
-  background: #10b981;
+  background: #040b1f;
   color: white;
   border: none;
-  border-radius: 12px;
-  font-size: 1.25rem;
+  border-radius: 2px;
+  min-height: 48px;
+  font-size: 1.125rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  transition: background 0.2s ease;
+  box-shadow: none;
   direction: rtl;
   font-family: 'Assistant', 'Heebo', sans-serif;
 }
 
 .continue-checkout-button:hover:not(:disabled) {
-  background: #059669;
-  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
-  transform: translateY(-2px);
+  background: #0a1633;
+  box-shadow: none;
+  transform: none;
 }
 
 .continue-checkout-button:active:not(:disabled) {
@@ -419,7 +423,7 @@
 .venue-map-placeholder {
   background: white;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 3px;
   padding: 3rem 2rem;
   display: flex;
   flex-direction: column;
@@ -427,7 +431,7 @@
   justify-content: center;
   gap: 1rem;
   min-height: 400px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 0 rgba(10, 20, 48, 0.12), 0 24px 50px -34px rgba(4, 11, 31, 0.45);
   direction: rtl;
 }
 
@@ -471,10 +475,11 @@
 
 .back-button {
   padding: 0.75rem 1.5rem;
-  background: var(--primary-blue);
+  min-height: 46px;
+  background: #040b1f;
   color: white;
   border: none;
-  border-radius: 8px;
+  border-radius: 2px;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
@@ -484,7 +489,7 @@
 }
 
 .back-button:hover {
-  background: var(--primary-blue-hover);
+  background: #0a1633;
 }
 
 .back-button:active {

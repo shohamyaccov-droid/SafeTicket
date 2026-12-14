@@ -12,6 +12,7 @@ import {
   SUPPORT_WHATSAPP_DISPLAY,
   SUPPORT_WHATSAPP_URL,
 } from '../config/legalConfig';
+import '../styles/page-lux.css';
 import './Terms.css';
 import './Contact.css';
 
@@ -67,7 +68,7 @@ export default function CancelTransactionPage() {
   };
 
   return (
-    <div className="terms-container">
+    <div className="terms-container page-lux page-lux--narrow">
       <PageSeo
         title={meta?.title || 'ביטול עסקה | TradeTix'}
         description={meta?.description || 'מדיניות ביטולים והחזרים וטופס ביטול עסקה ב-TradeTix.'}

@@ -10,6 +10,7 @@ import { PUBLIC_SITE_ORIGIN } from '../utils/publicSite';
 import { filterTodayEvents } from '../utils/geoEvents';
 import { unwrapList } from '../utils/geoList';
 import '../components/GeoLanding.css';
+import '../styles/page-lux.css';
 import './Terms.css';
 
 export default function TodayEventsPage() {
@@ -35,7 +36,7 @@ export default function TodayEventsPage() {
   }, []);
 
   return (
-    <div className="terms-container geo-landing" dir="rtl">
+    <div className="terms-container page-lux page-lux--wide geo-landing" dir="rtl">
       <PageSeo
         title={TODAY_PAGE.title}
         description={TODAY_PAGE.description}
