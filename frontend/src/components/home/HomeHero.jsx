@@ -5,7 +5,6 @@ import heroMobile from '../../assets/hero/hero-seat-mobile.webp';
 import hero960 from '../../assets/hero/hero-seat-960.webp';
 import hero1920 from '../../assets/hero/hero-seat-1920.webp';
 import {
-  HOME_CATEGORIES,
   eventPlaceLine,
   eventStartingPrice,
   eventTicketDateLine,
@@ -53,8 +52,6 @@ export default function HomeHero({
   searchQuery,
   onSearchChange,
   onSearchSubmit,
-  category,
-  onCategory,
   featured,
 }) {
   return (
@@ -124,19 +121,6 @@ export default function HomeHero({
                 חיפוש
               </button>
             </form>
-            <div className="hl-chips" role="group" aria-label="קטגוריות">
-              {HOME_CATEGORIES.filter((c) => c.id !== 'all').map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={`hl-chip${category === c.id ? ' is-on' : ''}`}
-                  aria-pressed={category === c.id}
-                  onClick={() => onCategory(c.id)}
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       </div>
