@@ -169,8 +169,11 @@
   line-height: 1;
   cursor: pointer;
   color: #64748b;
+  width: 44px;
+  height: 44px;
   min-width: 44px;
   min-height: 44px;
+  padding: 0;
   z-index: 3;
   border-radius: 3px;
 }
