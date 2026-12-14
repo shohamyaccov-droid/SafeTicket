@@ -17,13 +17,37 @@ def is_explicit_marketing_opt_in(value) -> bool:
     return False
 
 
+def client_ip_from_meta(meta) -> str:
+    """Client IP string from request META, honoring NUM_PROXIES like DRF's get_ident.
+
+    NUM_PROXIES=n takes the n-th address from the right of X-Forwarded-For (the first one
+    appended by our trusted proxy chain); 0 or no header falls back to REMOTE_ADDR.
+    NUM_PROXIES=None (local dev) keeps the legacy leftmost-address behaviour.
+    """
+    from rest_framework.settings import api_settings
+
+    meta = meta or {}
+    remote = (meta.get('REMOTE_ADDR') or '').strip()
+    forwarded = (meta.get('HTTP_X_FORWARDED_FOR') or '').strip()
+    num_proxies = api_settings.NUM_PROXIES
+    if not forwarded:
+        return remote
+    addrs = [a.strip() for a in forwarded.split(',') if a.strip()]
+    if not addrs:
+        return remote
+    if num_proxies is None:
+        return addrs[0]
+    if num_proxies == 0:
+        return remote
+    return addrs[-min(num_proxies, len(addrs))]
+
+
 def request_client_ip(request):
     """Best-effort client IP for consent audit. Invalid values return None."""
     if request is None:
         return None
     meta = getattr(request, 'META', None) or {}
-    forwarded = (meta.get('HTTP_X_FORWARDED_FOR') or '').strip()
-    raw = forwarded.split(',')[0].strip() if forwarded else (meta.get('REMOTE_ADDR') or '').strip()
+    raw = client_ip_from_meta(meta)
     if not raw:
         return None
     try:

@@ -7,7 +7,7 @@ Run: python manage.py test test_overnight_e2e_journey -v 2
 import json
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 from datetime import timedelta
 
@@ -49,6 +49,7 @@ class OvernightE2EJourneyTest(TestCase):
         self.assertIsNotNone(tok)
         return tok.value
 
+    @override_settings(DEBUG=True, PAYME_REQUIRE_WEBHOOK_CONFIRMATION=False)  # mock payment endpoints are dev-only
     def test_register_list_ticket_approve_guest_buy_paid(self):
         # --- Register seller (JWT cookies on client) ---
         csrf = self._csrf_token()
@@ -60,6 +61,7 @@ class OvernightE2EJourneyTest(TestCase):
                     "email": "seller_overnight_e2e@test.local",
                     "password": "SellerPass123!",
                     "password2": "SellerPass123!",
+                    "phone_number": "0501234567",
                     "role": "seller",
                 }
             ),
@@ -136,7 +138,7 @@ class OvernightE2EJourneyTest(TestCase):
             data=json.dumps(
                 {
                     "ticket_id": ticket_id,
-                    "amount": 115,
+                    "amount": 107,
                     "quantity": 1,
                     "timestamp": 1,
                 }
@@ -157,7 +159,7 @@ class OvernightE2EJourneyTest(TestCase):
                     "guest_first_name": "Guest",
                     "guest_last_name": "Overnight",
                     "ticket_id": ticket_id,
-                    "total_amount": "115.00",
+                    "total_amount": "107.00",
                     "quantity": 1,
                     "event_name": self.event.name,
                     "accepted_terms": True,

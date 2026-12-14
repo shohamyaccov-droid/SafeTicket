@@ -9,7 +9,7 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from datetime import timedelta
 from pypdf import PdfWriter
@@ -29,6 +29,7 @@ def _pdf_bytes() -> bytes:
     return buf.getvalue()
 
 
+@override_settings(PAYME_REQUIRE_WEBHOOK_CONFIRMATION=False)  # tests drive the mock confirm-payment path
 class UkNegotiationCurrencyE2ETest(TestCase):
     def setUp(self):
         self.client = APIClient()
@@ -123,10 +124,10 @@ class UkNegotiationCurrencyE2ETest(TestCase):
         self.assertEqual(r_acc.status_code, 200, r_acc.content)
         line(f'[C2] Buyer accepted offer {oid1}')
 
-        # Step D — Checkout totals: £480 + 15% buyer fee = £552
+        # Step D — Checkout totals: £480 + 7% buyer fee = £513.60
         base, fee, total = buyer_charge_from_base_amount(Decimal('480'))
-        self.assertEqual(float(fee), 72.0)
-        self.assertEqual(float(total), 552.0)
+        self.assertEqual(float(fee), 33.6)
+        self.assertEqual(float(total), 513.6)
         r_ord = self.client.post(
             '/api/users/orders/',
             {
@@ -154,11 +155,11 @@ class UkNegotiationCurrencyE2ETest(TestCase):
         self.assertEqual(r_pay.status_code, 200, r_pay.content)
         order = Order.objects.get(pk=order_id)
         self.assertEqual(order.currency, 'GBP')
-        self.assertEqual(order.buyer_service_fee, Decimal('72.00'))
+        self.assertEqual(order.buyer_service_fee, Decimal('33.60'))
         self.assertEqual(order.seller_service_fee, Decimal('0.00'))
         self.assertEqual(order.final_negotiated_price, Decimal('480.00'))
         self.assertEqual(order.net_seller_revenue, Decimal('480.00'))
-        self.assertEqual(order.total_paid_by_buyer, Decimal('552.00'))
+        self.assertEqual(order.total_paid_by_buyer, Decimal('513.60'))
         line(
             f'[D2] Paid: currency={order.currency} buyer_fee={order.buyer_service_fee} '
             f'seller_fee={order.seller_service_fee} net_to_seller={order.net_seller_revenue} total={order.total_paid_by_buyer}'

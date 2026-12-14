@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from '../utils/siteSeo';
 import { PUBLIC_SITE_ORIGIN } from '../utils/publicSite';
 import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '../config/geoConfig';
@@ -99,6 +99,7 @@ const Home = () => {
   const typedQueryRef = useRef('');
   const scrolledQueryRef = useRef('');
   const [waitlistArtist, setWaitlistArtist] = useState(null);
+  const [waitlistQuery, setWaitlistQuery] = useState('');
   const [category, setCategory] = useState(() => validHomeCategory(searchParams.get('category')));
   const qFromUrl = searchParams.get('q') ?? '';
   const catFromUrl = searchParams.get('category');
@@ -619,9 +620,13 @@ const Home = () => {
                     הצטרפו לרשימת המתנה
                   </button>
                 ) : (
-                  <Link to="/contact" className="hl-btn hl-btn--dark">
+                  <button
+                    type="button"
+                    className="hl-btn hl-btn--dark"
+                    onClick={() => setWaitlistQuery(searchQuery.trim().slice(0, 120))}
+                  >
                     הצטרפו לרשימת המתנה
-                  </Link>
+                  </button>
                 )}
                 <button type="button" className="hl-btn hl-btn--line" onClick={clearSearchToAll}>
                   לכל האירועים
@@ -692,6 +697,9 @@ const Home = () => {
           relatedEvents={upcomingEvents}
           onClose={() => setWaitlistArtist(null)}
         />
+      ) : null}
+      {waitlistQuery ? (
+        <WaitlistSignupModal query={waitlistQuery} onClose={() => setWaitlistQuery('')} />
       ) : null}
 
       <HomeHowItWorks />

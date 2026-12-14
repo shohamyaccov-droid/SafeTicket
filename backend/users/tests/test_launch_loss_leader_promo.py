@@ -53,15 +53,16 @@ class LaunchLossLeaderPromoTests(TestCase):
             status='sold',
             available_quantity=0,
             ticket_type=f'promo-{suffix}',
+            eligible_for_bonus=True,  # bonus only applies to tickets listed via the /sell funnel
         )
         return Order.objects.create(
             user=self.buyer,
             ticket=ticket,
             status='paid',
-            total_amount=Decimal('112.00'),
-            total_paid_by_buyer=Decimal('112.00'),
+            total_amount=Decimal('107.00'),
+            total_paid_by_buyer=Decimal('107.00'),
             final_negotiated_price=Decimal('100.00'),
-            buyer_service_fee=Decimal('12.00'),
+            buyer_service_fee=Decimal('7.00'),
             seller_service_fee=Decimal('0.00'),
             net_seller_revenue=Decimal('100.00'),
             quantity=1,

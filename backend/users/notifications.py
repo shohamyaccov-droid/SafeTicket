@@ -334,3 +334,18 @@ def notify_staff_payment_alert(headline: str, reason: str, *, order=None, order_
             _send_notification(f'TradeTix — {headline}', 'staff_payment_alert', staff_email, ctx)
     except Exception:
         logger.error('notify_staff_payment_alert failed order_id=%s', order_id, exc_info=True)
+
+
+def notify_password_reset(user, reset_url: str) -> None:
+    """Password-reset link email (Hebrew). Silent on failure so the API stays generic."""
+    _send_notification(
+        'איפוס סיסמה ב-TradeTix',
+        'password_reset',
+        getattr(user, 'email', '') or '',
+        {
+            'user_name': (user.get_short_name() or user.get_username() or '').strip(),
+            'reset_url': reset_url,
+            'cta_url': reset_url,
+            'cta_label': 'בחירת סיסמה חדשה',
+        },
+    )

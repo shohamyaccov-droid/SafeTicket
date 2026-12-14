@@ -11,7 +11,7 @@ from io import BytesIO
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from datetime import timedelta
 from pypdf import PdfWriter
@@ -30,6 +30,7 @@ def _pdf_bytes() -> bytes:
     return buf.getvalue()
 
 
+@override_settings(PAYME_REQUIRE_WEBHOOK_CONFIRMATION=False)  # tests drive the mock confirm-payment path
 class SellBuyNowE2EFlowTest(TestCase):
     def setUp(self):
         self.client = APIClient()

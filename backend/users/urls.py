@@ -6,6 +6,7 @@ from users.trust_stats import trust_stats_view
 from users.offer_admin_views import admin_offers_dashboard
 from users.admin_tracking_views import admin_god_mode_dashboard
 from users.ga4_views import admin_ga4_behavior, admin_ga4_overview
+from .password_reset import password_reset_confirm, password_reset_request
 from .payme_views import payme_init_checkout
 from .payout_views import admin_payout_mark_paid, admin_payouts_list, user_wallet
 from .shabbat import shabbat_status_view
@@ -66,6 +67,8 @@ urlpatterns = [
     path('sms/request/', request_sms_verification, name='sms_request'),
     path('login/', CustomTokenObtainPairView.as_view(), name='login'),
     path('logout/', logout_view, name='logout'),
+    path('password-reset/', password_reset_request, name='password_reset_request'),
+    path('password-reset/confirm/', password_reset_confirm, name='password_reset_confirm'),
     path('token/refresh/', CookieTokenRefreshView.as_view(), name='token_refresh'),
     path('profile/', user_profile, name='profile'),
     path('me/upgrade-to-seller/', upgrade_to_seller, name='upgrade_to_seller'),

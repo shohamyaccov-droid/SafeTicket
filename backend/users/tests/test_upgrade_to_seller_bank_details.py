@@ -1,6 +1,7 @@
 import json
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
 
@@ -26,6 +27,7 @@ def _valid_payload(**overrides):
 
 class UpgradeToSellerBankDetailsTests(TestCase):
     def setUp(self):
+        cache.clear()  # per-user throttle / lockout counters live in cache
         self.client = APIClient()
         self.buyer = User.objects.create_user(
             username='buyer-bank',
@@ -140,6 +142,7 @@ class UpgradeToSellerBankDetailsTests(TestCase):
 
 class UpgradeToSellerPasswordGateTests(TestCase):
     def setUp(self):
+        cache.clear()  # per-user throttle / lockout counters live in cache
         from django.core import mail
 
         self.mail = mail

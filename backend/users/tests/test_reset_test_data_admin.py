@@ -1,8 +1,9 @@
 """Tests for reset_test_data_core and the Django Admin reset action."""
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
 from users.models import Artist, Event, Order, SellerPayout, Ticket
@@ -10,6 +11,12 @@ from users.reset_test_data_core import run_reset_test_data
 from wallets.models import WalletTransaction
 
 User = get_user_model()
+
+# Admin templates use {% static %}; the manifest storage needs collectstatic, which tests don't run.
+_TEST_STORAGES = {
+    **settings.STORAGES,
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
 
 
 class ResetTestDataCoreTests(TestCase):
@@ -75,6 +82,7 @@ class ResetTestDataCoreTests(TestCase):
         self.assertEqual(ticket.available_quantity, 1)
 
 
+@override_settings(STORAGES=_TEST_STORAGES)
 class AdminResetTestDataViewTests(TestCase):
     def setUp(self):
         self.client = Client()

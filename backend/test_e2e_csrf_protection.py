@@ -111,6 +111,10 @@ class CsrfJsonWarmupTest(TestCase):
         self.assertTrue(len(data.get('csrfToken') or '') > 10)
 
 
+@override_settings(
+    CSRF_COOKIE_SECURE=True,
+    CSRF_COOKIE_SAMESITE='None',
+)
 class MobileCrossOriginCSRFCookieFlagsTest(TestCase):
     """
     Mirrors Render: HTTPS API + static SPA on another subdomain.

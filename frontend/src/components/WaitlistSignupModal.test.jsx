@@ -101,3 +101,28 @@ describe('WaitlistSignupModal close control', () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+describe('WaitlistSignupModal free-text query scope', () => {
+  it('submits the free-text query without artist/event and hides date chips', async () => {
+    alertAPI.subscribeAlert.mockResolvedValueOnce({ data: {} });
+    const onClose = vi.fn();
+    render(<WaitlistSignupModal query="  להקה   לא מוכרת  " onClose={onClose} />);
+
+    expect(screen.getByText('להקה לא מוכרת')).toBeInTheDocument();
+    expect(screen.queryByText('בחרו תאריכים')).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: /קראתי ואני מסכים/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'הצטרף לרשימת המתנה' }));
+
+    await waitFor(() => expect(alertAPI.subscribeAlert).toHaveBeenCalled());
+    const payload = alertAPI.subscribeAlert.mock.calls.at(-1)[0];
+    expect(payload.query).toBe('להקה לא מוכרת');
+    expect(payload.artist).toBeUndefined();
+    expect(payload.event).toBeUndefined();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it('renders nothing without event, artist or query', () => {
+    const { container } = render(<WaitlistSignupModal query="   " onClose={vi.fn()} />);
+    expect(container.firstChild).toBeNull();
+  });
+});

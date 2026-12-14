@@ -42,7 +42,7 @@ function dateEventId(ev) {
 /**
  * Conversion modal: name, phone, email, multi-date waitlist chips.
  */
-export default function WaitlistSignupModal({ event, artist, relatedEvents, onClose }) {
+export default function WaitlistSignupModal({ event, artist, query, relatedEvents, onClose }) {
   const { user } = useAuth();
   const dateOptions = useMemo(() => {
     if (event?.id) return selectRelatedShowDates(relatedEvents || [event], event);
@@ -75,15 +75,19 @@ export default function WaitlistSignupModal({ event, artist, relatedEvents, onCl
     if (nextPhone) setPhone((prev) => prev || nextPhone);
   }, [user]);
 
+  const queryText = String(query || '').replace(/\s+/g, ' ').trim().slice(0, 120);
   const isArtistScope = Boolean(artist?.id) && !event?.id;
   const isEventScope = Boolean(event?.id);
-  useBodyScrollLock(Boolean(isArtistScope || isEventScope));
+  const isQueryScope = Boolean(queryText) && !isArtistScope && !isEventScope;
+  useBodyScrollLock(Boolean(isArtistScope || isEventScope || isQueryScope));
 
-  if (!isArtistScope && !isEventScope) return null;
+  if (!isArtistScope && !isEventScope && !isQueryScope) return null;
 
-  const displayName = isArtistScope
-    ? (artist.name || 'אמן')
-    : (event.name || 'אירוע');
+  const displayName = isQueryScope
+    ? queryText
+    : isArtistScope
+      ? (artist.name || 'אמן')
+      : (event.name || 'אירוע');
   const allSelected = allIds.length > 0 && allIds.every((id) => selectedIds.includes(id));
 
   const toggleDate = (id) => {
@@ -128,6 +132,8 @@ export default function WaitlistSignupModal({ event, artist, relatedEvents, onCl
       if (isEventScope) {
         payload.event = event.id;
         payload.event_ids = selectedIds.map(Number);
+      } else if (isQueryScope) {
+        payload.query = queryText;
       } else if (selectedIds.length > 0) {
         payload.event_ids = selectedIds.map(Number);
         payload.event = Number(selectedIds[0]);
@@ -137,7 +143,7 @@ export default function WaitlistSignupModal({ event, artist, relatedEvents, onCl
 
       await alertAPI.subscribeAlert(payload);
       trackGa4Event('waitlist_signup', {
-        scope: isEventScope ? 'event' : payload.event ? 'events' : 'artist',
+        scope: isEventScope ? 'event' : isQueryScope ? 'query' : payload.event ? 'events' : 'artist',
         event_count: Array.isArray(payload.event_ids) ? payload.event_ids.length : 0,
       });
       toastSuccess('נרשמתם לרשימת ההמתנה. נשלח לכם מייל כשיעלה כרטיס מתאים לאירוע.');
@@ -180,9 +186,11 @@ export default function WaitlistSignupModal({ event, artist, relatedEvents, onCl
           </header>
           <div className="waitlist-modal-scroll">
         <p className="waitlist-modal-trust">
-          נשלח לכם מייל כשיעלה כרטיס מתאים לאירוע.
+          {isQueryScope
+            ? 'נשלח לכם מייל כשיתווסף אירוע שמתאים לחיפוש.'
+            : 'נשלח לכם מייל כשיעלה כרטיס מתאים לאירוע.'}
         </p>
-          {allIds.length > 0 ? (
+          {!isQueryScope && allIds.length > 0 ? (
             <fieldset className="waitlist-modal-dates">
               <legend className="waitlist-modal-dates-legend">בחרו תאריכים</legend>
               <button

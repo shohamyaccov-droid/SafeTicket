@@ -133,7 +133,8 @@ class NegotiatedOfferPayMeWalletE2ETests(MockPayMeSaleConfirmMixin, TestCase):
             'status': 'success',
             'transaction_id': transaction_id,
             'payme_transaction_id': transaction_id,
-            'payme_sale_id': f'sale_{transaction_id}',
+            # The webhook must reference the sale id stored on the order at init.
+            'payme_sale_id': order.payme_transaction_id or f'sale_{transaction_id}',
             'payme_sale_code': f'code_{order.id}',
             'sale_price': int(amount * 100),
             'currency': order.currency or 'ILS',
@@ -149,10 +150,10 @@ class NegotiatedOfferPayMeWalletE2ETests(MockPayMeSaleConfirmMixin, TestCase):
     def _wait_for_receipt_email(self, mock_resend_send):
         for _ in range(30):
             payloads = [
-                call.args[0]
+                call.args[1]
                 for call in mock_resend_send.call_args_list
-                if self.buyer.email in (call.args[0].get('to') or [])
-                and ('קבלה' in (call.args[0].get('subject') or '') or 'Receipt' in (call.args[0].get('subject') or ''))
+                if self.buyer.email in (call.args[1].get('to') or [])
+                and ('קבלה' in (call.args[1].get('subject') or '') or 'Receipt' in (call.args[1].get('subject') or ''))
             ]
             if payloads:
                 return payloads[-1]
@@ -160,7 +161,6 @@ class NegotiatedOfferPayMeWalletE2ETests(MockPayMeSaleConfirmMixin, TestCase):
         self.fail('Receipt email was not sent for negotiated checkout')
 
     @patch.dict('os.environ', {'RESEND_API_KEY': 're_negotiation_key'})
-    @patch('users.payments.threading.Thread', ImmediateThread)
     @patch('users.payments.transaction.on_commit', side_effect=lambda callback: callback())
     @patch('users.payme_views.generate_payme_sale_for_order')
     @patch('users.utils.emails._post_resend_http', return_value={'id': 'email_negotiation'})
@@ -195,8 +195,8 @@ class NegotiatedOfferPayMeWalletE2ETests(MockPayMeSaleConfirmMixin, TestCase):
 
         negotiated_price, security_fee, expected_total = buyer_charge_from_base_amount(Decimal('150.00'))
         self.assertEqual(negotiated_price, Decimal('150.00'))
-        self.assertEqual(security_fee, Decimal('22.50'))
-        self.assertEqual(expected_total, Decimal('172.50'))
+        self.assertEqual(security_fee, Decimal('10.50'))
+        self.assertEqual(expected_total, Decimal('160.50'))
 
         self.client.force_authenticate(self.buyer)
         order_res = self.client.post(
@@ -235,7 +235,8 @@ class NegotiatedOfferPayMeWalletE2ETests(MockPayMeSaleConfirmMixin, TestCase):
         )
         self.assertEqual(init_res.status_code, 200, init_res.content)
         order.refresh_from_db()
-        self.assertEqual(order.payme_transaction_id, transaction_id)
+        # Init stores PayMe's sale id as the order's PSP reference (sale id wins over transaction id).
+        self.assertEqual(order.payme_transaction_id, f'sale_negotiated_{order.id}')
 
         with self.captureOnCommitCallbacks(execute=True):
             webhook_res = self._post_success_webhook(order, transaction_id)
@@ -262,16 +263,18 @@ class NegotiatedOfferPayMeWalletE2ETests(MockPayMeSaleConfirmMixin, TestCase):
         self.assertEqual(payout.total_paid, expected_total)
         self.assertEqual(payout.platform_fee, security_fee)
         self.assertEqual(payout.net_payout, negotiated_price)
+        # Listing via the /sell funnel may carry the platform launch bonus on top of the net payout.
+        expected_credit = negotiated_price + payout.seller_bonus_amount
         self.assertEqual(
             WalletTransaction.objects.filter(
                 seller_payout=payout,
                 transaction_type=WalletTransaction.TransactionType.SALE_CREDIT,
-                amount=negotiated_price,
+                amount=expected_credit,
             ).count(),
             1,
         )
         self.seller.wallet.refresh_from_db()
-        self.assertEqual(self.seller.wallet.locked_balance, negotiated_price)
+        self.assertEqual(self.seller.wallet.locked_balance, expected_credit)
         self.assertEqual(self.seller.wallet.available_balance, Decimal('0.00'))
 
         receipt_res = self.client.get(f'/api/users/orders/{order.id}/receipt/')

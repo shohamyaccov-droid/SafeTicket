@@ -1271,6 +1271,12 @@ class TicketAlert(models.Model):
         default=None,
         help_text='Desired ticket count. Null/0 = any quantity (ברירת מחדל).',
     )
+    query = models.CharField(
+        max_length=120,
+        blank=True,
+        default='',
+        help_text='Free-text search (no artist/event): notify when a new event name/artist contains it',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     notified = models.BooleanField(default=False, help_text="Whether this alert has been sent")
     notified_at = models.DateTimeField(null=True, blank=True, help_text="When the notification was sent")
@@ -1288,6 +1294,11 @@ class TicketAlert(models.Model):
                 condition=models.Q(artist__isnull=False, event__isnull=True),
                 name='unique_ticket_alert_artist_email',
             ),
+            models.UniqueConstraint(
+                fields=['email', 'query'],
+                condition=models.Q(artist__isnull=True, event__isnull=True) & ~models.Q(query=''),
+                name='unique_ticket_alert_query_email',
+            ),
         ]
         indexes = [
             models.Index(fields=['event', 'notified']),
@@ -1295,8 +1306,8 @@ class TicketAlert(models.Model):
         ]
 
     def clean(self):
-        if not self.event_id and not self.artist_id:
-            raise ValidationError('TicketAlert requires event or artist.')
+        if not self.event_id and not self.artist_id and not (self.query or '').strip():
+            raise ValidationError('TicketAlert requires event, artist or query.')
         if self.event_id and self.artist_id:
             raise ValidationError('TicketAlert cannot target both event and artist.')
 
@@ -1305,6 +1316,8 @@ class TicketAlert(models.Model):
             return f"Alert for {self.event.name} - {self.email}"
         if self.artist_id:
             return f"Alert for artist {self.artist.name} - {self.email}"
+        if self.query:
+            return f"Alert for query {self.query!r} - {self.email}"
         return f"Alert - {self.email}"
 
 

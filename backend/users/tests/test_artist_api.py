@@ -1,4 +1,3 @@
-from datetime import datetime
 
 from django.test import TestCase
 from django.utils import timezone
@@ -295,7 +294,7 @@ class ArtistSellListApiTests(TestCase):
         Event.objects.create(
             name='NEXT 2026 - Ramat Gan',
             artist=artist,
-            date=timezone.make_aware(datetime(2026, 12, 10, 20, 0)),
+            date=timezone.now() + timezone.timedelta(days=200),  # late-year, always in the future
             venue='אצטדיון רמת גן',
             city='רמת גן',
             country='IL',
@@ -315,7 +314,7 @@ class ArtistSellListApiTests(TestCase):
         Event.objects.create(
             name='NEXT 2026 query',
             artist=artist,
-            date=timezone.make_aware(datetime(2026, 12, 10, 20, 0)),
+            date=timezone.now() + timezone.timedelta(days=200),  # late-year, always in the future
             venue='אצטדיון רמת גן',
             city='רמת גן',
             country='IL',

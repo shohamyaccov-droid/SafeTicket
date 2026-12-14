@@ -15,6 +15,7 @@ from .throttles import (
     CheckoutReserveScopedThrottle,
     OffersMutationScopedThrottle,
     PublicCatalogScopedThrottle,
+    SellerBankChangeScopedThrottle,
     SmsVerificationScopedThrottle,
 )
 from .querysets import (
@@ -27,7 +28,7 @@ from .querysets import (
 from rest_framework.decorators import api_view, permission_classes, action, throttle_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
-from rest_framework.exceptions import APIException, PermissionDenied
+from rest_framework.exceptions import APIException, AuthenticationFailed, PermissionDenied
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
@@ -38,7 +39,7 @@ from django.views.decorators.http import require_GET
 from django.db.models import F, Q, Count, Sum, Exists, OuterRef, Value, Prefetch, DecimalField, IntegerField
 from django.db.models.functions import Coalesce
 from decimal import Decimal, InvalidOperation
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.core.files.base import ContentFile
 import io
 import logging
@@ -603,14 +604,22 @@ def payment_deadline_payload(order) -> dict:
     }
 
 
-def _order_pending_checkout_response(order, request):
-    """JSON for create_order / guest_checkout: include one-time payment_confirm_token while pending."""
+def _order_pending_checkout_response(order, request, extend_hold=True):
+    """JSON for create_order / guest_checkout: include one-time payment_confirm_token while pending.
+
+    ``extend_hold=False`` (duplicate submit, caller rolls back) reports the unchanged deadline
+    instead of a hold extension that will not persist.
+    """
     from users.order_cleanup import ticket_ids_for_pending_order
 
-    lock_until = extend_payment_hold_for_ticket_ids(
-        ticket_ids_for_pending_order(order),
-        until=ensure_order_payment_deadline(order),
-    )
+    deadline = ensure_order_payment_deadline(order)
+    if extend_hold:
+        lock_until = extend_payment_hold_for_ticket_ids(
+            ticket_ids_for_pending_order(order),
+            until=deadline,
+        )
+    else:
+        lock_until = deadline
     data = OrderSerializer(order, context={'request': request}).data
     data.update(payment_deadline_payload(order))
     tok = (getattr(order, 'payment_confirm_token', None) or '').strip()
@@ -671,6 +680,22 @@ def _find_existing_pending_checkout(*, ticket_ids, quantity, user=None, guest_em
         if all(order.covers_ticket(tid) for tid in normalized_ids):
             return order
     return None
+
+
+HE_GUEST_PENDING_ORDER_EXISTS = (
+    'יש כבר הזמנה ממתינה למייל הזה — בדקו את המייל או נסו שוב בעוד כמה דקות'
+)
+
+
+def _guest_proves_pending_order_ownership(request, order) -> bool:
+    """True only if the request carries a valid guest_order_token / payment_confirm_token for ``order``."""
+    data = getattr(request, 'data', None) or {}
+    guest_tok = str(data.get('guest_order_token') or '').strip()
+    if guest_tok and verify_guest_order_token(guest_tok, order.id, getattr(order, 'guest_email', '') or ''):
+        return True
+    confirm_tok = str(data.get('payment_confirm_token') or '').strip()
+    order_tok = (getattr(order, 'payment_confirm_token', None) or '').strip()
+    return bool(confirm_tok and order_tok and secrets.compare_digest(confirm_tok, order_tok))
 
 
 def _reject_pending_offers_for_ticket_ids(ticket_ids):
@@ -1390,8 +1415,30 @@ class CustomTokenObtainPairView(TokenObtainPairView):
     throttle_classes = [AuthLoginScopedThrottle]
 
     def post(self, request, *args, **kwargs):
+        from django.core.cache import cache
+
+        raw_ident = None
         try:
-            response = super().post(request, *args, **kwargs)
+            raw_ident = request.data.get(User.USERNAME_FIELD) or request.data.get('username')
+        except Exception:
+            raw_ident = None
+        login_fail_key = (
+            _login_fail_key(raw_ident) if isinstance(raw_ident, str) and raw_ident.strip() else None
+        )
+        if login_fail_key and (cache.get(login_fail_key) or 0) >= LOGIN_ACCOUNT_MAX_FAILURES:
+            return Response(
+                {'detail': 'יותר מדי ניסיונות התחברות שגויים. נסו שוב בעוד 15 דקות.'},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        try:
+            try:
+                response = super().post(request, *args, **kwargs)
+            except (InvalidToken, TokenError, AuthenticationFailed):
+                if login_fail_key:
+                    _cache_incr_with_ttl(login_fail_key, LOGIN_ACCOUNT_LOCKOUT_SECONDS)
+                raise
+            if response.status_code == 200 and login_fail_key:
+                cache.delete(login_fail_key)
             if response.status_code != 200:
                 return response
             from .authentication import set_jwt_cookies
@@ -1621,9 +1668,40 @@ def ensure_listing_seller_role(user):
     return user
 
 
+SELLER_PASSWORD_MAX_FAILURES = 5
+SELLER_PASSWORD_LOCKOUT_SECONDS = 3600
+LOGIN_ACCOUNT_MAX_FAILURES = 10
+LOGIN_ACCOUNT_LOCKOUT_SECONDS = 15 * 60
+
+
+def _seller_pw_fail_key(user_id) -> str:
+    return f'seller_bank_pw_fail:{user_id}'
+
+
+def _login_fail_key(identifier: str) -> str:
+    import hashlib
+
+    digest = hashlib.sha256(identifier.strip().lower()[:254].encode()).hexdigest()[:32]
+    return f'login_fail:{digest}'
+
+
+def _cache_incr_with_ttl(key: str, ttl: int) -> int:
+    """Increment a counter, creating it with a TTL on first failure."""
+    from django.core.cache import cache
+
+    if cache.add(key, 1, ttl):
+        return 1
+    try:
+        return cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, ttl)
+        return 1
+
+
 @csrf_required
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@throttle_classes([SellerBankChangeScopedThrottle])
 def upgrade_to_seller(request):
     """
     Save payout details (bank or Bit) and ensure role=seller.
@@ -1640,11 +1718,21 @@ def upgrade_to_seller(request):
             {'current_password': ['יש להזין את הסיסמה הנוכחית.']},
             status=status.HTTP_400_BAD_REQUEST,
         )
+    from django.core.cache import cache
+
+    fail_key = _seller_pw_fail_key(u.pk)
+    if (cache.get(fail_key) or 0) >= SELLER_PASSWORD_MAX_FAILURES:
+        return Response(
+            {'detail': 'יותר מדי ניסיונות שגויים. נסו שוב בעוד שעה.'},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
     if not u.check_password(current_password):
+        _cache_incr_with_ttl(fail_key, SELLER_PASSWORD_LOCKOUT_SECONDS)
         return Response(
             {'current_password': ['הסיסמה הנוכחית שגויה.']},
             status=status.HTTP_400_BAD_REQUEST,
         )
+    cache.delete(fail_key)
     u.phone_number = ser.validated_data['phone_number']
     u.payout_details = ser.validated_data['payout_details']
     u.payout_method = ser.validated_data.get('payout_method', 'bank')
@@ -2707,11 +2795,14 @@ def create_order(request):
                     try:
                         _reserve_rows_for_pending_checkout(available_tickets, user=request.user)
                     except PermissionDenied as e:
+                        # Partial row reservations must not commit.
+                        transaction.set_rollback(True)
                         return Response(
                             {'error': getattr(e, 'detail', str(e))},
                             status=status.HTTP_403_FORBIDDEN,
                         )
                     except ValueError:
+                        transaction.set_rollback(True)
                         return Response(
                             {'error': 'Ticket is no longer available.'},
                             status=status.HTTP_400_BAD_REQUEST,
@@ -2727,6 +2818,7 @@ def create_order(request):
                     )
                 except Exception:
                     logger.exception("create_order: group purchase processing failed")
+                    transaction.set_rollback(True)
                     return Response(
                         {'error': 'לא ניתן להשלים את הרכישה כרגע. נסו שוב בעוד רגע.'},
                         status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -2910,7 +3002,10 @@ def create_order(request):
             )
             if existing_order:
                 # Double-submit: the reservation made above must not leak a second decrement.
-                existing_response = _order_pending_checkout_response(existing_order, request)
+                # The hold extension would be rolled back too, so do not extend or report it.
+                existing_response = _order_pending_checkout_response(
+                    existing_order, request, extend_hold=False,
+                )
                 transaction.set_rollback(True)
                 return existing_response
             order = serializer.save(
@@ -3589,11 +3684,13 @@ def guest_checkout(request):
                             available_tickets, user=None, guest_email=ge, cart_token=cart_token
                         )
                     except PermissionDenied as e:
+                        transaction.set_rollback(True)
                         return Response(
                             {'error': getattr(e, 'detail', str(e))},
                             status=status.HTTP_403_FORBIDDEN,
                         )
                     except ValueError:
+                        transaction.set_rollback(True)
                         return Response(
                             {'error': 'Ticket is no longer available.'},
                             status=status.HTTP_400_BAD_REQUEST,
@@ -3771,7 +3868,22 @@ def guest_checkout(request):
                 guest_email=order_data.get('guest_email', ''),
             )
             if existing_order:
-                return _order_pending_checkout_response(existing_order, request)
+                # Matching by email alone must not hand out payment/access tokens: the caller
+                # has to prove it owns that pending order (token issued to the original browser).
+                if _guest_proves_pending_order_ownership(request, existing_order):
+                    owned_response = _order_pending_checkout_response(
+                        existing_order, request, extend_hold=False,
+                    )
+                    transaction.set_rollback(True)  # no second stock decrement / hold change
+                    return owned_response
+                transaction.set_rollback(True)
+                return Response(
+                    {
+                        'error': HE_GUEST_PENDING_ORDER_EXISTS,
+                        'code': 'guest_pending_order_exists',
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
             order = Order.objects.create(
                 guest_email=order_data['guest_email'],
                 guest_phone=order_data['guest_phone'],
@@ -5217,6 +5329,7 @@ def subscribe_ticket_alert(request):
     phone = (serializer.validated_data.get('phone') or '').strip()
     full_name = (serializer.validated_data.get('full_name') or '').strip()
     watched_events = list(serializer.validated_data.get('watched_events') or [])
+    query = serializer.validated_data.get('query') or ''
     desired_quantity = serializer.validated_data.get('desired_quantity', None)
     if desired_quantity is not None and desired_quantity <= 0:
         desired_quantity = None
@@ -5253,10 +5366,13 @@ def subscribe_ticket_alert(request):
         'desired_quantity': desired_quantity,
     }
 
-    existing_target = TicketAlert.objects.filter(
-        email__iexact=email,
-        **({'event': event} if event else {'artist': artist, 'event__isnull': True}),
-    ).exists()
+    if event:
+        target_filter = {'event': event}
+    elif artist:
+        target_filter = {'artist': artist, 'event__isnull': True}
+    else:
+        target_filter = {'artist__isnull': True, 'event__isnull': True, 'query__iexact': query}
+    existing_target = TicketAlert.objects.filter(email__iexact=email, **target_filter).exists()
     if not existing_target and (
         TicketAlert.objects.filter(email__iexact=email, notified=False).count()
         >= MAX_ACTIVE_ALERTS_PER_EMAIL
@@ -5285,13 +5401,27 @@ def subscribe_ticket_alert(request):
             defaults=defaults,
         )
         alert.watched_events.add(*[ev.pk for ev in watched_events])
-    else:
+    elif artist:
         alert, created = TicketAlert.objects.get_or_create(
             artist=artist,
             event=None,
             email=email,
             defaults=defaults,
         )
+    else:
+        alert = TicketAlert.objects.filter(
+            artist__isnull=True, event__isnull=True, email__iexact=email, query__iexact=query,
+        ).first()
+        created = alert is None
+        if created:
+            try:
+                with transaction.atomic():
+                    alert = TicketAlert.objects.create(email=email, query=query, **defaults)
+            except IntegrityError:
+                created = False
+                alert = TicketAlert.objects.filter(
+                    artist__isnull=True, event__isnull=True, email__iexact=email, query__iexact=query,
+                ).first()
 
     update_fields = []
     if not created:
@@ -6531,8 +6661,9 @@ def track_analytics_event(request):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     # Hash the client IP so we can count unique visitors without storing raw PII.
-    forwarded = request.META.get('HTTP_X_FORWARDED_FOR', '')
-    raw_ip = forwarded.split(',')[0].strip() if forwarded else request.META.get('REMOTE_ADDR', '')
+    from .consent import client_ip_from_meta
+
+    raw_ip = client_ip_from_meta(request.META)
     ip_hash = hashlib.sha256(raw_ip.encode()).hexdigest()[:32] if raw_ip else ''
 
     user = request.user if request.user.is_authenticated else None

@@ -16,7 +16,7 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TransactionTestCase
+from django.test import TransactionTestCase, override_settings
 from django.utils import timezone
 from datetime import timedelta
 from rest_framework.test import APIClient
@@ -48,6 +48,7 @@ class E2EEmailOTPTest(TransactionTestCase):
                 'email': 'instant@test.com',
                 'password': 'SecurePass123!',
                 'password2': 'SecurePass123!',
+                'phone_number': '0501234567',
                 'role': 'buyer',
             },
             format='json',
@@ -97,6 +98,7 @@ class E2EEmailOTPTest(TransactionTestCase):
         user = User.objects.get(email='verify_me@test.com')
         self.assertTrue(user.is_email_verified)
 
+    @override_settings(DEBUG=True, PAYME_REQUIRE_WEBHOOK_CONFIRMATION=False)  # mock payment endpoints are dev-only
     @mock.patch.dict('os.environ', {'RESEND_API_KEY': 're_test_key'})
     @mock.patch('users.utils.emails._post_resend_http', return_value={'id': 'email_test'})
     def test_3_pdf_receipt_delivery(self, mock_resend_send):
@@ -188,10 +190,10 @@ class E2EEmailOTPTest(TransactionTestCase):
         self.assertEqual(conf.status_code, 200, conf.content.decode())
 
         seller_payloads = [
-            call.args[0]
+            call.args[1]
             for call in mock_resend_send.call_args_list
-            if seller.email in (call.args[0].get('to') or [])
-            and 'הכרטיסים נמכרו' in (call.args[0].get('subject') or '')
+            if seller.email in (call.args[1].get('to') or [])
+            and 'הכרטיסים נמכרו' in (call.args[1].get('subject') or '')
         ]
         self.assertGreater(len(seller_payloads), 0, 'Seller escrow wallet update email should be sent')
         last_seller_notice = seller_payloads[-1]
@@ -201,10 +203,10 @@ class E2EEmailOTPTest(TransactionTestCase):
         receipt_payloads = []
         for _ in range(20):
             receipt_payloads = [
-                call.args[0]
+                call.args[1]
                 for call in mock_resend_send.call_args_list
-                if buyer.email in (call.args[0].get('to') or [])
-                and ('קבלה' in (call.args[0].get('subject') or '') or 'Receipt' in (call.args[0].get('subject') or ''))
+                if buyer.email in (call.args[1].get('to') or [])
+                and ('קבלה' in (call.args[1].get('subject') or '') or 'Receipt' in (call.args[1].get('subject') or ''))
             ]
             if receipt_payloads:
                 break

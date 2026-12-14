@@ -484,6 +484,10 @@ REST_FRAMEWORK = {
         'sms_verification': '5/hour',
         'alert_subscribe': '10/hour',
         'alert_unsubscribe': '60/hour',
+        'password_reset': '5/hour',
+        'password_reset_email': '5/hour',
+        'password_reset_confirm': '20/hour',
+        'seller_bank_change': '5/hour',
     },
 }
 

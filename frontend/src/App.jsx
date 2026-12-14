@@ -8,6 +8,8 @@ import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import AdminRoute from './components/AdminRoute';
 import FloatingWhatsApp from './components/FloatingWhatsApp';
 import Footer from './components/Footer';
@@ -291,6 +293,8 @@ function App() {
               <Route path="/ticket/:ticketId" element={routeElement(<TicketSelectionPage />, <TicketSelectionSkeleton />)} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password/:uid/:token" element={<ResetPassword />} />
               <Route path="/sell" element={<SellMarketingRedirect />} />
               <Route path="/sell/new" element={routeElement(<Sell />, <SellFormSkeleton />)} />
               <Route path="/profile" element={routeElement(<ProtectedRoute><Profile /></ProtectedRoute>, <DashboardSkeleton />)} />

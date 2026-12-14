@@ -45,7 +45,7 @@ def read_alert_unsubscribe_token(token: str):
         return None
 
 
-def _send_alert_email(alert_id: int, event) -> None:
+def _send_alert_email(alert_id: int, event, new_event: bool = False) -> None:
     """Claim the alert atomically, then send one waitlist email; revert the claim on failure."""
     claimed = TicketAlert.objects.filter(pk=alert_id, notified=False).update(
         notified=True, notified_at=timezone.now()
@@ -64,10 +64,15 @@ def _send_alert_email(alert_id: int, event) -> None:
     local_date = timezone.localtime(event.date) if timezone.is_aware(event.date) else event.date
     date_text = local_date.strftime('%d/%m/%Y %H:%M')
     safe_name = ' '.join(str(event.name or '').split())[:ALERT_SUBJECT_EVENT_MAX]
-    subject = f'כרטיסים זמינים ל-{safe_name} ב-TradeTix'
+    if new_event:
+        subject = f'נוסף אירוע חדש ב-TradeTix: {safe_name}'
+        intro = f'נוסף אירוע שמתאים לחיפוש שלך ("{alert.query}"): {safe_name}.\n'
+    else:
+        subject = f'כרטיסים זמינים ל-{safe_name} ב-TradeTix'
+        intro = f'נפתחו כרטיסים למכירה לאירוע שביקשת להתעדכן עליו: {safe_name}.\n'
     body = (
         'שלום,\n\n'
-        f'נפתחו כרטיסים למכירה לאירוע שביקשת להתעדכן עליו: {safe_name}.\n'
+        + intro +
         f'תאריך: {date_text}\n\n'
         f'לצפייה ברכישה: {event_url}\n\n'
         'הכרטיסים נמכרים מהר, מומלץ להזדרז.\n'
@@ -148,6 +153,62 @@ def notify_alerts_for_ticket(ticket) -> None:
             transaction.on_commit(partial(_send_alert_email, alert_id, event))
     except Exception:
         logger.exception('notify_ticket_alerts: suppressed error (ticket save must not fail)')
+
+
+def notify_query_alerts_for_event(event) -> None:
+    """Queue (on commit) emails for free-text waitlist alerts matching a new/activated event.
+
+    Simple case-insensitive containment of the query in the event or artist name. Never raises.
+    """
+    try:
+        haystack = ' '.join(
+            part for part in (
+                str(event.name or ''),
+                str(event.artist.name if event.artist_id else ''),
+            ) if part
+        ).lower()
+        if not haystack:
+            return
+        ids = [
+            alert_id
+            for alert_id, query in TicketAlert.objects.filter(
+                notified=False, event__isnull=True, artist__isnull=True,
+            ).exclude(query='').values_list('pk', 'query')
+            if ' '.join(query.split()).lower() in haystack
+        ]
+        if len(ids) > ALERT_BATCH_CAP:
+            logger.warning(
+                'query alert batch capped event_id=%s matched=%s cap=%s',
+                event.pk, len(ids), ALERT_BATCH_CAP,
+            )
+            ids = ids[:ALERT_BATCH_CAP]
+        for alert_id in ids:
+            transaction.on_commit(partial(_send_alert_email, alert_id, event, True))
+    except Exception:
+        logger.exception('notify_query_alerts_for_event: suppressed error (event save must not fail)')
+
+
+@receiver(pre_save, sender=Event)
+def remember_event_old_status(sender, instance, **kwargs):
+    old = None
+    if instance.pk:
+        try:
+            old = Event.objects.filter(pk=instance.pk).values_list('status', flat=True).first()
+        except Exception:
+            old = None
+    instance._alert_old_event_status = old
+
+
+@receiver(post_save, sender=Event)
+def notify_query_alerts_on_event_active(sender, instance, created, **kwargs):
+    """Free-text waitlist: a new event, or one that becomes active, may match saved queries."""
+    if instance.status != 'פעיל':
+        return
+    update_fields = kwargs.get('update_fields')
+    if update_fields is not None and set(update_fields) <= {'view_count', 'updated_at'}:
+        return
+    if created or getattr(instance, '_alert_old_event_status', None) != 'פעיל':
+        notify_query_alerts_for_event(instance)
 
 
 @receiver(pre_save, sender=Ticket)

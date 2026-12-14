@@ -81,6 +81,18 @@ export function readGuestOrderToken(orderId) {
   }
 }
 
+/** Latest stashed guest order token (any order id) — proves ownership when re-submitting checkout. */
+export function readAnyGuestOrderToken() {
+  try {
+    const raw = sessionStorage.getItem(GUEST_ORDER_TOKEN_KEY);
+    if (!raw) return null;
+    const token = String(JSON.parse(raw)?.token || '').trim();
+    return token || null;
+  } catch {
+    return null;
+  }
+}
+
 export function readOrderAccessToken(orderId) {
   try {
     const raw = sessionStorage.getItem(ORDER_ACCESS_KEY);

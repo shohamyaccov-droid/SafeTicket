@@ -149,7 +149,8 @@ def _confirm_payment(client: APIClient, order_id: int, token):
             'checkout': '100000/minute',
             'checkout_reserve': '100000/minute',
         },
-    }
+    },
+    PAYME_REQUIRE_WEBHOOK_CONFIRMATION=False,  # tests drive the mock confirm-payment path
 )
 class OfferMechanismE2ETests(TransactionTestCase):
     """Offer-flow scenarios (seller + buyer at API/DB level).

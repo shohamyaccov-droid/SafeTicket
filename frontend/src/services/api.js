@@ -534,6 +534,8 @@ export const authAPI = {
   register: (data) => api.post('/users/register/', data, creds),
   login: (data) => api.post('/users/login/', data, creds),
   logout: () => api.post('/users/logout/', {}, creds),
+  requestPasswordReset: (email) => api.post('/users/password-reset/', { email }, creds),
+  confirmPasswordReset: (data) => api.post('/users/password-reset/confirm/', data, creds),
   getProfile: () => api.get('/users/profile/', creds),
   updateProfile: async (data) => {
     await ensureCsrfToken();

@@ -545,7 +545,7 @@ class OrderSerializer(serializers.ModelSerializer):
             'related_offer', 'final_negotiated_price', 'buyer_service_fee', 'seller_service_fee',
             'total_paid_by_buyer', 'net_seller_revenue',
             'payout_status', 'payout_eligible_date',
-            'payme_transaction_id', 'payme_status',
+            'payme_status',
             'agreed_to_marketing',
         )
         read_only_fields = (
@@ -554,7 +554,7 @@ class OrderSerializer(serializers.ModelSerializer):
             'related_offer', 'final_negotiated_price', 'buyer_service_fee', 'seller_service_fee',
             'total_paid_by_buyer', 'net_seller_revenue',
             'payout_status', 'payout_eligible_date',
-            'payme_transaction_id', 'payme_status',
+            'payme_status',
         )
     
     def validate_agreed_to_marketing(self, value):
@@ -1300,16 +1300,20 @@ class TicketSerializer(serializers.ModelSerializer):
     _FROZEN_LISTING_FIELDS = (
         'pdf_file', 'receipt_file', 'original_price', 'listing_price', 'available_quantity',
         'event', 'delivery_method', 'is_together', 'split_type', 'ticket_type',
+        'asking_price',
     )
 
     def _assert_listing_editable(self, instance, validated_data):
-        from .models import Order
+        from .models import Order, Ticket
         from .ticket_status import listing_lock_is_live
 
         touched = [f for f in self._FROZEN_LISTING_FIELDS if f in validated_data]
         if not touched:
             return
-        status_ok = instance.status in ('pending_approval', 'active')
+        # Serialize against concurrent checkout: lock the ticket row (needs an open atomic block).
+        locked = Ticket.objects.select_for_update().filter(pk=instance.pk).first()
+        current_status = locked.status if locked is not None else instance.status
+        status_ok = current_status in ('pending_approval', 'active')
         busy = (
             Order.objects.filter(
                 ticket=instance, status__in=('pending_payment', 'paid', 'completed'),
@@ -1327,12 +1331,15 @@ class TicketSerializer(serializers.ModelSerializer):
             })
 
     def update(self, instance, validated_data):
-        self._assert_listing_editable(instance, validated_data)
-        validated_data.pop('listing_price', None)
-        if 'original_price' in validated_data and 'asking_price' not in validated_data:
-            # Single-price edits: keep face and ask in lockstep.
-            validated_data['asking_price'] = validated_data['original_price']
-        return super().update(instance, validated_data)
+        from django.db import transaction
+
+        with transaction.atomic():
+            self._assert_listing_editable(instance, validated_data)
+            validated_data.pop('listing_price', None)
+            if 'original_price' in validated_data and 'asking_price' not in validated_data:
+                # Single-price edits: keep face and ask in lockstep.
+                validated_data['asking_price'] = validated_data['original_price']
+            return super().update(instance, validated_data)
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)
@@ -1782,6 +1789,14 @@ class TicketAlertSubscribeSerializer(serializers.Serializer):
         required=False,
         allow_empty=False,
     )
+    query = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+        max_length=120,
+        default='',
+        help_text='Free-text search for a waitlist with no artist/event.',
+    )
     desired_quantity = serializers.IntegerField(
         required=False,
         allow_null=True,
@@ -1811,8 +1826,12 @@ class TicketAlertSubscribeSerializer(serializers.Serializer):
         attrs['watched_events'] = watched
         if event and artist:
             raise serializers.ValidationError('Provide either event or artist, not both.')
-        if not event and not artist:
-            raise serializers.ValidationError('event or artist is required.')
+        query = ' '.join(str(attrs.get('query') or '').split())
+        if event or artist:
+            query = ''
+        if not event and not artist and not query:
+            raise serializers.ValidationError('event, artist or query is required.')
+        attrs['query'] = query
         qty = attrs.get('desired_quantity', None)
         if qty is not None and qty <= 0:
             attrs['desired_quantity'] = None
@@ -1844,7 +1863,7 @@ class TicketAlertSerializer(serializers.ModelSerializer):
         fields = (
             'id', 'user', 'event', 'event_name', 'artist', 'artist_name',
             'email', 'phone', 'full_name', 'watched_event_ids',
-            'desired_quantity', 'created_at', 'notified', 'notified_at',
+            'desired_quantity', 'query', 'created_at', 'notified', 'notified_at',
         )
         read_only_fields = ('id', 'user', 'created_at', 'notified', 'notified_at')
         extra_kwargs = {
@@ -1859,8 +1878,8 @@ class TicketAlertSerializer(serializers.ModelSerializer):
         artist = attrs.get('artist')
         if event and artist:
             raise serializers.ValidationError('Provide either event or artist, not both.')
-        if not event and not artist:
-            raise serializers.ValidationError('event or artist is required.')
+        if not event and not artist and not (attrs.get('query') or '').strip():
+            raise serializers.ValidationError('event, artist or query is required.')
         return attrs
 
 

@@ -14,6 +14,7 @@ import uuid
 from datetime import timedelta
 from decimal import Decimal
 from io import BytesIO
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -36,7 +37,7 @@ def _minimal_pdf_bytes() -> bytes:
     return buf.getvalue()
 
 
-@override_settings(DEBUG=False)
+@override_settings(DEBUG=False, PAYME_REQUIRE_WEBHOOK_CONFIRMATION=False)  # tests drive the mock confirm-payment path
 class FullPlatformE2ETest(TestCase):
     """Regression guard for CORS + core marketplace APIs (mirrors production DEBUG=False)."""
 
@@ -88,6 +89,7 @@ class FullPlatformE2ETest(TestCase):
                 'email': email,
                 'password': password,
                 'password2': password,
+                'phone_number': '0501234567',
             },
             format='json',
         )
@@ -124,6 +126,7 @@ class FullPlatformE2ETest(TestCase):
             'https://safeticket-web.onrender.com',
         )
 
+    @override_settings(CORS_ALLOWED_ORIGINS=[*settings.CORS_ALLOWED_ORIGINS, 'http://localhost:5173'])  # local dev origin is not allowed when DEBUG is off
     def test_cors_allows_local_vite_origin(self):
         r = self.api.get('/api/health/', HTTP_ORIGIN='http://localhost:5173')
         self.assertEqual(r.status_code, 200)

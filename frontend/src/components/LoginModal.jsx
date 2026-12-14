@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { toastError, toastSuccess } from '../utils/toast';
 import { apiErrorMessageHe } from '../utils/apiErrors';
@@ -17,7 +17,7 @@ function responseDetail(data) {
  * Shared login form for /login and future modals.
  * Mobile-oriented: autocomplete, no iOS auto-capitalize, touch-friendly submit, immediate navigation on success.
  */
-export function LoginForm({ onSuccess } = {}) {
+export function LoginForm({ onSuccess, onForgotPassword } = {}) {
   const [formData, setFormData] = useState({
     username: '',
     password: '',
@@ -135,6 +135,11 @@ export function LoginForm({ onSuccess } = {}) {
           placeholder="הזן סיסמה"
         />
       </div>
+      <p className="auth-forgot">
+        <Link to="/forgot-password" className="auth-text-link" onClick={onForgotPassword}>
+          שכחתי סיסמה?
+        </Link>
+      </p>
       <button type="submit" disabled={loading} className="auth-button">
         {loading ? 'מתחבר...' : 'התחברות'}
       </button>

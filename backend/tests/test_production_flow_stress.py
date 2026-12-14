@@ -178,7 +178,8 @@ class ProductionPurchaseLifecycleStressTests(MockPayMeSaleConfirmMixin, TestCase
         )
         self.assertEqual(res.status_code, 200, res.content)
         order.refresh_from_db()
-        self.assertEqual(order.payme_transaction_id, transaction_id)
+        # Init stores PayMe's sale id as the order's PSP reference (sale id wins over transaction id).
+        self.assertEqual(order.payme_transaction_id, f'sale_stress_{iteration}')
         return transaction_id
 
     def _post_success_webhook(self, order, transaction_id: str):
@@ -188,7 +189,8 @@ class ProductionPurchaseLifecycleStressTests(MockPayMeSaleConfirmMixin, TestCase
             'status': 'success',
             'transaction_id': transaction_id,
             'payme_transaction_id': transaction_id,
-            'payme_sale_id': f'sale_{transaction_id}',
+            # The webhook must reference the sale id stored on the order at init.
+            'payme_sale_id': order.payme_transaction_id or f'sale_{transaction_id}',
             'payme_sale_code': f'code_{order.id}',
             'sale_price': int(amount * 100),
             'currency': order.currency or 'ILS',
@@ -204,10 +206,10 @@ class ProductionPurchaseLifecycleStressTests(MockPayMeSaleConfirmMixin, TestCase
     def _wait_for_receipt_email(self, mock_resend_send, buyer_email: str):
         for _ in range(30):
             payloads = [
-                call.args[0]
+                call.args[1]
                 for call in mock_resend_send.call_args_list
-                if buyer_email in (call.args[0].get('to') or [])
-                and ('קבלה' in (call.args[0].get('subject') or '') or 'Receipt' in (call.args[0].get('subject') or ''))
+                if buyer_email in (call.args[1].get('to') or [])
+                and ('קבלה' in (call.args[1].get('subject') or '') or 'Receipt' in (call.args[1].get('subject') or ''))
             ]
             if payloads:
                 return payloads[-1]
@@ -215,7 +217,6 @@ class ProductionPurchaseLifecycleStressTests(MockPayMeSaleConfirmMixin, TestCase
         self.fail(f'Receipt email was not sent to {buyer_email}')
 
     @patch.dict('os.environ', {'RESEND_API_KEY': 're_stress_key'})
-    @patch('users.payments.threading.Thread', ImmediateThread)
     @patch('users.payments.transaction.on_commit', side_effect=lambda callback: callback())
     @patch('users.payme_views.generate_payme_sale_for_order')
     @patch('users.utils.emails._post_resend_http', return_value={'id': 'email_stress'})

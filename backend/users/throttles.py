@@ -81,3 +81,44 @@ class AlertUnsubscribeScopedThrottle(FixedScopeThrottle):
     """GET signed unsubscribe link."""
 
     scope = 'alert_unsubscribe'
+
+
+class PasswordResetScopedThrottle(FixedScopeThrottle):
+    """POST password-reset request — per-IP anti email-bombing budget."""
+
+    scope = 'password_reset'
+
+
+class PasswordResetEmailScopedThrottle(FixedScopeThrottle):
+    """POST password-reset request — per-target-email budget (keyed on the submitted address)."""
+
+    scope = 'password_reset_email'
+
+    def get_cache_key(self, request, view):
+        import hashlib
+
+        email = str(getattr(request, 'data', {}).get('email') or '').strip().lower()[:254]
+        if not email:
+            return None
+        ident = hashlib.sha256(email.encode()).hexdigest()[:32]
+        return self.cache_format % {'scope': self.scope, 'ident': ident}
+
+
+class SellerBankChangeScopedThrottle(FixedScopeThrottle):
+    """POST upgrade-to-seller (payout details) — per-user budget."""
+
+    scope = 'seller_bank_change'
+
+    def get_cache_key(self, request, view):
+        user = getattr(request, 'user', None)
+        if user is not None and getattr(user, 'is_authenticated', False):
+            ident = f'u{user.pk}'
+        else:
+            ident = self.get_ident(request)
+        return self.cache_format % {'scope': self.scope, 'ident': ident}
+
+
+class PasswordResetConfirmScopedThrottle(FixedScopeThrottle):
+    """POST password-reset confirm — token guessing budget per IP."""
+
+    scope = 'password_reset_confirm'

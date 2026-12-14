@@ -4,6 +4,7 @@ Ticket PDF links: trust DB path + signed URL helper — no server-side HEAD/GET 
 """
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
@@ -14,6 +15,12 @@ from users.models import Artist, Event, Ticket
 
 User = get_user_model()
 
+# Admin templates use {% static %}; the manifest storage needs collectstatic, which tests don't run.
+_TEST_STORAGES = {
+    **settings.STORAGES,
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
+
 
 def _minimal_pdf_upload(name='ok.pdf'):
     return SimpleUploadedFile(
@@ -23,7 +30,7 @@ def _minimal_pdf_upload(name='ok.pdf'):
     )
 
 
-@override_settings(ALLOWED_HOSTS=['*'])
+@override_settings(ALLOWED_HOSTS=['*'], STORAGES=_TEST_STORAGES)
 class AdminTicketPdfSafetyTests(TestCase):
     """A) changelist 200; B) change view 200; C/D) ghost / forced errors → safe fallback, no crash."""
 

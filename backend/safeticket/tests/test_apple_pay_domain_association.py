@@ -1,9 +1,10 @@
 from pathlib import Path
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 
 
+@override_settings(ALLOWED_HOSTS=['localhost', 'testserver'])
 class ApplePayDomainAssociationTests(SimpleTestCase):
     def test_well_known_endpoint_returns_exact_verification_file(self):
         expected = (

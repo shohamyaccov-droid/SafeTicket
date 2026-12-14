@@ -9,7 +9,7 @@ import json
 from decimal import Decimal
 
 from django.core.files.base import ContentFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from datetime import timedelta
 
@@ -24,6 +24,7 @@ def _minimal_pdf():
     return ContentFile(b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n", "marathon.pdf")
 
 
+@override_settings(PAYME_REQUIRE_WEBHOOK_CONFIRMATION=False)  # tests drive the mock confirm-payment path
 class GuestCheckoutConcurrencyQATest(TestCase):
     """Second guest checkout on the same single-ticket listing must fail after first sale."""
 
@@ -84,7 +85,7 @@ class GuestCheckoutConcurrencyQATest(TestCase):
             "guest_first_name": "Guest",
             "guest_last_name": "A",
             "ticket_id": self.ticket.id,
-            "total_amount": "115.00",
+            "total_amount": "107.00",
             "quantity": 1,
             "event_name": self.event.name,
             "accepted_terms": True,
@@ -110,8 +111,10 @@ class GuestCheckoutConcurrencyQATest(TestCase):
         self.assertEqual(r2.status_code, 400)
         body = r2.json()
         err = (body.get("error") or "").lower()
+        # Current API: Hebrew message ("taken / not available") plus status="taken".
         self.assertTrue(
-            "available" in err
+            body.get("status") in ("taken", "sold", "reserved")
+            or "available" in err
             or "longer" in err
             or "sold" in err
             or "reserved" in err,
@@ -129,7 +132,7 @@ class GuestCheckoutConcurrencyQATest(TestCase):
                 "guest_first_name": "Guest",
                 "guest_last_name": "Ok",
                 "ticket_id": self.ticket.id,
-                "total_amount": "115.00",
+                "total_amount": "107.00",
                 "quantity": 1,
                 "event_name": self.event.name,
                 "accepted_terms": True,

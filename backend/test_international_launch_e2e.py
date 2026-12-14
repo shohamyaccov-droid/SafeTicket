@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 from datetime import timedelta
 from pypdf import PdfWriter
@@ -31,6 +31,7 @@ def _pdf_bytes() -> bytes:
     return buf.getvalue()
 
 
+@override_settings(PAYME_REQUIRE_WEBHOOK_CONFIRMATION=False)  # tests drive the mock confirm-payment path
 class InternationalLaunchE2ETest(TestCase):
     def setUp(self):
         self.client = APIClient()
@@ -122,7 +123,7 @@ class InternationalLaunchE2ETest(TestCase):
         )
 
     def test_usd_full_negotiation_counter_accept_pay_and_fee_breakdown(self):
-        """International (USD): list → offer → seller counter → buyer accept → checkout → pay; verify 5% buyer fee + seller fee from settings."""
+        """International (USD): list → offer → seller counter → buyer accept → checkout → pay; verify 7% buyer fee + seller fee from settings."""
         pdf = SimpleUploadedFile('tix_us.pdf', _pdf_bytes(), content_type='application/pdf')
         self.client.force_authenticate(self.seller)
         r_list = self.client.post(
@@ -180,8 +181,8 @@ class InternationalLaunchE2ETest(TestCase):
 
         base = Decimal('120.00')
         _, fee_buyer, total = buyer_charge_from_base_amount(base)
-        self.assertEqual(fee_buyer, Decimal('18.00'))
-        self.assertEqual(total, Decimal('138.00'))
+        self.assertEqual(fee_buyer, Decimal('8.40'))
+        self.assertEqual(total, Decimal('128.40'))
 
         r_ord = self.client.post(
             '/api/users/orders/',
@@ -211,13 +212,14 @@ class InternationalLaunchE2ETest(TestCase):
         self.assertEqual(order.currency, 'USD')
         self.assertEqual(order.status, 'paid')
         self.assertEqual(order.final_negotiated_price, base)
-        self.assertEqual(order.buyer_service_fee, Decimal('18.00'))
+        self.assertEqual(order.buyer_service_fee, Decimal('8.40'))
         self.assertEqual(order.seller_service_fee, Decimal('0.00'))
         self.assertEqual(order.net_seller_revenue, Decimal('120.00'))
         self.assertEqual(order.total_paid_by_buyer, total)
         self.assertEqual(Order.objects.filter(user=self.buyer, ticket_id=tid).count(), 1)
 
 
+@override_settings(PAYME_REQUIRE_WEBHOOK_CONFIRMATION=False)  # tests drive the mock confirm-payment path
 class InternationalLaunchReceiptE2E(TransactionTestCase):
     """Paid confirm still succeeds if ticket-email SMTP/PDF generation raises."""
 

@@ -2,7 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIRequestFactory, force_authenticate
 
@@ -22,6 +22,7 @@ def _user(username, role='buyer'):
     )
 
 
+@override_settings(PAYME_REQUIRE_WEBHOOK_CONFIRMATION=False)  # tests drive the mock confirm-payment path
 class OfferAcceptInventoryLockTests(TestCase):
     def setUp(self):
         self.factory = APIRequestFactory()

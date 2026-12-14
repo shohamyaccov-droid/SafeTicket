@@ -25,6 +25,7 @@ class E2ERegistrationSeamlessTest(TestCase):
             'email': 'seamless@test.com',
             'password': 'SecurePass123!',
             'password2': 'SecurePass123!',
+            'phone_number': '0501234567',
             'role': 'buyer',
         }, format='json')
 
@@ -45,6 +46,7 @@ class E2ERegistrationSeamlessTest(TestCase):
             'email': 'login_test@test.com',
             'password': 'SecurePass123!',
             'password2': 'SecurePass123!',
+            'phone_number': '0501234567',
             'role': 'buyer',
         }, format='json')
         self.assertEqual(r1.status_code, 201, r1.content.decode())

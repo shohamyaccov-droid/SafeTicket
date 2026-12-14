@@ -313,6 +313,18 @@ describe('Home search feedback and load errors', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
+  it('no results for an unknown query opens the waitlist modal with the free-text query', async () => {
+    mockApi([ev(1, { name: 'עומר אדם' })]);
+    renderHome();
+    await screen.findAllByTestId('hl-stub');
+    fireEvent.change(screen.getByLabelText('חיפוש אירועים'), { target: { value: 'קוקו' } });
+    const box = await screen.findByTestId('search-no-results');
+    expect(box.querySelector('a[href="/contact"]')).toBeNull();
+    fireEvent.click(within(box).getByText('הצטרפו לרשימת המתנה'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('קוקו')).toBeTruthy();
+  });
+
   it('renders the branded error card when every fetch fails and retry refetches', async () => {
     eventAPI.getEvents.mockRejectedValue(new Error('down'));
     artistAPI.getArtists.mockRejectedValue(new Error('down'));

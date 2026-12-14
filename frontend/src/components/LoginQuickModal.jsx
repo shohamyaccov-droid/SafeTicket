@@ -41,7 +41,7 @@ export default function LoginQuickModal({
           />
         ) : (
           <>
-            <LoginForm onSuccess={onClose} />
+            <LoginForm onSuccess={onClose} onForgotPassword={onClose} />
             <p className="auth-footer">
               אין לך חשבון?{' '}
               <button

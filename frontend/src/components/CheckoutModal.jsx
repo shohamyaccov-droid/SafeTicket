@@ -45,7 +45,7 @@ import {
   paymeDeadlineNotice,
   remainingSecondsToDeadline,
 } from '../utils/paymentDeadline';
-import { guestCanReserveCart, isGuestEmailRequiredError, stashPaymePendingOrder, stashOrderAccessToken, readOrderAccessToken, stashGuestOrderToken, readGuestOrderToken, clearPaymePendingOrder } from '../utils/checkoutGuest';
+import { guestCanReserveCart, isGuestEmailRequiredError, stashPaymePendingOrder, stashOrderAccessToken, readOrderAccessToken, stashGuestOrderToken, readGuestOrderToken, readAnyGuestOrderToken, clearPaymePendingOrder } from '../utils/checkoutGuest';
 import { getOrCreateCartToken, holdTimerLabel } from '../utils/cartToken';
 import { pickBuyableListingTicket } from '../utils/ticketAvailability';
 import {
@@ -1051,6 +1051,11 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
         const cartToken = cartTokenRef.current || getOrCreateCartToken();
         if (cartToken) {
           orderData.cart_token = cartToken;
+        }
+        // Re-submit after a double click / reload: prove ownership of our own pending order.
+        const priorGuestToken = readAnyGuestOrderToken();
+        if (priorGuestToken) {
+          orderData.guest_order_token = priorGuestToken;
         }
 
         await ensureCsrfToken();

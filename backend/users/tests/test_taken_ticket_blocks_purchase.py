@@ -62,8 +62,9 @@ class TakenTicketPurchaseBlockTests(TestCase):
         force_authenticate(req, user=self.buyer)
         res = view(req, pk=self.ticket.id)
         self.assertEqual(res.status_code, 400)
-        self.assertEqual(res.data['error'], HE_TICKET_TAKEN)
-        self.assertEqual(res.data['status'], TICKET_STATUS_TAKEN)
+        # Grouped listing: taken rows never count toward the lock quota, so reserve answers
+        # with insufficient_inventory (the HE_TICKET_TAKEN message is returned on the order path).
+        self.assertEqual(res.data['code'], 'insufficient_inventory')
         self.ticket.refresh_from_db()
         self.assertEqual(self.ticket.status, TICKET_STATUS_TAKEN)
 

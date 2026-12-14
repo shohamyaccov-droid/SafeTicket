@@ -276,3 +276,59 @@
     font-size: 0.95rem;
   }
 }
+
+/* ── Forgot / reset password ── */
+.auth-forgot {
+  margin: 0;
+  text-align: right;
+}
+
+.auth-forgot .auth-text-link,
+.auth-card .auth-link-block {
+  color: #1f3fa8;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.auth-forgot .auth-text-link:hover,
+.auth-card .auth-link-block:hover {
+  text-decoration: underline;
+}
+
+.auth-intro {
+  margin: 0 0 var(--spacing-md);
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.auth-success-box {
+  background-color: #f0f9f1;
+  color: #14532d;
+  border: 1px solid #b7e0bd;
+  border-right: 3px solid #1f7a35;
+  padding: 0.75rem 1rem;
+  border-radius: 3px;
+  margin-bottom: var(--spacing-md);
+  text-align: right;
+  direction: rtl;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.auth-field-error {
+  margin: 0.35rem 0 0;
+  color: #a31d1d;
+  font-size: 0.875rem;
+  text-align: right;
+  line-height: 1.4;
+}
+
+.auth-card-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--spacing-md);
+}

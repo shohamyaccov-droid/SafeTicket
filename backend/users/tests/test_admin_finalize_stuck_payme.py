@@ -4,11 +4,12 @@ from __future__ import annotations
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
 from django.utils import timezone
 
 from users.admin import OrderAdmin
@@ -17,12 +18,19 @@ from users.payments import finalize_pending_order_to_paid
 
 User = get_user_model()
 
+# Admin templates use {% static %}; the manifest storage needs collectstatic, which tests don't run.
+_TEST_STORAGES = {
+    **settings.STORAGES,
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
+
 
 def _attach_messages(request):
     setattr(request, 'session', {})
     setattr(request, '_messages', FallbackStorage(request))
 
 
+@override_settings(STORAGES=_TEST_STORAGES)
 class FinalizeStuckPaymeOrdersAdminTests(TestCase):
     def setUp(self):
         self.site = AdminSite()
