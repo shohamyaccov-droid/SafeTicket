@@ -1,116 +1,191 @@
 /* eslint-disable react/prop-types */
-import {
-  eventPlaceLine,
-  eventStartingPrice,
-  eventTicketDateLine,
-} from './homeLuxUtils';
+import { useEffect, useRef, useState } from 'react';
 import { DISPUTE_WINDOW_HOURS } from '../../config/legalConfig';
 
-export const HOW_STEPS = [
-  { n: '01', t: 'בוחרים כרטיס', d: 'רואים אזור, שורה ומחיר סופי כולל עמלת שירות, עוד לפני התשלום.' },
-  { n: '02', t: 'משלמים. הכסף נשמר אצלנו', d: 'התשלום מאובטח, והכסף לא עובר למוכר בשלב הזה.' },
-  { n: '03', t: 'הכרטיס אצלכם', d: 'אחרי שהתשלום אושר, הכרטיס מגיע לאזור האישי, מוכן לסריקה בכניסה.' },
-  { n: '04', t: 'אחרי האירוע, המוכר מקבל', d: `הכסף משתחרר למוכר רק אחרי שהאירוע עבר. הכרטיס לא עבד? פונים אלינו עד ${DISPUTE_WINDOW_HOURS} שעות מסיום האירוע, לפני שהכסף משתחרר.` },
+const IconSearch = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m20 20-4-4" />
+  </svg>
+);
+const IconTicket = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3" y="6" width="18" height="12" rx="1" />
+    <path d="M15 6v12" strokeDasharray="2 2" />
+  </svg>
+);
+const IconCheck = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 12.5 9.5 18 20 6.5" />
+  </svg>
+);
+const IconUpload = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 16V4M7 9l5-5 5 5" />
+    <path d="M4 16v4h16v-4" />
+  </svg>
+);
+const IconShekel = () => <b className="sh">₪</b>;
+
+export const BUY_STEPS = [
+  { n: '01', Icon: IconSearch, t: 'בוחרים כרטיס', d: 'מחפשים אירוע ורואים את המחיר הסופי, כולל העמלה, עוד לפני התשלום.' },
+  { n: '02', seal: true, t: 'משלמים. הכסף נשמר אצלנו', d: 'התשלום לא עובר למוכר. הוא נשמר אצלנו בצד, כמו במעטפה חתומה.' },
+  { n: '03', Icon: IconTicket, t: 'הכרטיס אצלכם', d: 'אחרי אישור התשלום, הכרטיס מחכה באזור האישי ובמייל.' },
+  {
+    n: '04',
+    Icon: IconCheck,
+    t: 'אחרי האירוע, המוכר מקבל',
+    d: `הכרטיס לא עבד? פונים אלינו עד ${DISPUTE_WINDOW_HOURS} שעות מסיום האירוע, לפני שהכסף משתחרר.`,
+  },
 ];
 
-/** Deterministic QR-looking pattern (illustration only, not a real code). */
-const QR_CELLS = (() => {
-  const out = [];
-  for (let k = 0; k < 21 * 21; k += 1) {
-    const x = k % 21;
-    const y = Math.floor(k / 21);
-    const finder = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
-    const on = finder
-      ? x % 20 === 0 || y % 20 === 0 || x === 6 || y === 6 || x === 14 || y === 14 ||
-        (x % 14 >= 2 && x % 14 <= 4 && y % 14 >= 2 && y % 14 <= 4)
-      : (x * 7 + y * 13 + x * y) % 3 === 0;
-    if (on) out.push([x, y]);
-  }
-  return out;
-})();
+export const SELL_STEPS = [
+  { n: '01', Icon: IconUpload, t: 'מעלים את הכרטיס', d: 'בוחרים אירוע ומעלים את קובץ הכרטיס. לוקח כמה דקות.' },
+  { n: '02', Icon: IconShekel, t: 'קובעים מחיר', d: 'עד המחיר ששילמתם. בלי עמלה למוכר.' },
+  { n: '03', seal: true, t: 'מישהו קונה', d: 'הכסף של הקונה נשמר אצלנו, והכרטיס עובר אליו.' },
+  { n: '04', Icon: IconCheck, t: 'הכסף אצלכם', d: 'אחרי שהאירוע עבר בלי תקלה, הכסף משתחרר אליכם.' },
+];
 
-function SceneTicket({ event }) {
-  const dateLine = event ? eventTicketDateLine(event.date) : '';
-  const title = event ? String(event.name || '').trim() : '';
-  const place = event ? eventPlaceLine(event) : '';
-  const price = event ? eventStartingPrice(event) : null;
+const TABS = [
+  { id: 'buy', label: 'אני קונה', steps: BUY_STEPS },
+  { id: 'sell', label: 'אני מוכר', steps: SELL_STEPS },
+];
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+function Steps({ steps }) {
   return (
-    <div className="hl-tk hl-scene__tk">
-      <div className="hl-tk__top">
-        <small>{dateLine || 'תאריך ושעה'}</small>
-        <b>{title || 'האירוע שלכם'}</b>
-        <span className="hl-tk__place">{place || 'אזור · שורה · מקום'}</span>
-      </div>
-      <div className="hl-tk__perf" />
-      <div className="hl-scene__qr">
-        <svg viewBox="0 0 21 21" fill="currentColor">
-          {QR_CELLS.map(([x, y]) => (
-            <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" />
-          ))}
-        </svg>
-      </div>
-      <div className="hl-tk__bot">
-        {price ? <b>{price.text}</b> : <b className="hl-tk__cta">מחיר סופי</b>}
-        <span>כולל עמלה</span>
-      </div>
-    </div>
+    <ol className="hl-how__steps">
+      {steps.map(({ n, Icon, seal, t, d }) => (
+        <li key={n}>
+          <span className="hl-how__num" aria-hidden="true">
+            {n}
+          </span>
+          <span className={`hl-how__ico${seal ? ' is-seal' : ''}`} aria-hidden="true">
+            {seal ? <b>T</b> : <Icon />}
+          </span>
+          <h3>{t}</h3>
+          <p>{d}</p>
+        </li>
+      ))}
+    </ol>
   );
 }
 
-/** Pinned story: one ticket travels through four steps, keyed to scroll progress (--p). */
-export default function HomeHowItWorks({ event }) {
+/**
+ * "How it works" diagram. Scroll progress `--h` (0..1) draws the connecting line and the money rail
+ * and lights the steps. It is written straight to the DOM from one passive scroll listener (rAF), so
+ * React never re-renders while scrolling. With reduced motion everything is visible and static.
+ */
+export default function HomeHowItWorks() {
+  const [tab, setTab] = useState('buy');
+  const sectionRef = useRef(null);
+  const tabRefs = useRef({});
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof window === 'undefined') return undefined;
+    const reduceMq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const isStatic = () =>
+      Boolean(reduceMq?.matches) || document.documentElement.classList.contains('a11y-no-animations');
+
+    let raf = 0;
+    const frame = () => {
+      raf = 0;
+      let h = 1;
+      if (!isStatic()) {
+        const r = el.getBoundingClientRect();
+        h = clamp((window.innerHeight * 0.85 - r.top) / (r.height * 0.75));
+      }
+      el.style.setProperty('--h', h.toFixed(4));
+      el.querySelectorAll('.hl-how__flow:not([hidden]) .hl-how__steps li').forEach((li, i) => {
+        li.classList.toggle('lit', h >= i / 4 - 0.02);
+      });
+    };
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(frame);
+    };
+    frame();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, [tab]);
+
+  const onTabKeyDown = (e) => {
+    const i = TABS.findIndex((t) => t.id === tab);
+    let next = -1;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = (i + 1) % TABS.length;
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = (i - 1 + TABS.length) % TABS.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = TABS.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    const id = TABS[next].id;
+    setTab(id);
+    tabRefs.current[id]?.focus();
+  };
+
   return (
-    <section
-      id="how"
-      className="hl-how"
-      data-scroll="pin"
-      data-step="0"
-      aria-labelledby="hl-how-title"
-    >
-      <div className="hl-stage hl-stage--how" data-stage>
-        <div className="hl-how__grid">
-          <div className="hl-how__copy">
-            <h2 className="hl-how__k" id="hl-how-title">
-              איך זה עובד
-            </h2>
-            <ol className="hl-how__lines">
-              {HOW_STEPS.map((s, i) => (
-                <li className="hl-how__line" style={{ '--n': i }} key={s.n}>
-                  <span className="hl-how__n">{s.n}</span>
-                  <h3>{s.t}</h3>
-                  <p>{s.d}</p>
-                </li>
-              ))}
-            </ol>
-            <div className="hl-how__bar" aria-hidden="true">
-              {HOW_STEPS.map((s, i) => (
-                <i key={s.n} style={{ '--a': i / 4 }} />
-              ))}
-            </div>
-          </div>
-          <div className="hl-scene" aria-hidden="true">
-            <div className="hl-phone" />
-            <div className="hl-vault">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <rect x="5" y="10.5" width="14" height="9.5" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
-                <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" strokeWidth="1.6" />
-              </svg>
-              הכסף שמור ב-<b>TradeTix</b>
-            </div>
-            <SceneTicket event={event} />
-            <div className="hl-coin">₪</div>
-            <div className="hl-stamp">נסרק ✓</div>
-            <div className="hl-seller">
-              <span>
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="8.5" r="3.6" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-              </span>
-              המוכר
-            </div>
+    <section id="how" className="hl-how" ref={sectionRef} aria-labelledby="hl-how-title">
+      <div className="hl-how__in">
+        <div className="hl-how__head">
+          <p className="hl-eb">איך זה עובד</p>
+          <h2 className="hl-how__h" id="hl-how-title">
+            ארבעה צעדים. <em>הכסף חתום עד אחרי האירוע.</em>
+          </h2>
+          <div className="hl-how__tabs" role="tablist" aria-label="בחירת מסלול" onKeyDown={onTabKeyDown}>
+            {TABS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`how-tab-${id}`}
+                className="hl-how__tab"
+                aria-selected={tab === id}
+                aria-controls={`how-flow-${id}`}
+                tabIndex={tab === id ? 0 : -1}
+                ref={(node) => {
+                  tabRefs.current[id] = node;
+                }}
+                onClick={() => setTab(id)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
+
+        {TABS.map(({ id, steps }) => (
+          <div
+            key={id}
+            className="hl-how__flow"
+            id={`how-flow-${id}`}
+            role="tabpanel"
+            aria-labelledby={`how-tab-${id}`}
+            hidden={tab !== id}
+          >
+            <Steps steps={steps} />
+            {id === 'buy' ? (
+              <div className="hl-how__money" role="group" aria-label="איפה הכסף נמצא בכל שלב">
+                <span className="hl-how__lbl">איפה הכסף?</span>
+                <div className="hl-how__rail" aria-hidden="true">
+                  <i className="hl-how__fill" />
+                  <i className="hl-how__coin" />
+                </div>
+                <div className="hl-how__pts">
+                  <span>אצלכם</span>
+                  <span className="hl">חתום אצלנו</span>
+                  <span className="hl">חתום אצלנו</span>
+                  <span>אצל המוכר</span>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ))}
       </div>
     </section>
   );

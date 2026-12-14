@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Home from './Home';
 import { eventAPI, artistAPI } from '../services/api';
 import { waitlistBadgeLabel, pickFeaturedEvent, eventStartingPrice, startingPriceLabel } from '../components/home/homeLuxUtils';
+import { DISPUTE_WINDOW_HOURS } from '../config/legalConfig';
 
 vi.mock('../services/api', () => ({
   eventAPI: { getEvents: vi.fn() },
@@ -129,7 +130,7 @@ describe('Home (luxury redesign)', () => {
     expect(screen.getByLabelText('חיפוש אירועים').value).toBe('abc');
   });
 
-  it('has the "how it works" anchors and ordered copy', async () => {
+  it('has the "how it works" link and the buyer steps in order', async () => {
     mockApi([ev(1)]);
     const { container } = renderHome();
     await screen.findAllByTestId('hl-stub');
@@ -137,19 +138,69 @@ describe('Home (luxury redesign)', () => {
     expect(pill.getAttribute('href')).toBe('#how');
     const how = container.querySelector('#how');
     expect(how).toBeTruthy();
-    expect(how.querySelector('.hl-scene').getAttribute('aria-hidden')).toBe('true');
-    const heads = [...how.querySelectorAll('.hl-how__line h3')].map((h) => h.textContent);
+    const heads = [...how.querySelectorAll('#how-flow-buy h3')].map((h) => h.textContent);
     expect(heads).toEqual(['בוחרים כרטיס', 'משלמים. הכסף נשמר אצלנו', 'הכרטיס אצלכם', 'אחרי האירוע, המוכר מקבל']);
+    expect(how.textContent).toContain(`עד ${DISPUTE_WINDOW_HOURS} שעות מסיום האירוע`);
     fireEvent.click(pill);
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
 
-  it('close section links to the sell route and trust blocks are gone', async () => {
+  it('hero keeps a single h1 holding both headline lines', async () => {
     mockApi([ev(1)]);
     renderHome();
     await screen.findAllByTestId('hl-stub');
-    const sell = screen.getAllByRole('link', { name: /מכירת כרטיס/ }).find((a) => a.getAttribute('href') === '/sell/new');
-    expect(sell).toBeTruthy();
+    const h1s = screen.getAllByRole('heading', { level: 1 });
+    expect(h1s).toHaveLength(1);
+    expect(h1s[0].textContent).toContain('הערב שחיכיתם לו');
+    expect(h1s[0].textContent).toContain('עד אחרי האירוע.');
+  });
+
+  it('how tabs switch panels, aria-selected and support arrow keys', async () => {
+    mockApi([ev(1)]);
+    renderHome();
+    await screen.findAllByTestId('hl-stub');
+    const buy = screen.getByRole('tab', { name: 'אני קונה' });
+    const sell = screen.getByRole('tab', { name: 'אני מוכר' });
+    const buyPanel = document.getElementById('how-flow-buy');
+    const sellPanel = document.getElementById('how-flow-sell');
+    expect(screen.getByRole('tablist', { name: 'בחירת מסלול' })).toBeTruthy();
+    expect(buy.getAttribute('aria-selected')).toBe('true');
+    expect(sell.getAttribute('aria-selected')).toBe('false');
+    expect(buy.getAttribute('aria-controls')).toBe('how-flow-buy');
+    expect(buyPanel.hidden).toBe(false);
+    expect(sellPanel.hidden).toBe(true);
+    expect(buyPanel.querySelector('.hl-how__money')).toBeTruthy();
+
+    fireEvent.click(sell);
+    expect(sell.getAttribute('aria-selected')).toBe('true');
+    expect(buy.getAttribute('aria-selected')).toBe('false');
+    expect(buyPanel.hidden).toBe(true);
+    expect(sellPanel.hidden).toBe(false);
+    expect(sellPanel.querySelector('.hl-how__money')).toBeNull();
+    expect([...sellPanel.querySelectorAll('h3')].map((h) => h.textContent)).toEqual([
+      'מעלים את הכרטיס',
+      'קובעים מחיר',
+      'מישהו קונה',
+      'הכסף אצלכם',
+    ]);
+
+    fireEvent.keyDown(sell, { key: 'ArrowRight' });
+    expect(buy.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(buy);
+    fireEvent.keyDown(buy, { key: 'ArrowLeft' });
+    expect(sell.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(sell);
+  });
+
+  it('sell band links to the sell route and the trust blocks are gone', async () => {
+    mockApi([ev(1)]);
+    const { container } = renderHome();
+    await screen.findAllByTestId('hl-stub');
+    const band = container.querySelector('#sell');
+    expect(band).toBeTruthy();
+    const cta = [...band.querySelectorAll('a')].find((a) => /מכירת כרטיס/.test(a.textContent));
+    expect(cta.getAttribute('href')).toBe('/sell/new');
+    expect(band.querySelector('img').getAttribute('loading')).toBe('lazy');
     expect(screen.queryByTestId('hero-trust-strip')).toBeNull();
     expect(screen.getByText('כרטיסים מיד שנייה, בתשלום מוגן')).toBeTruthy();
   });

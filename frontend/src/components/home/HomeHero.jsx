@@ -1,9 +1,8 @@
 /* eslint-disable react/prop-types */
 import { Link } from 'react-router-dom';
 import { eventHref } from '../../utils/eventSeo';
-import heroMobile from '../../assets/hero/hero-seat-mobile.webp';
-import hero960 from '../../assets/hero/hero-seat-960.webp';
-import hero1920 from '../../assets/hero/hero-seat-1920.webp';
+import envelope1000 from '../../assets/hero/envelope-1000.webp';
+import envelope1920 from '../../assets/hero/envelope-1920.webp';
 import {
   eventPlaceLine,
   eventStartingPrice,
@@ -48,6 +47,10 @@ export function HeroFeaturedTicket({ event }) {
   );
 }
 
+/**
+ * Pinned scroll scene. `data-scroll="pin"` lets useScrollProgress write `--p` (0..1); CSS derives the
+ * photo zoom, the glint and the headline swap (`--a`) from it. No React state changes while scrolling.
+ */
 export default function HomeHero({
   searchQuery,
   onSearchChange,
@@ -55,14 +58,14 @@ export default function HomeHero({
   featured,
 }) {
   return (
-    <section className="hl-hero-sec" aria-label="חיפוש כרטיסים">
-      <div className="hl-hero">
-        <picture className="hl-hero__pic">
-          <source media="(max-width: 899px)" srcSet={heroMobile} type="image/webp" />
-          <source srcSet={`${hero960} 960w, ${hero1920} 1920w`} sizes="100vw" type="image/webp" />
+    <section className="hl-sh" data-scroll="pin" aria-label="חיפוש כרטיסים">
+      <div className="hl-sh__stage" data-stage>
+        <div className="hl-sh__photo">
           <img
-            className="hl-hero__img"
-            src={hero1920}
+            className="hl-sh__img"
+            src={envelope1920}
+            srcSet={`${envelope1000} 1000w, ${envelope1920} 1920w`}
+            sizes="(max-width: 899px) 150vh, 100vw"
             width="1920"
             height="1080"
             alt=""
@@ -70,58 +73,67 @@ export default function HomeHero({
             fetchPriority="high"
             decoding="async"
           />
-        </picture>
-        <div className="hl-body">
-          <div className="hl-copy">
-            <p className="hl-eyebrow">כרטיסים מיד שנייה, בתשלום מוגן</p>
-            <h1 className="hl-h1">
-              הערב שחיכיתם לו <span>עוד לא אבוד.</span>
-            </h1>
-            <a
-              className="hl-howpill"
-              href="#how"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToId('how');
-              }}
-            >
-              איך זה עובד
-            </a>
-          </div>
-          <HeroFeaturedTicket event={featured} />
-          <div className="hl-search">
-            <form
-              className="hl-searchbar"
-              role="search"
-              onSubmit={(e) => {
-                e.preventDefault();
-                onSearchSubmit();
-              }}
-            >
-              <svg className="hl-searchbar__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M21 21L15 15M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10Z"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+        </div>
+        <div className="hl-sh__glint" aria-hidden="true" />
+        <div className="hl-sh__shade" aria-hidden="true" />
+        <div className="hl-sh__copy">
+          <div className="hl-sh__in">
+            <div className="hl-sh__box">
+              <p className="hl-eb">כרטיסים מיד שנייה, בתשלום מוגן</p>
+              <h1 className="hl-sh__h1">
+                <span className="hl-sh__l hl-sh__l1">
+                  הערב שחיכיתם לו <em>עוד לא אבוד.</em>
+                </span>
+                <span className="hl-sh__l hl-sh__l2">
+                  הכסף נשמר אצלנו <em>עד אחרי האירוע.</em>
+                </span>
+              </h1>
+              <p className="hl-sh__sub">המוכר מקבל את התשלום רק אחרי שהאירוע עבר. ככה כולם רגועים.</p>
+              <form
+                className="hl-sh__search"
+                role="search"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  onSearchSubmit();
+                }}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input
+                  type="search"
+                  className="hl-sh__input"
+                  placeholder="חפשו אמנים, אירועים או ערים"
+                  value={searchQuery}
+                  onChange={(e) => onSearchChange(e.target.value)}
+                  dir="rtl"
+                  enterKeyHint="search"
+                  aria-label="חיפוש אירועים"
                 />
-              </svg>
-              <input
-                type="search"
-                className="hl-searchbar__input"
-                placeholder="חפשו אמנים, אירועים או ערים"
-                value={searchQuery}
-                onChange={(e) => onSearchChange(e.target.value)}
-                dir="rtl"
-                enterKeyHint="search"
-                aria-label="חיפוש אירועים"
-              />
-              <button type="submit" className="hl-btn hl-btn--dark">
-                חיפוש
-              </button>
-            </form>
+                <button type="submit" className="hl-sh__go">
+                  חיפוש
+                </button>
+              </form>
+              <a
+                className="hl-sh__how"
+                href="#how"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToId('how');
+                }}
+              >
+                <span className="hl-seal-dot" aria-hidden="true">
+                  T
+                </span>
+                איך זה עובד
+              </a>
+              <HeroFeaturedTicket event={featured} />
+            </div>
           </div>
+        </div>
+        <div className="hl-sh__cue" aria-hidden="true">
+          גללו<i />
         </div>
       </div>
     </section>

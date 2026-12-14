@@ -25,6 +25,7 @@ import HomeHero, { scrollToId } from '../components/home/HomeHero';
 import HomeLuxStub from '../components/home/HomeLuxStub';
 import HomeRibbon from '../components/home/HomeRibbon';
 import HomeHowItWorks from '../components/home/HomeHowItWorks';
+import HomeSellBand from '../components/home/HomeSellBand';
 import HomeClose from '../components/home/HomeClose';
 import { useScrollProgress } from '../components/home/useScrollProgress';
 import {
@@ -740,7 +741,8 @@ const Home = () => {
         </section>
       ) : null}
 
-      <HomeHowItWorks event={featuredEvent} />
+      <HomeHowItWorks />
+      <HomeSellBand />
       <HomeClose />
 
       {datePickGroup ? (
