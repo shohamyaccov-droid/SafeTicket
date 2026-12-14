@@ -52,6 +52,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
   padding: 0.4rem 0.75rem;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -842,14 +845,14 @@
 }
 
 .primary-button {
-  background: var(--primary-blue);
+  background: #a65d25;
   color: white;
 }
 
 .primary-button:hover {
-  background: var(--primary-blue-hover);
+  background: #8f4f1f;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 69, 175, 0.3);
+  box-shadow: 0 4px 12px rgba(166, 93, 37, 0.3);
 }
 
 .secondary-button {

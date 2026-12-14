@@ -204,7 +204,7 @@
   flex: 1;
   max-width: 360px;
   border: none;
-  background: #1f3fa8;
+  background: #a65d25;
   color: #fff;
 }
 
@@ -214,7 +214,7 @@
 }
 
 .sell-wizard-next:hover {
-  background: #17348f;
+  background: #8f4f1f;
 }
 
 @media (max-width: 640px) {

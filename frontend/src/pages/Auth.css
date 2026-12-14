@@ -47,7 +47,7 @@
   gap: 10px;
   margin: 0;
   max-width: 420px;
-  color: #a9c8ff;
+  color: #cfe0ff;
   font-size: 0.9375rem;
   line-height: 1.5;
   text-align: center;
@@ -166,7 +166,7 @@
   width: 100%;
   min-height: 48px;
   padding: 0.75rem 1rem;
-  background-color: #1f3fa8;
+  background: #a65d25;
   color: white;
   border: none;
   border-radius: 2px;
@@ -180,12 +180,12 @@
 }
 
 .auth-button:hover:not(:disabled) {
-  background-color: #17348f;
+  background-color: #8f4f1f;
 }
 
 .auth-button:active:not(:disabled) {
   transform: scale(0.98);
-  box-shadow: 0 1px 4px rgba(0, 69, 175, 0.25);
+  box-shadow: 0 1px 4px rgba(166, 93, 37, 0.3);
 }
 
 .auth-button:disabled {
@@ -222,12 +222,13 @@
 .auth-footer .auth-text-link {
   color: #1f3fa8;
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
-  padding-inline: 4px;
   text-decoration: none;
   background: none;
   border: none;
-  padding: 0;
+  padding: 0 6px;
   font: inherit;
   cursor: pointer;
 }

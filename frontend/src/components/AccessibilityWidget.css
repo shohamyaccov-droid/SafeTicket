@@ -19,8 +19,9 @@
 
 .a11y-widget {
   position: fixed;
-  bottom: calc(var(--tt-cookie-offset, 0px) + 0.75rem + env(safe-area-inset-bottom, 0px));
-  right: calc(1.25rem + env(safe-area-inset-right, 0px));
+  /* Physical bottom-left corner (never over RTL start-side content). Desktop: stacked above the WhatsApp pill. */
+  bottom: calc(var(--tt-cookie-offset, 0px) + 5rem + env(safe-area-inset-bottom, 0px));
+  left: calc(1.25rem + env(safe-area-inset-left, 0px));
   z-index: 870;
   direction: rtl;
 }
@@ -49,7 +50,7 @@
 .a11y-widget__panel {
   position: absolute;
   bottom: 64px;
-  right: 0;
+  left: 0;
   width: min(280px, calc(100vw - 2rem));
   background: #fff;
   color: #0f172a;
@@ -101,7 +102,7 @@
 .a11y-widget__actions button {
   width: 100%;
   text-align: right;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #8a94a6;
   background: #f8fafc;
   border-radius: 3px;
   padding: 0.55rem 0.7rem;
@@ -175,17 +176,17 @@ html.a11y-no-animations *::after {
   flex: none;
 }
 
-/* Mobile: compact 44px target tucked into the bottom corner, never above content CTAs.
-   Event pages show a sticky buy bar (~4.5rem), so lift above it there. */
+/* Tablet/phone: compact 44px target in the bottom-left corner. 641-768px: WhatsApp (44px) sits at the corner,
+   accessibility stacked above it. Event pages show a sticky buy bar (~4.5rem), so both lift above it. */
 @media (max-width: 768px) {
   .a11y-widget {
-    bottom: calc(var(--tt-cookie-offset, 0px) + 0.75rem + env(safe-area-inset-bottom, 0px));
-    right: calc(0.75rem + env(safe-area-inset-right, 0px));
+    bottom: calc(var(--tt-cookie-offset, 0px) + 4.25rem + env(safe-area-inset-bottom, 0px));
+    left: calc(0.75rem + env(safe-area-inset-left, 0px));
   }
 
   body.has-buybar .a11y-widget,
   html:has(.event-mobile-buy-bar) .a11y-widget {
-    bottom: calc(var(--tt-cookie-offset, 0px) + 6.25rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--tt-cookie-offset, 0px) + 8.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .a11y-widget__fab {
@@ -212,23 +213,16 @@ html.tt-scroll-lock .a11y-widget {
   pointer-events: none;
 }
 
-/* Small phones: both floating buttons share the right edge, stacked (accessibility lowest and always
-   reachable, WhatsApp above it), and sit above the cookie banner and the event page buy bar. */
-@media (max-width: 480px) {
+/* Phones: WhatsApp is hidden, so accessibility sits alone in the bottom-left corner,
+   above the cookie banner and the event page buy bar. */
+@media (max-width: 640px) {
   .a11y-widget {
     bottom: calc(var(--tt-cookie-offset, 0px) + 0.5rem + env(safe-area-inset-bottom, 0px));
-    right: calc(0.5rem + env(safe-area-inset-right, 0px));
+    left: calc(0.5rem + env(safe-area-inset-left, 0px));
   }
 
   body.has-buybar .a11y-widget,
   html:has(.event-mobile-buy-bar) .a11y-widget {
-    bottom: calc(var(--tt-cookie-offset, 0px) + 6.75rem + env(safe-area-inset-bottom, 0px));
-  }
-
-  /* Legal requirement: never auto-hide the accessibility button on small phones. */
-  .a11y-widget--away {
-    opacity: 1;
-    pointer-events: auto;
-    transform: none;
+    bottom: calc(var(--tt-cookie-offset, 0px) + 6.25rem + env(safe-area-inset-bottom, 0px));
   }
 }

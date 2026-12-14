@@ -2916,8 +2916,8 @@ a.event-hero-artist:hover {
     padding: 0.35rem 0.75rem;
     padding-top: calc(0.35rem + env(safe-area-inset-top, 0px));
     min-height: 52px;
-    background: #fff;
-    border-bottom: 1px solid #e5e7eb;
+    background: #0a1430;
+    border-bottom: 1px solid rgba(169, 200, 255, 0.18);
     box-sizing: border-box;
   }
 
@@ -2928,7 +2928,7 @@ a.event-hero-artist:hover {
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: #0045af;
+    color: #a9c8ff;
     font-size: 1.25rem;
     line-height: 1;
     cursor: pointer;
@@ -2946,7 +2946,7 @@ a.event-hero-artist:hover {
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.02em;
-    color: #0f172a;
+    color: #fff;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2958,7 +2958,7 @@ a.event-hero-artist:hover {
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
-    color: #475569;
+    color: #cfe0ff;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

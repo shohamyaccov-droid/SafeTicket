@@ -65,7 +65,7 @@
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: #ea580c;
+  color: #a65d25;
   text-transform: uppercase;
 }
 
@@ -89,9 +89,9 @@
   margin: 0 0 1rem;
   padding: 0.75rem 0.85rem;
   border-radius: 12px;
-  background: linear-gradient(135deg, #fff7ed, #ffedd5);
-  border: 1px solid #fdba74;
-  color: #9a3412;
+  background: #f1ebdf;
+  border: 1px solid #d9c3a5;
+  color: #6b3a14;
   font-size: 0.92rem;
   line-height: 1.45;
   font-weight: 700;
@@ -116,17 +116,17 @@
   width: 100%;
   margin-bottom: 0.55rem;
   padding: 0.65rem 0.75rem;
-  border: 1.5px dashed #fb923c;
+  border: 1.5px dashed #a65d25;
   border-radius: 999px;
-  background: #fff7ed;
-  color: #c2410c;
+  background: #f1ebdf;
+  color: #8f4f1f;
   font-weight: 800;
   cursor: pointer;
 }
 
 .waitlist-modal-select-all.is-selected {
   border-style: solid;
-  background: #ea580c;
+  background: #a65d25;
   color: #fff;
 }
 
@@ -138,6 +138,10 @@
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
   padding-bottom: 0.35rem;
+  /* fade hint at the inline-end (left in RTL): more dates scroll in */
+  padding-inline-end: 1.5rem;
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 1.5rem);
+  mask-image: linear-gradient(to left, transparent 0, #000 1.5rem);
 }
 
 .waitlist-modal-date-chip {
@@ -206,12 +210,12 @@
   padding: 0.85rem 1.1rem;
   border: none;
   border-radius: 10px;
-  background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+  background: #a65d25;
   color: #fff;
   font-weight: 800;
   cursor: pointer;
   font-size: 1.05rem;
-  box-shadow: 0 8px 20px rgba(234, 88, 12, 0.35);
+  box-shadow: 0 8px 20px rgba(166, 93, 37, 0.35);
 }
 
 .waitlist-modal-submit--prominent {
@@ -256,14 +260,14 @@
 }
 
 .waitlist-modal-qty-btn:hover:not(:disabled) {
-  border-color: #f97316;
-  color: #c2410c;
+  border-color: #a65d25;
+  color: #8f4f1f;
 }
 
 .waitlist-modal-qty-btn.is-selected {
-  border-color: #ea580c;
-  background: #fff7ed;
-  color: #c2410c;
+  border-color: #a65d25;
+  background: #f1ebdf;
+  color: #8f4f1f;
 }
 
 .waitlist-modal-qty-btn:disabled {
@@ -289,18 +293,18 @@
 .waitlist-modal-legal__checkbox {
   margin-top: 0.2rem;
   flex-shrink: 0;
-  accent-color: #ea580c;
+  accent-color: #a65d25;
   cursor: pointer;
 }
 
 .waitlist-modal-legal__label a {
-  color: #ea580c;
+  color: #a65d25;
   text-decoration: underline;
   font-weight: 600;
 }
 
 .waitlist-modal-legal__label a:hover {
-  color: #c2410c;
+  color: #8f4f1f;
 }
 
 @media (max-width: 480px) {

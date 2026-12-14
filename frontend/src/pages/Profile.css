@@ -310,7 +310,7 @@
 .buy-button {
   width: 100%;
   padding: 0.75rem 1rem;
-  background: var(--primary-blue);
+  background: #a65d25;
   color: white;
   border: none;
   border-radius: var(--radius-sm);
@@ -322,7 +322,7 @@
 }
 
 .buy-button:hover {
-  background: var(--primary-blue-hover);
+  background: #8f4f1f;
 }
 
 .cancel-listing-button {
@@ -360,7 +360,7 @@
 
 .browse-button {
   padding: var(--spacing-md) var(--spacing-lg);
-  background: var(--primary-blue);
+  background: #a65d25;
   color: white;
   border: none;
   border-radius: var(--radius-sm);
@@ -371,7 +371,7 @@
 }
 
 .browse-button:hover {
-  background: var(--primary-blue-hover);
+  background: #8f4f1f;
 }
 
 .loading-message,

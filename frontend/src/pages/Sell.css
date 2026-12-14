@@ -875,7 +875,7 @@
   width: 100%;
   padding: var(--spacing-md) var(--spacing-lg);
   min-height: 48px;
-  background: var(--primary-blue);
+  background: #a65d25;
   color: white;
   border: none;
   border-radius: var(--radius-sm);
@@ -887,7 +887,7 @@
 }
 
 .submit-button:hover:not(:disabled) {
-  background: var(--primary-blue-hover);
+  background: #8f4f1f;
 }
 
 .submit-button:disabled,
@@ -1082,7 +1082,7 @@
 .auth-button {
   width: 100%;
   padding: var(--spacing-md) var(--spacing-lg);
-  background: var(--primary-blue);
+  background: #a65d25;
   color: white;
   border: none;
   border-radius: var(--radius-sm);
@@ -1094,7 +1094,7 @@
 }
 
 .auth-button:hover {
-  background: var(--primary-blue-hover);
+  background: #8f4f1f;
 }
 
 .auth-button.secondary {
@@ -1448,14 +1448,18 @@
 .missing-event-primary-btn {
   padding: 0.55rem 1.1rem;
   min-height: 44px;
-  border: none;
   border-radius: 10px;
   font-size: max(16px, 1rem);
   font-weight: 700;
   cursor: pointer;
+  background: transparent;
+  color: #040b1f;
+  border: 2px solid #040b1f;
+}
+
+.missing-event-primary-btn:hover:not(:disabled) {
+  background: #040b1f;
   color: #fff;
-  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
-  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.35);
 }
 
 .missing-event-primary-btn:disabled {

@@ -44,19 +44,21 @@
 
   .event-mobile-buy-bar__fee {
     font-size: 0.8125rem;
-    color: #a9c8ff;
+    color: #cfe0ff;
     white-space: nowrap;
   }
 
-  .event-mobile-buy-bar__trust {
+  .event-mobile-buy-bar__trust,
+  .event-mobile-buy-bar .event-trust-line--dark {
     margin-top: 2px;
     font-size: 0.75rem;
+    color: #cfe0ff;
   }
 
   .event-mobile-buy-bar__hint {
     font-size: 0.75rem;
     font-weight: 500;
-    color: #a9c8ff;
+    color: #cfe0ff;
     margin-top: 0.1rem;
   }
 

@@ -1044,6 +1044,8 @@
   }
   .hl-sh__copy {
     align-items: flex-end;
+    /* scrim behind the text block so the photo lettering never fights the headline */
+    background: linear-gradient(to top, rgba(4, 11, 31, 0.88) 0%, rgba(4, 11, 31, 0.72) 55%, rgba(4, 11, 31, 0) 88%);
   }
   .hl-sh__in {
     padding: 0 18px 96px; /* keep search above the floating WhatsApp/accessibility buttons */
@@ -1060,9 +1062,11 @@
   .hl-sh__sub {
     margin-top: 14px;
     font-size: 15px;
+    color: rgba(234, 240, 255, 0.95);
   }
   .hl-sh .hl-eb {
     margin-bottom: 12px;
+    color: #cfe0ff;
   }
   .hl-sh__search {
     margin-top: 18px;

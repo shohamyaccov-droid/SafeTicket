@@ -214,14 +214,18 @@ const Profile = () => {
       <div className="profile-header">
         <h1>הפרופיל שלי</h1>
         <div className="user-info-card">
-          <div className="user-info-item">
-            <span className="label">שם משתמש:</span>
-            <span className="value">{userInfo?.username || 'לא זמין'}</span>
-          </div>
-          <div className="user-info-item">
-            <span className="label">אימייל:</span>
-            <span className="value">{userInfo?.email || 'לא זמין'}</span>
-          </div>
+          {userInfo?.username ? (
+            <div className="user-info-item">
+              <span className="label">שם משתמש:</span>
+              <span className="value">{userInfo.username}</span>
+            </div>
+          ) : null}
+          {userInfo?.email ? (
+            <div className="user-info-item">
+              <span className="label">אימייל:</span>
+              <span className="value">{userInfo.email}</span>
+            </div>
+          ) : null}
           <div className="user-info-item">
             <span className="label">תפקיד:</span>
             <span className="value role-badge">{userInfo?.role === 'seller' ? 'מוכר' : 'קונה'}</span>

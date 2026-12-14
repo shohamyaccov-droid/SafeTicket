@@ -87,19 +87,6 @@ html.tt-scroll-lock .floating-whatsapp {
   }
 }
 
-/* Small phones: stacked directly above the accessibility button (44px + 0.5rem gap), same edge. */
-@media (max-width: 480px) {
-  .floating-whatsapp {
-    left: auto;
-    right: calc(0.5rem + env(safe-area-inset-right, 0px));
-    bottom: calc(var(--tt-cookie-offset, 0px) + 3.5rem + env(safe-area-inset-bottom, 0px));
-  }
-
-  html:has(.event-mobile-buy-bar) .floating-whatsapp {
-    bottom: calc(var(--tt-cookie-offset, 0px) + 8.5rem + env(safe-area-inset-bottom, 0px));
-  }
-}
-
 /* Phones: the floating WhatsApp button is hidden (the accessibility button must stay alone in the corner).
    WhatsApp stays reachable from the hamburger drawer and the footer. */
 @media (max-width: 640px) {
