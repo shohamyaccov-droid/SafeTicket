@@ -27,18 +27,18 @@ export default function EventMoreDates({ event, relatedEvents }) {
 
   return (
     <section
-      className="mb-4 mt-3 rounded-2xl border border-sky-200 bg-gradient-to-l from-sky-50 via-white to-orange-50 px-3 py-3 shadow-sm sm:px-4"
+      className="event-more-dates"
       dir="rtl"
       aria-labelledby="event-more-dates-heading"
     >
-      <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="event-more-dates__head">
         <h2
           id="event-more-dates-heading"
-          className="m-0 text-sm font-extrabold tracking-wide text-slate-800 sm:text-base"
+          className="event-more-dates__title"
         >
           תאריכים נוספים
         </h2>
-        <span className="text-xs font-semibold text-sky-700">{dates.length} מועדים</span>
+        <span className="event-more-dates__count">{dates.length} מועדים</span>
       </div>
 
       <div className="event-date-row" aria-label="בחירת תאריך">
@@ -52,7 +52,7 @@ export default function EventMoreDates({ event, relatedEvents }) {
           const inner = (
             <>
               <span className="event-date-pill__date">{label}</span>
-              {hasTickets ? <span className="event-date-pill__urgent">כרטיסים אחרונים</span> : null}
+              {hasTickets ? <span className="event-date-pill__urgent">אחרונים</span> : null}
             </>
           );
           if (current) {
@@ -73,7 +73,7 @@ export default function EventMoreDates({ event, relatedEvents }) {
       {groupName && sameShowName ? (
         <Link
           to={eventGroupHref(groupName)}
-          className="mt-1 flex w-full items-center justify-center rounded-xl bg-gradient-to-l from-[#0045af] to-[#003894] px-4 py-3 text-center text-sm font-extrabold text-white no-underline shadow-lg shadow-blue-200 transition hover:brightness-110 sm:text-base"
+          className="event-more-dates__all"
         >
           {`צפה בכל התאריכים של ${groupName}`}
         </Link>

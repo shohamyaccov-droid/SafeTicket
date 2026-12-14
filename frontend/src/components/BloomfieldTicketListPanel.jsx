@@ -1,10 +1,9 @@
 /* eslint-disable react/prop-types -- project does not use PropTypes consistently */
 import { Filter } from 'lucide-react';
 import {
-  getTicketBaseNumeric,
+  buyerAllInFromTicket,
   resolveTicketCurrency,
   currencySymbol,
-  formatListingAmountForCurrency,
 } from '../utils/priceFormat';
 
 import { listingAvailabilityLabel, listingQuantityOptions, normalizeListingSplitType } from '../utils/listingQuantity';
@@ -12,7 +11,8 @@ import TakenBuyButton from './TakenBuyButton';
 import TicketLockCountdown from './TicketLockCountdown';
 import { isListingGroupTaken } from '../utils/ticketAvailability';
 import { isListingGroupCartLocked } from '../utils/ticketLock';
-import BuyEscrowBanner from './BuyEscrowBanner';
+import { usePricingSettings } from '../hooks/useBuyerServiceFeePercent';
+import { BUYER_SERVICE_FEE_PERCENT } from '../constants/pricing';
 import VerifiedTicketBadge from './VerifiedTicketBadge';
 const ZONE_HE = {
   north: 'טריבונה צפון',
@@ -48,15 +48,15 @@ const CTA_COL_STYLE = {
 };
 
 const ROW_BUY_BTN_STYLE = {
-  minHeight: 40,
-  minWidth: 108,
+  minHeight: 46,
+  minWidth: 112,
   padding: '8px 12px',
   border: 'none',
-  borderRadius: 8,
-  background: '#059669',
+  borderRadius: 3,
+  background: '#040b1f',
   color: '#fff',
-  fontSize: 13,
-  fontWeight: 800,
+  fontSize: 16,
+  fontWeight: 500,
   cursor: 'pointer',
   whiteSpace: 'nowrap',
 };
@@ -97,6 +97,8 @@ export default function BloomfieldTicketListPanel({
   totalListingsBeforeQuantityFilter = 0,
   onLockExpire,
 }) {
+  const liveFees = usePricingSettings();
+  const buyerFeePercent = liveFees?.serviceFeePercent ?? BUYER_SERVICE_FEE_PERCENT;
   return (
     <div className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white shadow-sm" dir="rtl">
 
@@ -173,8 +175,7 @@ export default function BloomfieldTicketListPanel({
             /* ── price computation (bypass BuyerListingPrice.css entirely) ── */
             const cur = resolveTicketCurrency(firstTicket);
             const sym = currencySymbol(cur);
-            const baseNum = getTicketBaseNumeric(firstTicket);
-            const priceStr = formatListingAmountForCurrency(baseNum, cur);
+            const priceStr = buyerAllInFromTicket(firstTicket, Number(buyerFeePercent)).formattedTotal;
             const qty = group.available_count || 1;
             const qtyLabel = listingAvailabilityLabel(splitType, qty);
 
@@ -246,7 +247,7 @@ export default function BloomfieldTicketListPanel({
                         style={{
                           fontSize: '1.5rem',
                           fontWeight: 700,
-                          color: '#111827',
+                          color: '#0a1430',
                           direction: 'ltr',
                           unicodeBidi: 'embed',
                           letterSpacing: '-0.02em',
@@ -264,6 +265,11 @@ export default function BloomfieldTicketListPanel({
                       >
                         לכרטיס
                       </span>
+                    </span>
+                    <span
+                      style={{ fontSize: '0.8125rem', color: '#4a5572', direction: 'rtl' }}
+                    >
+                      כולל עמלה
                     </span>
                   </div>
 
@@ -319,9 +325,8 @@ export default function BloomfieldTicketListPanel({
                             onBuy(group);
                           }}
                         >
-                          {isBuying ? 'מעביר לתשלום…' : 'קנה עכשיו'}
+                          {isBuying ? 'מעביר לתשלום…' : 'לרכישה'}
                         </button>
-                        <BuyEscrowBanner compact />
                       </div>
                     )}
                   </div>

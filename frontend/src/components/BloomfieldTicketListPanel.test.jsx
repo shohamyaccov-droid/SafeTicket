@@ -22,7 +22,7 @@ const buyableGroup = {
 };
 
 describe('BloomfieldTicketListPanel buy CTA', () => {
-  it('shows קנה עכשיו on the collapsed row without expanding', async () => {
+  it('shows לרכישה on the collapsed row without expanding', async () => {
     const onBuy = vi.fn();
     render(
       <BloomfieldTicketListPanel
@@ -45,14 +45,16 @@ describe('BloomfieldTicketListPanel buy CTA', () => {
         totalListingsBeforeQuantityFilter={1}
       />
     );
-    const buy = screen.getByRole('button', { name: 'קנה עכשיו' });
+    const buy = screen.getByRole('button', { name: 'לרכישה' });
     expect(buy).toBeVisible();
     expect(screen.queryByText('כמות')).not.toBeInTheDocument();
     await userEvent.click(buy);
     expect(onBuy).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/₪\s*90(?!\.)/)).toBeInTheDocument();
-    expect(screen.queryByText(/₪\s*96(?!\.)/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/דמי שירות/)).not.toBeInTheDocument();
+    // 90 + 7% service fee (same buyerChargeFromBase math as checkout) = 96.3, shown rounded
+    expect(screen.getByText(/₪\s*96(?!\d)/)).toBeInTheDocument();
+    expect(screen.getByText('כולל עמלה')).toBeInTheDocument();
+    expect(screen.queryByText(/₪\s*90(?!\.)/)).not.toBeInTheDocument();
+    expect(screen.queryByText('הכסף נשמר אצלנו עד אחרי האירוע')).not.toBeInTheDocument();
   });
 
   it('greys out a cart-locked listing and shows the Hebrew countdown instead of Buy', () => {
@@ -98,7 +100,7 @@ describe('BloomfieldTicketListPanel buy CTA', () => {
         totalListingsBeforeQuantityFilter={1}
       />,
     );
-    expect(screen.queryByRole('button', { name: 'קנה עכשיו' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'לרכישה' })).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(/מישהו בתהליך קנייה\. משתחרר בעוד/);
   });
 });

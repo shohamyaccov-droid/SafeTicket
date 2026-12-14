@@ -33,6 +33,22 @@ describe('EventMoreDates', () => {
     );
   });
 
+  it('shows a quiet copper "אחרונים" badge (no old red pill text) when tickets exist', () => {
+    render(
+      <MemoryRouter>
+        <EventMoreDates
+          event={current}
+          relatedEvents={[
+            { ...current, tickets_count: 2 },
+            { id: 11, slug: 'show-14-10', name: 'אייל גולן', date: '2026-10-14T18:00:00Z', tickets_count: 1 },
+          ]}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getAllByText('אחרונים')).toHaveLength(2);
+    expect(screen.queryByText('כרטיסים אחרונים')).not.toBeInTheDocument();
+  });
+
   it('hides when there is only one date', () => {
     const { container } = render(
       <MemoryRouter>

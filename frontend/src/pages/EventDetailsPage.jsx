@@ -1885,6 +1885,7 @@ const EventDetailsPage = () => {
             {ticketGroups.length > 0 ? (
               <>
                 <EventProtectionDisclosure />
+                <EventTrustLine className="ticket-list-trust" />
                 {isBloomfieldVenue ? (
                   <BloomfieldTicketListPanel
                     rows={bloomfieldRows}
@@ -2108,9 +2109,6 @@ const EventDetailsPage = () => {
                           )}
                         </button>
                       )}
-                      {!isOwnListing && !isTakenListing && !isCartLockedListing ? (
-                        <EventTrustLine className="ticket-row-trust" />
-                      ) : null}
                     </div>
                   </div>
                   {isTakenListing ? (

@@ -3534,17 +3534,15 @@ html.a11y-no-animations .event-details-container--map-sheet .venue-map-recede-ov
   border-radius: 3px;
   min-height: 44px;
 }
-.event-details-container .ticket-row-trust {
-  max-width: 15rem;
+.event-details-container .ticket-list-trust {
+  margin: -4px 0 12px;
+  padding: 0 2px;
 }
 .event-details-container .micro-trust-text {
   font-size: 0.8125rem;
   color: var(--ev-ink2);
 }
 @media (max-width: 768px) {
-  .event-details-container .ticket-row-trust {
-    max-width: none;
-  }
   .event-details-container .buyer-listing-price-main > span:first-child {
     font-size: 1.5rem;
   }

@@ -1,7 +1,65 @@
+.event-more-dates {
+  margin: 12px 0 16px;
+  padding: 14px 14px 16px;
+  background: #fff;
+  border: 1px solid #e3e7ee;
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgba(4, 11, 31, 0.04);
+  font-family: 'Heebo', 'Assistant', system-ui, sans-serif;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.event-more-dates__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.event-more-dates__title {
+  margin: 0;
+  font: 500 1.125rem/1.2 'Frank Ruhl Libre', 'Times New Roman', serif;
+  color: #0a1430;
+}
+
+.event-more-dates__count {
+  font-size: 0.8125rem;
+  color: #66708a;
+}
+
+.event-more-dates__all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 8px;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border-radius: 3px;
+  background: #040b1f;
+  color: #fff;
+  font: 500 0.9375rem/1.2 'Heebo', 'Assistant', system-ui, sans-serif;
+  text-align: center;
+  text-decoration: none;
+}
+
+.event-more-dates__all:hover {
+  background: #1f3fa8;
+}
+
+.event-more-dates__all:focus-visible,
+.event-date-pill:focus-visible {
+  outline: 2px solid #1f3fa8;
+  outline-offset: 2px;
+}
+
 .event-date-row {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 8px;
   overflow-x: auto;
   padding-block: 2px 4px;
   scrollbar-width: thin;
@@ -15,46 +73,42 @@
   gap: 4px;
   flex: 0 0 auto;
   min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
+  padding: 8px 14px;
+  border: 1px solid #d5dbe8;
+  border-radius: 2px;
   background: #fff;
-  color: #1e293b;
+  color: #0a1430;
   text-decoration: none;
   box-sizing: border-box;
 }
 
+a.event-date-pill:hover {
+  border-color: #1f3fa8;
+}
+
 .event-date-pill.is-current {
-  border: 2px solid #0045af;
-  background: #0045af;
+  border-color: #040b1f;
+  background: #040b1f;
   color: #fff;
 }
 
 .event-date-pill__date {
-  font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  font-family: 'Heebo', 'Assistant', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: 0.95rem;
-  font-weight: 800;
+  font-weight: 500;
   line-height: 1.1;
   white-space: nowrap;
 }
 
 .event-date-pill__urgent {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: #dc2626;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 500;
   line-height: 1.3;
   white-space: nowrap;
+  color: #a65d25;
 }
 
-@media (min-width: 768px) {
-  .event-date-pill__urgent {
-    font-size: 12px;
-  }
+.event-date-pill.is-current .event-date-pill__urgent {
+  color: #f0b98a;
 }

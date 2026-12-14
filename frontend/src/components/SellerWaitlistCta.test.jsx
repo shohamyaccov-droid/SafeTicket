@@ -28,7 +28,8 @@ describe('SellerWaitlistCta', () => {
     );
     const link = screen.getByRole('link');
     expect(link).toHaveAttribute('href', '/sell/new?event=42');
-    expect(link).toHaveTextContent('7 אנשים מחכים');
-    expect(link).toHaveTextContent('לחץ כאן למכירה מהירה');
+    expect(link).toHaveTextContent('יש לכם כרטיס? מכרו אותו');
+    expect(screen.getByText('7 אנשים מחכים לכרטיס לאירוע הזה.')).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('🔥');
   });
 });

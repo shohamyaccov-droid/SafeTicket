@@ -1,51 +1,52 @@
 .seller-waitlist-cta {
-  display: block;
-  text-decoration: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  max-width: 100%;
+  background: #fff;
+  border: 1px solid #e3e7ee;
+  border-radius: 3px;
   text-align: right;
   direction: rtl;
-  box-sizing: border-box;
-  font-family: inherit;
-  line-height: 1.45;
-  cursor: pointer;
+  font-family: 'Heebo', 'Assistant', system-ui, sans-serif;
+  color: #0a1430;
 }
 
-.seller-waitlist-cta--card {
-  margin: 0.5rem 0 0;
-  padding: 0.55rem 0.65rem;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
-  border: 1px solid #fdba74;
-  color: #9a3412;
-  font-size: 0.75rem;
-  font-weight: 750;
-  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.12);
+.seller-waitlist-cta__seal {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e09a62, #a8592a 70%);
 }
 
-.seller-waitlist-cta--card:hover,
-.seller-waitlist-cta--card:focus-visible {
-  background: #ffedd5;
-  color: #7c2d12;
+.seller-waitlist-cta__text {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
 }
 
-.seller-waitlist-cta--page {
-  margin: 1rem 0 0;
-  padding: 1rem 1.15rem;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
-  border: 1px solid #fb923c;
-  color: #9a3412;
-  font-size: 1.02rem;
-  font-weight: 750;
-  box-shadow: 0 8px 22px rgba(234, 88, 12, 0.16);
+.seller-waitlist-cta__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #a65d25;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
 }
 
-.seller-waitlist-cta--page:hover,
-.seller-waitlist-cta--page:focus-visible {
-  background: #ffedd5;
-  color: #7c2d12;
+.seller-waitlist-cta__link:hover {
+  text-decoration: underline;
 }
 
-.seller-waitlist-cta:focus-visible {
-  outline: 2px solid #ea580c;
+.seller-waitlist-cta__link:focus-visible {
+  outline: 2px solid #1f3fa8;
   outline-offset: 2px;
 }

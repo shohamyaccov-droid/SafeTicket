@@ -94,17 +94,20 @@ describe('EventDetailsPage redesign', () => {
     expect(within(row).getByRole('button', { name: 'לרכישה' })).toBeInTheDocument();
   });
 
-  it('shows the trust line next to the buy CTA in the row', async () => {
-    eventAPI.getEventTickets.mockResolvedValue({ data: [ticket(1, '300.00')] });
+  it('shows the trust line once above the list, not under each row CTA', async () => {
+    eventAPI.getEventTickets.mockResolvedValue({ data: [ticket(1, '300.00'), ticket(2, '500.00')] });
     renderPage();
-    const row = await waitFor(() => {
-      const el = document.querySelector('.viagogo-ticket-row');
-      expect(el).toBeTruthy();
-      return el;
+    const rows = await waitFor(() => {
+      const els = document.querySelectorAll('.viagogo-ticket-row');
+      expect(els.length).toBe(2);
+      return els;
     });
-    const cta = row.querySelector('.ticket-row-cta');
-    expect(within(cta).getByRole('button', { name: 'לרכישה' })).toBeInTheDocument();
-    expect(within(cta).getByText('הכסף נשמר אצלנו עד אחרי האירוע')).toBeInTheDocument();
+    rows.forEach((row) => {
+      expect(within(row).queryByText('הכסף נשמר אצלנו עד אחרי האירוע')).not.toBeInTheDocument();
+    });
+    const header = document.querySelector('.tickets-list-container');
+    expect(within(header).getAllByText('הכסף נשמר אצלנו עד אחרי האירוע')).toHaveLength(1);
+    expect(document.querySelectorAll('.ticket-list-trust')).toHaveLength(1);
   });
 
   it('renders one protection disclosure linking to /#how and the hero price/waiting badge from API data', async () => {
