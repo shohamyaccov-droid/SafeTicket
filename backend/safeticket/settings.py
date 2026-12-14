@@ -724,6 +724,12 @@ FRONTEND_ORIGIN = (
     if _FRONTEND_FROM_ENV
     else ('http://localhost:3000' if DEBUG else _PROD_WEB_ORIGIN)
 ).rstrip('/')
+# Public origin of this API (used in links inside emails, e.g. waitlist unsubscribe).
+# The web frontend does not proxy /api, so email links must point at the API host.
+PUBLIC_API_ORIGIN = (
+    os.environ.get('PUBLIC_API_ORIGIN', '').strip()
+    or ('http://localhost:8000' if DEBUG else _RENDER_API_ORIGIN)
+).rstrip('/')
 # Canonical public hostname for SEO (meta canonical, JSON-LD, sitemaps). Prefer custom domain.
 # Even if FRONTEND_ORIGIN still points at Render staging, SEO helpers use this (or skip onrender).
 _PUBLIC_FROM_ENV = os.environ.get('PUBLIC_SITE_ORIGIN', '').strip().rstrip('/')

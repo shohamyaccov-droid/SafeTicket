@@ -59,7 +59,8 @@ def _send_alert_email(alert_id: int, event) -> None:
     base = (getattr(settings, 'FRONTEND_ORIGIN', '') or '').strip().rstrip('/')
     slug = (getattr(event, 'slug', '') or '').strip()
     event_url = f'{base}/event/{slug}' if slug else base
-    unsub_url = f'{base}/api/users/alerts/unsubscribe/{make_alert_unsubscribe_token(alert_id)}/'
+    api_base = (getattr(settings, 'PUBLIC_API_ORIGIN', '') or base).strip().rstrip('/')
+    unsub_url = f'{api_base}/api/users/alerts/unsubscribe/{make_alert_unsubscribe_token(alert_id)}/'
     local_date = timezone.localtime(event.date) if timezone.is_aware(event.date) else event.date
     date_text = local_date.strftime('%d/%m/%Y %H:%M')
     safe_name = ' '.join(str(event.name or '').split())[:ALERT_SUBJECT_EVENT_MAX]

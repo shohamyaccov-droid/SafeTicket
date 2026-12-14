@@ -331,6 +331,7 @@ class BloomfieldMapLegendLayoutTests(TestCase):
     SECRET_KEY='test-secret-key-for-local',
     EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
     FRONTEND_ORIGIN='https://example.test',
+    PUBLIC_API_ORIGIN='https://api.example.test',
 )
 class TicketAlertEmailTests(TestCase):
     def setUp(self):
@@ -477,7 +478,7 @@ class TicketAlertEmailTests(TestCase):
         self.assertNotIn('\n', subject)
         self.assertNotIn('\r', subject)
         self.assertLess(len(subject), 140)
-        self.assertIn('לא רוצים לקבל עדכונים על האירוע הזה? להסרה: https://example.test/api/users/alerts/unsubscribe/', mail.outbox[0].body)
+        self.assertIn('לא רוצים לקבל עדכונים על האירוע הזה? להסרה: https://api.example.test/api/users/alerts/unsubscribe/', mail.outbox[0].body)
 
     def test_batch_cap(self):
         from django.core import mail
