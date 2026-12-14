@@ -1,0 +1,154 @@
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { HelmetProvider } from 'react-helmet-async';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import Home from './Home';
+import { eventAPI, artistAPI } from '../services/api';
+import { waitlistBadgeLabel, pickFeaturedEvent, eventStartingPrice } from '../components/home/homeLuxUtils';
+
+vi.mock('../services/api', () => ({
+  eventAPI: { getEvents: vi.fn() },
+  artistAPI: { getArtists: vi.fn() },
+  siteAPI: { getTrustStats: vi.fn(async () => ({ data: {} })) },
+}));
+vi.mock('../utils/routePrefetch', () => ({
+  prefetchEventDetailsPage: vi.fn(),
+  prefetchSellPage: vi.fn(),
+}));
+
+const future = (days) => new Date(Date.now() + days * 86400000).toISOString();
+const ev = (id, over = {}) => ({
+  id,
+  slug: `ev-${id}`,
+  name: `אירוע ${id}`,
+  date: future(id + 3),
+  venue: 'היכל',
+  city: 'חיפה',
+  category: 'concert',
+  tickets_count: 3,
+  waitlist_count: 0,
+  canonical_path: `/event/ev-${id}`,
+  ...over,
+});
+
+function mockApi(events = []) {
+  eventAPI.getEvents.mockImplementation(async ({ params } = {}) => ({
+    data: params ? [] : { results: events },
+  }));
+  artistAPI.getArtists.mockResolvedValue({ data: [] });
+}
+
+function Loc() {
+  const l = useLocation();
+  return <div data-testid="loc">{l.pathname + l.search}</div>;
+}
+
+function renderHome(initial = '/') {
+  return render(
+    <HelmetProvider>
+      <MemoryRouter initialEntries={[initial]}>
+        <Routes>
+          <Route path="/" element={<><Home /><Loc /></>} />
+          <Route path="*" element={<Loc />} />
+        </Routes>
+      </MemoryRouter>
+    </HelmetProvider>,
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  window.matchMedia = window.matchMedia || (() => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
+describe('Home (luxury redesign)', () => {
+  it('shows the waitlist badge only when waitlist_count > 0', async () => {
+    mockApi([ev(1, { waitlist_count: 0 }), ev(2, { waitlist_count: 14 })]);
+    renderHome();
+    await screen.findAllByTestId('hl-stub');
+    const badges = screen.getAllByTestId('waitlist-badge');
+    expect(badges).toHaveLength(1);
+    expect(badges[0].textContent).toBe('14 ממתינים לכרטיס');
+  });
+
+  it('badge helper hides at 0 and shows N', () => {
+    expect(waitlistBadgeLabel(0)).toBe('');
+    expect(waitlistBadgeLabel(undefined)).toBe('');
+    expect(waitlistBadgeLabel(1)).toBe('אדם אחד ממתין לכרטיס');
+    expect(waitlistBadgeLabel(7)).toBe('7 ממתינים לכרטיס');
+  });
+
+  it('hero featured ticket uses the top real event', async () => {
+    mockApi([ev(1, { waitlist_count: 2 }), ev(2, { name: 'הכי מבוקש', waitlist_count: 9 })]);
+    renderHome();
+    const card = await screen.findByTestId('hero-featured-ticket');
+    expect(within(card).getByText('הכי מבוקש')).toBeTruthy();
+    expect(card.textContent).toContain('9 ממתינים');
+    expect(card.getAttribute('href')).toBe('/event/ev-2');
+  });
+
+  it('hides the featured ticket when there is no data', async () => {
+    mockApi([]);
+    renderHome();
+    await screen.findByText('הכי מבוקשים');
+    await waitFor(() => expect(screen.queryByTestId('hero-featured-ticket')).toBeNull());
+    expect(pickFeaturedEvent([])).toBeNull();
+  });
+
+  it('never invents a price', () => {
+    expect(eventStartingPrice(ev(1))).toBeNull();
+    expect(eventStartingPrice({ min_price: 120 }).text).toBe('₪120');
+  });
+
+  it('search still syncs ?q= and filters', async () => {
+    mockApi([ev(1, { name: 'עומר אדם' }), ev(2, { name: 'שלמה ארצי' })]);
+    renderHome();
+    await screen.findAllByTestId('hl-stub');
+    const input = screen.getByLabelText('חיפוש אירועים');
+    fireEvent.change(input, { target: { value: 'שלמה' } });
+    expect(screen.getByTestId('loc').textContent).toBe('/?q=%D7%A9%D7%9C%D7%9E%D7%94');
+    await waitFor(() => expect(screen.getAllByTestId('hl-stub')).toHaveLength(1));
+    fireEvent.submit(input.closest('form'));
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('initial ?q= fills the search input', async () => {
+    mockApi([ev(1)]);
+    renderHome('/?q=abc');
+    expect(screen.getByLabelText('חיפוש אירועים').value).toBe('abc');
+  });
+
+  it('has the "how it works" anchors and ordered copy', async () => {
+    mockApi([ev(1)]);
+    const { container } = renderHome();
+    await screen.findAllByTestId('hl-stub');
+    const pill = screen.getByRole('link', { name: 'איך זה עובד' });
+    expect(pill.getAttribute('href')).toBe('#how');
+    const how = container.querySelector('#how');
+    expect(how).toBeTruthy();
+    expect(how.querySelector('.hl-scene').getAttribute('aria-hidden')).toBe('true');
+    const heads = [...how.querySelectorAll('.hl-how__line h3')].map((h) => h.textContent);
+    expect(heads).toEqual(['בוחרים כרטיס', 'משלמים. הכסף נשמר אצלנו', 'הכרטיס אצלכם', 'אחרי האירוע, המוכר מקבל']);
+    fireEvent.click(pill);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('close section links to the sell route and trust blocks are gone', async () => {
+    mockApi([ev(1)]);
+    renderHome();
+    await screen.findAllByTestId('hl-stub');
+    const sell = screen.getAllByRole('link', { name: /מכירת כרטיס/ }).find((a) => a.getAttribute('href') === '/sell/new');
+    expect(sell).toBeTruthy();
+    expect(screen.queryByTestId('hero-trust-strip')).toBeNull();
+    expect(screen.getByText('כרטיסים לאירועים שאזלו')).toBeTruthy();
+  });
+
+  it('shows an error state with retry', async () => {
+    eventAPI.getEvents.mockRejectedValue(new Error('boom'));
+    artistAPI.getArtists.mockRejectedValue(new Error('boom'));
+    renderHome();
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByText('נסו שוב')).toBeTruthy();
+  });
+});

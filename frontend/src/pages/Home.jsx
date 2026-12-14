@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { eventHref } from '../utils/eventSeo';
 import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from '../utils/siteSeo';
 import { PUBLIC_SITE_ORIGIN } from '../utils/publicSite';
@@ -12,8 +12,6 @@ import EventsPageSkeleton from '../components/skeletons/EventsPageSkeleton';
 import EmptyState from '../components/EmptyState';
 import EventCard from '../components/EventCard';
 import PerformerCard from '../components/PerformerCard';
-import NumeralSteps from '../components/NumeralSteps';
-import TrustTransparency from '../components/TrustTransparency';
 import {
   groupEventsByPerformer,
   sortPerformersByDemand,
@@ -23,7 +21,20 @@ import {
 } from '../utils/homeDiscover';
 import { formatEventLocation } from '../utils/eventLocalTime';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import HomeHero, { scrollToId } from '../components/home/HomeHero';
+import HomeLuxStub from '../components/home/HomeLuxStub';
+import HomeRibbon from '../components/home/HomeRibbon';
+import HomeHowItWorks from '../components/home/HomeHowItWorks';
+import HomeClose from '../components/home/HomeClose';
+import { useScrollProgress } from '../components/home/useScrollProgress';
+import {
+  HOME_CATEGORIES,
+  eventMatchesHomeCategory,
+  pickFeaturedEvent,
+  sortByDemand,
+} from '../components/home/homeLuxUtils';
 import './Home.css';
+import '../components/home/HomeLux.css';
 
 /* eslint-disable react/prop-types */
 function sharedEventCity(events) {
@@ -45,52 +56,6 @@ const HOME_ROW_ACCENT_OFFSET = {
   standup: 3,
   sports: 5,
 };
-
-const trustIconProps = {
-  width: 24,
-  height: 24,
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 1.8,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-};
-
-function IconEscrow() {
-  return (
-    <svg {...trustIconProps} aria-hidden="true">
-      <rect x="5" y="10.5" width="14" height="9.5" rx="2.2" />
-      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
-      <path d="M9.6 15.2l1.8 1.8 3.2-3.4" />
-    </svg>
-  );
-}
-
-function IconRefund() {
-  return (
-    <svg {...trustIconProps} aria-hidden="true">
-      <path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5" />
-      <path d="M4.5 4.5v4h4" />
-      <path d="M12 8.5v4l2.4 1.4" />
-    </svg>
-  );
-}
-
-function IconPriceCap() {
-  return (
-    <svg {...trustIconProps} aria-hidden="true">
-      <path d="M3.8 12.3V5.6c0-.9.7-1.6 1.6-1.6h6.7l8 8a1.6 1.6 0 0 1 0 2.3l-5.4 5.4a1.6 1.6 0 0 1-2.3 0z" />
-      <circle cx="8.4" cy="8.4" r="1.2" />
-    </svg>
-  );
-}
-
-const HERO_TRUST_ITEMS = [
-  { id: 'escrow', icon: IconEscrow, text: 'כסף בנאמנות עד אחרי האירוע' },
-  { id: 'refund', icon: IconRefund, text: 'החזר מלא אם הכרטיס לא תקין' },
-  { id: 'price', icon: IconPriceCap, text: 'מחיר עד המחיר המקורי' },
-];
 
 const RECOMMENDED_ROW_SUBTITLE = 'הצטרפו לרשימת ההמתנה וקבלו עדכון ראשונים';
 
@@ -156,7 +121,8 @@ const Home = () => {
   const [loadError, setLoadError] = useState(null);
   const [retryKey, setRetryKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') ?? '');
-  const resultsRef = useRef(null);
+  const rootRef = useRef(null);
+  const [category, setCategory] = useState('all');
   const [datePickGroup, setDatePickGroup] = useState(null);
   const qFromUrl = searchParams.get('q') ?? '';
 
@@ -277,12 +243,18 @@ const Home = () => {
     return d;
   }, []);
 
+  const upcomingEvents = useMemo(
+    () =>
+      [...(events || [])].filter((event) => {
+        if (!event?.date) return false;
+        if (new Date(event.date) < todayStart) return false;
+        return true;
+      }),
+    [events, todayStart]
+  );
+
   const inventoryEvents = useMemo(() => {
-    let list = [...(events || [])].filter((event) => {
-      if (!event?.date) return false;
-      if (new Date(event.date) < todayStart) return false;
-      return true;
-    });
+    let list = upcomingEvents;
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
@@ -302,7 +274,7 @@ const Home = () => {
     }
 
     return list;
-  }, [events, searchQuery, todayStart]);
+  }, [upcomingEvents, searchQuery]);
 
   const artistPerformerPlaceholders = useMemo(
     () => {
@@ -450,14 +422,42 @@ const Home = () => {
 
   useBodyScrollLock(Boolean(datePickGroup));
 
-  if (loading) {
-    return (
-      <div className="home-container home-container--loading">
-        <HomeSeo />
-        <EventsPageSkeleton variant="home" />
-      </div>
-    );
-  }
+  const featuredEvent = useMemo(() => pickFeaturedEvent(upcomingEvents), [upcomingEvents]);
+  const mostWantedEvents = useMemo(
+    () => sortByDemand(inventoryEvents).filter((ev) => eventMatchesHomeCategory(ev, category)).slice(0, 8),
+    [inventoryEvents, category]
+  );
+  const hasAnyContent =
+    inventoryEvents.length > 0 || allPerformers.length > 0 || seasonSportsDisplayEvents.length > 0;
+
+  // Keep the pinned stages below the sticky global navbar (measured, so it follows banners and fonts).
+  useEffect(() => {
+    const root = rootRef.current;
+    const nav = typeof document !== 'undefined' ? document.querySelector('.navbar') : null;
+    if (!root || !nav) return undefined;
+    const apply = () => {
+      root.style.setProperty('--nav-h', `${Math.round(nav.getBoundingClientRect().height)}px`);
+    };
+    apply();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => {
+      apply();
+      window.dispatchEvent(new Event('resize'));
+    });
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, []);
+
+  useScrollProgress(rootRef);
+
+  const goToResults = useCallback(() => scrollToId('tickets'), []);
+  const pickCategory = useCallback(
+    (id) => {
+      setCategory(id);
+      scrollToId('tickets');
+    },
+    []
+  );
 
   /** @typedef {'performer'|'event'|'lastMinute'} CarouselKind */
 
@@ -608,105 +608,112 @@ const Home = () => {
   };
 
   return (
-    <div className="home-container">
+    <div className="home-container home-lux" ref={rootRef}>
       <HomeSeo />
-      <section className="hero-search-section" aria-label="חיפוש כרטיסים">
-        <div className="hero-light-veil" aria-hidden="true">
-          <span className="hero-light-veil__orb hero-light-veil__orb--a" />
-          <span className="hero-light-veil__orb hero-light-veil__orb--b" />
-        </div>
-        <div className="hero-stack">
-          <div className="hero-content">
-            <p className="hero-eyebrow">אתר שומר שבת · בחסדי השם יתברך</p>
-            <h1 className="hero-title">מצאו את הכרטיסים המושלמים</h1>
-            <div className="search-wrapper">
-              <input
-                type="search"
-                className="hero-search-input"
-                placeholder="חפשו אמנים, אירועים או ערים"
-                value={searchQuery}
-                onChange={(e) => setSearchQuerySynced(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }
+      <HomeHero
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuerySynced}
+        onSearchSubmit={goToResults}
+        category={category}
+        onCategory={pickCategory}
+        featured={featuredEvent}
+      />
+
+      <section id="tickets" className="hl-sec" aria-labelledby="hl-wanted-title">
+        <div className="hl-wrap">
+          <div className="hl-sec__h">
+            <h2 id="hl-wanted-title">
+              הכי מבוקשים <em>עכשיו</em>
+            </h2>
+            {!loadError && hasAnyContent ? (
+              <a
+                href="#discover"
+                className="hl-sec__link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToId('discover');
                 }}
-                dir="rtl"
-                enterKeyHint="search"
-                aria-label="חיפוש אירועים"
-              />
-              <svg
-                className="search-icon"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden
               >
-                <path
-                  d="M21 21L15 15M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10Z"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-            <Link to="/buyer-guarantee" className="hero-trust-strip" data-testid="hero-trust-strip">
-              <ul>
-                {HERO_TRUST_ITEMS.map(({ id, icon: Icon, text }) => (
-                  <li key={id}>
-                    <span className="hero-trust-strip__icon" aria-hidden="true">
-                      <Icon />
-                    </span>
-                    <span className="hero-trust-strip__text">{text}</span>
-                  </li>
-                ))}
-              </ul>
-            </Link>
-            <p className="hero-disclaimer">
-              TradeTix היא זירת סחר עצמאית לכרטיסים מיד שנייה ואינה הקופה הראשית של האירועים.
-            </p>
+                לכל האירועים
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </a>
+            ) : null}
           </div>
+          <div className="hl-cats" role="group" aria-label="סינון לפי קטגוריה">
+            {HOME_CATEGORIES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`hl-cat${category === c.id ? ' is-on' : ''}`}
+                aria-pressed={category === c.id}
+                onClick={() => setCategory(c.id)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+          {loading ? (
+            <div className="hl-skel">
+              <EventsPageSkeleton variant="home" />
+            </div>
+          ) : loadError ? (
+            <div className="home-empty-wrap">
+              <div className="home-load-error" role="alert">
+                <span className="home-load-error__icon" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.75" />
+                    <path d="M12 7.5v5.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+                    <circle cx="12" cy="16.4" r="1.1" fill="currentColor" />
+                  </svg>
+                </span>
+                <h2 className="home-load-error__title">לא הצלחנו לטעון את האירועים</h2>
+                <p className="home-load-error__text">
+                  {loadError === 'timeout'
+                    ? 'הטעינה ארכה יותר מדי (ייתכן שהשרת מתעורר). נסו שוב.'
+                    : 'בדקו את החיבור לאינטרנט ונסו שוב.'}
+                </p>
+                <button type="button" className="home-retry-button" onClick={() => setRetryKey((k) => k + 1)}>
+                  נסו שוב
+                </button>
+              </div>
+            </div>
+          ) : !hasAnyContent ? (
+            <div className="home-empty-wrap">
+              <EmptyState
+                icon="🎫"
+                title="אין אירועים להצגה"
+                description="נסו לרענן מאוחר יותר או לשנות את החיפוש."
+                actionLabel="איפוס חיפוש"
+                onAction={() => setSearchQuerySynced('')}
+              />
+            </div>
+          ) : mostWantedEvents.length > 0 ? (
+            <div className="hl-stubs" role="list">
+              {mostWantedEvents.map((ev, i) => (
+                <div className="hl-stubs__item" role="listitem" key={`mw-${ev.id}`}>
+                  <HomeLuxStub event={ev} index={i} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="hl-empty" role="status">
+              <p>{category === 'all' ? 'אין כרגע אירועים להצגה.' : 'אין כרגע אירועים להצגה בקטגוריה הזו.'}</p>
+              {category !== 'all' ? (
+                <button type="button" className="hl-btn hl-btn--line" onClick={() => setCategory('all')}>
+                  הצגת הכול
+                </button>
+              ) : null}
+            </div>
+          )}
         </div>
       </section>
-      <TrustTransparency metricsOnly />
 
-      <section ref={resultsRef} className="home-layout" aria-label="אירועים ואמנים">
-        {loadError ? (
-          <div className="home-empty-wrap home-layout__rows">
-            <div className="home-load-error" role="alert">
-              <span className="home-load-error__icon" aria-hidden="true">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.75" />
-                  <path d="M12 7.5v5.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-                  <circle cx="12" cy="16.4" r="1.1" fill="currentColor" />
-                </svg>
-              </span>
-              <h2 className="home-load-error__title">לא הצלחנו לטעון את האירועים</h2>
-              <p className="home-load-error__text">
-                {loadError === 'timeout'
-                  ? 'הטעינה ארכה יותר מדי (ייתכן שהשרת מתעורר). נסו שוב.'
-                  : 'בדקו את החיבור לאינטרנט ונסו שוב.'}
-              </p>
-              <button type="button" className="home-retry-button" onClick={() => setRetryKey((k) => k + 1)}>
-                נסו שוב
-              </button>
-            </div>
-          </div>
-        ) : inventoryEvents.length === 0 &&
-        allPerformers.length === 0 &&
-        seasonSportsDisplayEvents.length === 0 ? (
-          <div className="home-empty-wrap home-layout__rows">
-            <EmptyState
-              icon="🎫"
-              title="אין אירועים להצגה"
-              description="נסו לרענן מאוחר יותר או לשנות את החיפוש."
-              actionLabel="איפוס חיפוש"
-              onAction={() => setSearchQuerySynced('')}
-            />
-          </div>
-        ) : (
+      <HomeRibbon />
+
+      {!loading && !loadError && hasAnyContent ? (
+        <section id="discover" className="home-layout" aria-label="אירועים ואמנים">
           <div className="home-viagogo-rows viagogo-home-discover home-layout__rows">
             <CarouselSection
               slug="last-minute"
@@ -730,9 +737,11 @@ const Home = () => {
             <CarouselSection slug="standup" title="סטנדאפ" kind="performer" performers={standupPerformers} />
             <CarouselSection slug="sports" title="כדורגל וספורט" kind="performer" performers={sportsPerformers} />
           </div>
-        )}
-      </section>
-      <NumeralSteps />
+        </section>
+      ) : null}
+
+      <HomeHowItWorks event={featuredEvent} />
+      <HomeClose />
 
       {datePickGroup ? (
         <div

@@ -1,0 +1,100 @@
+import { eventCategoryKey } from '../../utils/homeDiscover';
+
+const MONTHS_SHORT = ['ינו׳', 'פבר׳', 'מרץ', 'אפר׳', 'מאי', 'יוני', 'יולי', 'אוג׳', 'ספט׳', 'אוק׳', 'נוב׳', 'דצמ׳'];
+const WEEKDAYS_SHORT = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+
+/** Category chips / tabs. `all` has no keys; the rest match Event.category values. */
+export const HOME_CATEGORIES = [
+  { id: 'all', label: 'הכול', keys: [] },
+  { id: 'concert', label: 'הופעות', keys: ['concert'] },
+  { id: 'sport', label: 'ספורט', keys: ['sport', 'football', 'basketball'] },
+  { id: 'standup', label: 'סטנדאפ', keys: ['standup'] },
+  { id: 'theater', label: 'תיאטרון', keys: ['theater'] },
+  { id: 'festival', label: 'פסטיבלים', keys: ['festival'] },
+];
+
+export function eventMatchesHomeCategory(ev, categoryId) {
+  if (!categoryId || categoryId === 'all') return true;
+  const cat = HOME_CATEGORIES.find((c) => c.id === categoryId);
+  if (!cat) return true;
+  return cat.keys.includes(eventCategoryKey(ev));
+}
+
+/** "N ממתינים לכרטיס"; empty string when nobody waits (never invents a number). */
+export function waitlistBadgeLabel(count) {
+  const n = Number(count);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  return n === 1 ? 'אדם אחד ממתין לכרטיס' : `${n} ממתינים לכרטיס`;
+}
+
+/** Short form for the hero ticket. */
+export function waitlistShortLabel(count) {
+  const n = Number(count);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  return n === 1 ? 'אדם אחד ממתין' : `${n} ממתינים`;
+}
+
+export function eventWaitlistCount(ev) {
+  const n = Number(ev?.waitlist_count);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/**
+ * Lowest known asking price, or null. The public events list does not carry a price today,
+ * so this only returns a value when the API provides one. Never guess.
+ */
+export function eventStartingPrice(ev) {
+  const raw = ev?.min_price ?? ev?.starting_price ?? ev?.from_price;
+  if (raw == null || raw === '') return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const symbol = String(ev?.currency_symbol || '₪').trim() || '₪';
+  return { amount: Math.round(n), symbol, text: `${symbol}${Math.round(n).toLocaleString('he-IL')}` };
+}
+
+/** Highest demand first (waitlist, then flagged high demand), then soonest. Stable, no mutation. */
+export function sortByDemand(events) {
+  return (events || [])
+    .map((ev, i) => ({ ev, i }))
+    .sort((a, b) => {
+      const w = eventWaitlistCount(b.ev) - eventWaitlistCount(a.ev);
+      if (w) return w;
+      const h = Number(Boolean(b.ev?.high_demand || b.ev?.is_hot)) - Number(Boolean(a.ev?.high_demand || a.ev?.is_hot));
+      if (h) return h;
+      const d = new Date(a.ev?.date).getTime() - new Date(b.ev?.date).getTime();
+      if (Number.isFinite(d) && d) return d;
+      return a.i - b.i;
+    })
+    .map((x) => x.ev);
+}
+
+/** The event shown on the hero ticket: top of the demand order. Null when there is no event. */
+export function pickFeaturedEvent(events) {
+  const sorted = sortByDemand(events);
+  return sorted.length ? sorted[0] : null;
+}
+
+export function eventDayMonth(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return { day: String(d.getDate()).padStart(2, '0'), month: MONTHS_SHORT[d.getMonth()] };
+}
+
+/** "ה׳ · 24 בדצמ׳ · 21:00" */
+export function eventTicketDateLine(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${WEEKDAYS_SHORT[d.getDay()]} · ${d.getDate()} ב${MONTHS_SHORT[d.getMonth()]} · ${hh}:${mm}`;
+}
+
+/** "venue · city" without empty parts or duplicates. */
+export function eventPlaceLine(ev) {
+  const venue = String(ev?.venue || '').trim();
+  const city = String(ev?.city || '').trim();
+  if (venue && city && venue !== city) return `${venue} · ${city}`;
+  return venue || city || '';
+}
