@@ -23,28 +23,18 @@ export function MapHatchDefs({ id, size = 6 }) {
   );
 }
 
-/** Visible +/-/reset buttons (44px tap targets). Not a page-scroll trap: plain buttons. */
+/** Compact horizontal toolbar (+ / - / reset). Lives OUTSIDE the map drawing; never overlaps the SVG. */
 export function MapZoomControls({ onZoomIn, onZoomOut, onReset, className = '' }) {
   return (
-    <div
-      className={`venue-map-zoom ${className}`.trim()}
-      role="group"
-      aria-label="בקרת תצוגת המפה"
-      onPointerDown={(e) => e.stopPropagation()}
-    >
+    <div className={`venue-map-zoom ${className}`.trim()} role="group" aria-label="בקרת תצוגת המפה">
       <button type="button" className="venue-map-zoom__btn" onClick={onZoomIn} aria-label="התקרבות">
         +
       </button>
       <button type="button" className="venue-map-zoom__btn" onClick={onZoomOut} aria-label="התרחקות">
         −
       </button>
-      <button
-        type="button"
-        className="venue-map-zoom__btn venue-map-zoom__btn--reset"
-        onClick={onReset}
-        aria-label="איפוס תצוגת המפה"
-      >
-        איפוס
+      <button type="button" className="venue-map-zoom__btn" onClick={onReset} aria-label="איפוס תצוגה">
+        ↺
       </button>
     </div>
   );
@@ -74,6 +64,16 @@ export function MapLiveRegion({ message }) {
   return (
     <div className="venue-map-sr-only" role="status" aria-live="polite" aria-atomic="true">
       {message || ''}
+    </div>
+  );
+}
+
+/** Footer row under the map: zoom toolbar (start side) + legend. Zoom is optional. */
+export function MapFooter({ onZoomIn, onZoomOut, onReset }) {
+  return (
+    <div className="venue-map-footer">
+      {onZoomIn ? <MapZoomControls onZoomIn={onZoomIn} onZoomOut={onZoomOut} onReset={onReset} /> : null}
+      <MapLegend />
     </div>
   );
 }

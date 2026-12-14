@@ -21,13 +21,14 @@ function row(stableId, blockKey, blockId, price, count = 2) {
 }
 
 function expectChrome(container) {
+  expect(container.querySelector('svg').contains(container.querySelector('.venue-map-zoom'))).toBe(false);
   expect(container.querySelector('.venue-map-legend')).toBeTruthy();
   expect(container.querySelector('.venue-map-legend').closest('[aria-hidden="true"]')).toBeNull();
   expect(container.querySelector('[role="status"][aria-live="polite"]')).toBeTruthy();
   const zoomLabels = [...container.querySelectorAll('.venue-map-zoom button')].map((b) =>
     b.getAttribute('aria-label')
   );
-  expect(zoomLabels).toEqual(['התקרבות', 'התרחקות', 'איפוס תצוגת המפה']);
+  expect(zoomLabels).toEqual(['התקרבות', 'התרחקות', 'איפוס תצוגה']);
 }
 
 describe('venue maps accessibility and states', () => {
@@ -87,10 +88,10 @@ describe('venue maps accessibility and states', () => {
 
   test('JerusalemArenaMap: tiers, labels, one best badge, Hebrew urgency', () => {
     const [a, b] = JA_WEDGES.map((w) => w.id);
-    const rows = [row('j1', 'jerusalem', a, 90, 2), row('j2', 'jerusalem', b, 300, 9)];
+    const rows = [row('j1', 'jerusalem', a, 90, 9), row('j2', 'jerusalem', b, 300, 2)];
     const { container } = render(<JerusalemArenaMap rows={rows} highlightStableId="j1" />);
     expectChrome(container);
-    expect(container.querySelector(`[data-section-id="${a}"]`).getAttribute('aria-label')).toMatch(/החל מ-90 ₪, 2 כרטיסים/);
+    expect(container.querySelector(`[data-section-id="${a}"]`).getAttribute('aria-label')).toMatch(/החל מ-90 ₪, 9 כרטיסים/);
     expect(container.textContent.match(/הכי זול/g)).toHaveLength(1);
     expect(container.textContent).toMatch(/נותרו 2/);
     expect(container.textContent).not.toMatch(/\bleft\b/);
@@ -123,7 +124,7 @@ describe('venue maps accessibility and states', () => {
     expect(onSectionClick).toHaveBeenCalledWith('1 תחתון');
     expect(container.textContent.match(/הכי זול/g)).toHaveLength(1);
     // zoom reset works without throwing
-    fireEvent.click(container.querySelector('[aria-label="איפוס תצוגת המפה"]'));
+    fireEvent.click(container.querySelector('[aria-label="איפוס תצוגה"]'));
   });
 
   test('InteractiveMenoraMap: roles, labels, hatch for empty', () => {

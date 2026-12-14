@@ -84,13 +84,19 @@
 /* Palette: night #040b1f, accent #1f3fa8, copper #c9773a (decor).     */
 /* ------------------------------------------------------------------ */
 
-.venue-map-zoom {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 100;
+.venue-map-footer {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  direction: rtl;
+  width: 100%;
+}
+
+.venue-map-zoom {
+  display: inline-flex;
+  flex-direction: row;
   gap: 4px;
   direction: rtl;
 }
@@ -98,28 +104,23 @@
 .venue-map-zoom__btn {
   min-width: 44px;
   min-height: 44px;
-  padding: 0 8px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: #ffffff;
+  padding: 0;
+  border: 1px solid rgba(10, 20, 48, 0.12);
+  border-radius: 2px;
+  background: transparent;
   color: #040b1f;
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 1px 3px rgba(4, 11, 31, 0.18);
   touch-action: manipulation;
 }
 
-.venue-map-zoom__btn--reset {
-  font-size: 0.8rem;
-}
-
 .venue-map-zoom__btn:hover {
-  background: #eef2ff;
+  background: rgba(31, 63, 168, 0.08);
   color: #1f3fa8;
 }
 

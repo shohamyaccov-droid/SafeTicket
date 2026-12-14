@@ -24,7 +24,7 @@ import {
   activateOnKey,
 } from '../utils/mapSectionStatus';
 import { currencySymbol } from '../utils/priceFormat';
-import { MapHatchDefs, MapZoomControls, MapLegend, MapLiveRegion } from './VenueMapChrome';
+import { MapHatchDefs, MapFooter, MapLiveRegion } from './VenueMapChrome';
 
 const HATCH_ID = 'pais-no-tickets';
 const STROKE_BASE = '#ffffff';
@@ -51,13 +51,16 @@ function sectionIdFromRow(row) {
 
 function PaisArenaPriceTag({ cx, cy, priceLine, isTaken, inverted, best }) {
   const w = 80;
-  const h = 28;
+  const isBest = Boolean(best) && !isTaken;
+  const h = isBest ? 36 : 28;
   return (
     <foreignObject x={cx - w / 2} y={cy - h / 2} width={w} height={h} style={{ overflow: 'visible' }}>
       <div
         xmlns="http://www.w3.org/1999/xhtml"
-        className={`pointer-events-none flex h-full w-full items-center justify-center rounded-full border px-2 text-[11px] font-extrabold tracking-tight shadow-sm ${
-          isTaken
+        className={`pointer-events-none flex h-full w-full flex-col items-center justify-center rounded-full border px-2 text-[11px] font-extrabold leading-tight tracking-tight shadow-sm ${
+          isBest
+            ? 'border-2 border-[#c9773a] bg-orange-50 text-orange-800'
+            : isTaken
             ? 'border-slate-300 bg-slate-200 text-slate-500'
             : inverted
               ? 'border-orange-600 bg-orange-500 text-white'
@@ -65,17 +68,9 @@ function PaisArenaPriceTag({ cx, cy, priceLine, isTaken, inverted, best }) {
         }`}
         style={{ direction: 'ltr' }}
       >
-        {priceLine}
+        <span>{priceLine}</span>
+        {isBest ? <span className="venue-map-best-badge text-[8px] font-extrabold text-[#9a4f1c]">הכי זול</span> : null}
       </div>
-      {best && !isTaken ? (
-        <div
-          xmlns="http://www.w3.org/1999/xhtml"
-          className="venue-map-best-badge pointer-events-none absolute left-1/2 -top-3 -translate-x-1/2 whitespace-nowrap rounded-full px-1.5 text-[9px] font-extrabold leading-4 text-white"
-          style={{ background: '#c9773a' }}
-        >
-          הכי זול
-        </div>
-      ) : null}
     </foreignObject>
   );
 }
@@ -287,18 +282,6 @@ export default function PaisArenaMap({
   return (
     <div className="pais-map-shell w-full">
     <div className="relative w-full max-h-[min(560px,74vh)] min-h-[240px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm aspect-[402/349]">
-      <div className="absolute bottom-2 right-2 z-[5] flex flex-col gap-1 rounded-md bg-white/95 px-2 py-1.5 text-[11px] font-semibold text-slate-700 shadow-md" dir="rtl">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-sm border border-slate-300 bg-[#f3f4f6]" aria-hidden="true" />
-          תחתון (אולם)
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-sm border border-indigo-400 bg-[#e0e7ff]" aria-hidden="true" />
-          עליון (יציע)
-        </span>
-      </div>
-      <MapZoomControls onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
-
       <div
         className="absolute inset-0 cursor-grab active:cursor-grabbing"
         style={{ touchAction: 'pan-y pinch-zoom' }}
@@ -408,7 +391,7 @@ export default function PaisArenaMap({
       </div>
       <MapLiveRegion message={selectedLabel} />
     </div>
-      <MapLegend />
+      <MapFooter onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
     </div>
   );
 }

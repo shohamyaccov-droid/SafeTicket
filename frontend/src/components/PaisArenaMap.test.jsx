@@ -109,8 +109,12 @@ describe('PaisArenaMap', () => {
     expect(onSectionSelect).toHaveBeenCalledTimes(2);
     expect(getByLabelText('התקרבות')).toBeTruthy();
     expect(getByLabelText('התרחקות')).toBeTruthy();
-    expect(getByLabelText('איפוס תצוגת המפה')).toBeTruthy();
+    expect(getByLabelText('איפוס תצוגה')).toBeTruthy();
     expect(container.querySelector('.venue-map-legend')).toBeTruthy();
+    expect(container.textContent).not.toMatch(/תחתון \(אולם\)עליון/);
+    // zoom toolbar must live outside the map drawing
+    expect(container.querySelector('svg').contains(container.querySelector('.venue-map-zoom'))).toBe(false);
+    expect(container.querySelector('[role="application"]').contains(container.querySelector('.venue-map-zoom'))).toBe(false);
     expect(container.querySelector('.venue-map-legend').closest('[aria-hidden="true"]')).toBeNull();
   });
 });

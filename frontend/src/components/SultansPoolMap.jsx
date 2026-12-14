@@ -15,7 +15,7 @@ import {
   formatSelectionAnnouncement,
   activateOnKey,
 } from '../utils/mapSectionStatus';
-import { MapHatchDefs, MapLegend, MapLiveRegion } from './VenueMapChrome';
+import { MapHatchDefs, MapFooter, MapLiveRegion } from './VenueMapChrome';
 import { normalizeSultansPoolZoneId, SULTANS_POOL_ZONE_LABELS } from '../utils/sultansPoolMap';
 
 const VIEWBOX = '0 0 375 288';
@@ -366,7 +366,7 @@ export default function SultansPoolMap({
         })}
       </svg>
     </div>
-      <MapLegend />
+      <MapFooter />
       <MapLiveRegion message={selectedLabel} />
     </div>
   );

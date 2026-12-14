@@ -19,7 +19,7 @@ import {
   formatSelectionAnnouncement,
   activateOnKey,
 } from '../utils/mapSectionStatus';
-import { MapHatchDefs, MapZoomControls, MapLegend, MapLiveRegion } from './VenueMapChrome';
+import { MapHatchDefs, MapFooter, MapLiveRegion } from './VenueMapChrome';
 import './InteractiveMenoraMap.css';
 import './CaesareaMap.css';
 
@@ -89,8 +89,6 @@ const CaesareaMap = ({
   return (
     <div className="venue-map-with-legend">
     <div className="interactive-map-container caesarea-map-container">
-      <MapZoomControls onZoomIn={handleZoomIn} onZoomOut={handleZoomOut} onReset={handleZoomReset} />
-
       <div
         className="svg-map-wrapper"
         style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center center' }}
@@ -219,7 +217,7 @@ const CaesareaMap = ({
       <span className="sr-only">{CAESAREA_SELECTABLE_COUNT} אזורי ישיבה לבחירה</span>
       <MapLiveRegion message={selectedLabel} />
     </div>
-      <MapLegend />
+      <MapFooter onZoomIn={handleZoomIn} onZoomOut={handleZoomOut} onReset={handleZoomReset} />
     </div>
   );
 };

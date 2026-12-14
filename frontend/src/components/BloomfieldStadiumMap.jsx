@@ -31,7 +31,7 @@ import {
   activateOnKey,
 } from '../utils/mapSectionStatus';
 import { currencySymbol } from '../utils/priceFormat';
-import { MapHatchDefs, MapZoomControls, MapLegend, MapLiveRegion } from './VenueMapChrome';
+import { MapHatchDefs, MapFooter, MapLiveRegion } from './VenueMapChrome';
 
 const HATCH_ID = 'bf-stadium-no-tickets';
 const STROKE_SECTION = '#ffffff';
@@ -255,8 +255,6 @@ export default function BloomfieldStadiumMap({
   return (
     <div className="bloomfield-map-shell">
     <div className="bloomfield-map-root relative w-full aspect-[1000/640] max-h-[min(540px,74vh)] min-h-[260px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <MapZoomControls onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
-
       <div
         className="absolute inset-0 cursor-grab active:cursor-grabbing"
         style={{ touchAction: 'pan-y pinch-zoom' }}
@@ -457,7 +455,7 @@ export default function BloomfieldStadiumMap({
         </div>
       </div>
     </div>
-      <MapLegend />
+      <MapFooter onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
       <MapLiveRegion message={selectedLabel} />
     </div>
   );

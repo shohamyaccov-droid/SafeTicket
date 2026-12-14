@@ -28,7 +28,7 @@ import {
   activateOnKey,
 } from '../utils/mapSectionStatus';
 import { currencySymbol } from '../utils/priceFormat';
-import { MapHatchDefs, MapZoomControls, MapLegend, MapLiveRegion } from './VenueMapChrome';
+import { MapHatchDefs, MapFooter, MapLiveRegion } from './VenueMapChrome';
 
 const HATCH_ID = 'bf-concert-no-tickets';
 const STROKE_SECTION = '#ffffff';
@@ -204,8 +204,6 @@ export default function BloomfieldConcertMap({
   return (
     <div className="bloomfield-map-shell">
     <div className="bloomfield-map-root relative h-full w-full min-h-[300px] max-h-[min(85vh,920px)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <MapZoomControls onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
-
       <div
         className="absolute inset-0 cursor-grab active:cursor-grabbing"
         style={{ touchAction: 'pan-y pinch-zoom' }}
@@ -362,7 +360,7 @@ export default function BloomfieldConcertMap({
       </div>
     </div>
 
-      <MapLegend />
+      <MapFooter onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
       <p className="bloomfield-map-legend__meta" style={{ margin: 0, padding: '0 0.65rem', fontSize: '0.7rem', color: '#475569' }}>
         {CONCERT_BLOCK_COUNT} גושים · פריסת הופעה
       </p>

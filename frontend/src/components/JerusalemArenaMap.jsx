@@ -29,7 +29,7 @@ import {
   activateOnKey,
 } from '../utils/mapSectionStatus';
 import { currencySymbol } from '../utils/priceFormat';
-import { MapHatchDefs, MapZoomControls, MapLegend, MapLiveRegion } from './VenueMapChrome';
+import { MapHatchDefs, MapFooter, MapLiveRegion } from './VenueMapChrome';
 import './BloomfieldStadiumMap.css';
 
 const HATCH_ID = 'ja-no-tickets';
@@ -258,8 +258,6 @@ export default function JerusalemArenaMap({
   return (
     <div className="bloomfield-map-shell">
     <div className="bloomfield-map-root relative w-full aspect-[800/600] max-h-[min(540px,74vh)] min-h-[260px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <MapZoomControls onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
-
       <div
         className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
         onPointerDown={panZoom.onPointerDown}
@@ -414,16 +412,17 @@ export default function JerusalemArenaMap({
             })}
 
             {pins.map((p) => {
-              const hasUrgency = Boolean(p.urgency) && !p.isTaken;
+              const isBest = Boolean(p.isBestPrice) && !p.isTaken;
+              const hasUrgency = (Boolean(p.urgency) || isBest) && !p.isTaken;
               const bodyH = hasUrgency ? 34 : 26;
               const bodyW = p.isTaken ? 88 : 100;
               const pillR = bodyH / 2;
               const bodyTop = -bodyH - 4;
               const inverted = !p.isTaken && pinInverted(p.stableId);
               const bg = p.isTaken ? '#e5e7eb' : inverted ? PIN_INVERTED : '#ffffff';
-              const stroke = p.isTaken ? '#9ca3af' : inverted ? '#404040' : '#f3f4f6';
+              const stroke = p.isTaken ? '#9ca3af' : isBest ? BEST_BADGE_FILL : inverted ? '#404040' : '#f3f4f6';
               const lineFill = p.isTaken ? '#6b7280' : inverted ? '#ffffff' : '#000000';
-              const urgentFill = inverted ? '#fda4af' : ROSE_600;
+              const urgentFill = isBest ? (inverted ? '#fdba74' : '#9a4f1c') : inverted ? '#fda4af' : ROSE_600;
               const priceY = hasUrgency ? bodyTop + 12 : bodyTop + bodyH / 2;
               const urgentY = bodyTop + 24;
 
@@ -468,25 +467,9 @@ export default function JerusalemArenaMap({
                       ry={pillR}
                       fill={bg}
                       stroke={stroke}
-                      strokeWidth={1}
+                      strokeWidth={isBest ? 2.5 : 1}
                     />
                   </g>
-                  {p.isBestPrice ? (
-                    <g pointerEvents="none" className="venue-map-best-badge">
-                      <rect x={-26} y={bodyTop - 16} width={52} height={16} rx={8} ry={8} fill={BEST_BADGE_FILL} />
-                      <text
-                        x={0}
-                        y={bodyTop - 8}
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fill="#ffffff"
-                        fontSize="10"
-                        fontWeight="800"
-                      >
-                        הכי זול
-                      </text>
-                    </g>
-                  ) : null}
                   <text
                     x={0}
                     y={priceY}
@@ -512,7 +495,7 @@ export default function JerusalemArenaMap({
                       fontFamily="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
                       style={{ pointerEvents: 'none', lineHeight: 1 }}
                     >
-                      {p.urgency}
+                      {isBest ? 'הכי זול' : p.urgency}
                     </text>
                   ) : null}
                 </g>
@@ -523,7 +506,7 @@ export default function JerusalemArenaMap({
       </div>
       <MapLiveRegion message={selectedLabel} />
     </div>
-      <MapLegend />
+      <MapFooter onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
     </div>
   );
 }

@@ -34,7 +34,10 @@ export default function BloomfieldMapPriceTag({
   bestDeal = false,
 }) {
   const metrics = metricsOverride ?? menoraPriceTagMetrics(width, height, priceLine);
-  const { fontSize, tagW, tagH } = metrics;
+  const { fontSize, tagW } = metrics;
+  const showBest = bestDeal && variant !== 'taken';
+  const tagH = metrics.tagH + (showBest ? 14 : 0);
+  const textY = showBest ? -7 : 0;
   const rx = Math.min(12, tagH / 2);
   const isTaken = variant === 'taken';
 
@@ -61,12 +64,12 @@ export default function BloomfieldMapPriceTag({
         height={tagH}
         rx={rx}
         fill={isTaken ? '#e5e7eb' : '#ffffff'}
-        stroke={isTaken ? '#9ca3af' : '#bfdbfe'}
-        strokeWidth="1.6"
+        stroke={isTaken ? '#9ca3af' : showBest ? '#c9773a' : '#bfdbfe'}
+        strokeWidth={showBest ? 3 : 1.6}
       />
       <text
         x={0}
-        y={0}
+        y={textY}
         textAnchor="middle"
         dominantBaseline="middle"
         fill={isTaken ? '#6b7280' : '#075985'}
@@ -77,21 +80,19 @@ export default function BloomfieldMapPriceTag({
       >
         {priceLine}
       </text>
-      {bestDeal && !isTaken ? (
-        <g className="venue-map-best-badge" transform={`translate(0, ${-tagH / 2 - 9})`}>
-          <rect x="-26" y="-9" width="52" height="18" rx="9" fill="#c9773a" />
-          <text
-            x="0"
-            y="0"
-            textAnchor="middle"
-            dominantBaseline="middle"
-            fill="#ffffff"
-            fontSize="11"
-            fontWeight="800"
-          >
-            הכי זול
-          </text>
-        </g>
+      {showBest ? (
+        <text
+          className="venue-map-best-badge"
+          x={0}
+          y={tagH / 2 - 10}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fill="#9a4f1c"
+          fontSize="11"
+          fontWeight="800"
+        >
+          הכי זול
+        </text>
       ) : null}
     </g>
   );

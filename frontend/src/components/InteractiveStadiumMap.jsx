@@ -15,7 +15,7 @@ import {
   formatSelectionAnnouncement,
   activateOnKey,
 } from '../utils/mapSectionStatus';
-import { MapHatchDefs, MapZoomControls, MapLegend, MapLiveRegion } from './VenueMapChrome';
+import { MapHatchDefs, MapFooter, MapLiveRegion } from './VenueMapChrome';
 import './InteractiveStadiumMap.css';
 
 const HATCH_ID = 'ramat-gan-no-tickets';
@@ -563,7 +563,6 @@ export default function InteractiveStadiumMap({
   return (
     <div className="interactive-stadium-map">
       <div className="interactive-stadium-map__canvas-wrap">
-        <MapZoomControls onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
         <div
           className="interactive-stadium-map__viewport"
           onPointerDown={panZoom.onPointerDown}
@@ -739,7 +738,7 @@ export default function InteractiveStadiumMap({
           </div>
         </div>
       </div>
-      <MapLegend />
+      <MapFooter onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
       <MapLiveRegion message={selectedLabel} />
     </div>
   );

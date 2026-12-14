@@ -1,5 +1,5 @@
 import { useVenueMapPanZoom } from '../hooks/useVenueMapPanZoom';
-import { MapZoomControls } from './VenueMapChrome';
+import { MapFooter } from './VenueMapChrome';
 import './VenueInteractiveMaps.css';
 
 const BLOOMFIELD_MAP_SRC = '/bloomfield-map.jpg';
@@ -8,9 +8,8 @@ export default function BloomfieldMap() {
   const panZoom = useVenueMapPanZoom();
 
   return (
+    <>
     <div className="venue-interactive-map">
-      <MapZoomControls onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
-
       <div
         className="venue-interactive-map__viewport"
         onPointerDown={panZoom.onPointerDown}
@@ -34,5 +33,7 @@ export default function BloomfieldMap() {
         </div>
       </div>
     </div>
+    <MapFooter onZoomIn={panZoom.zoomIn} onZoomOut={panZoom.zoomOut} onReset={panZoom.resetView} />
+    </>
   );
 }
