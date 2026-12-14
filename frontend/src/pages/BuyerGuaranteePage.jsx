@@ -19,11 +19,11 @@ const BuyerGuaranteePage = () => {
   return (
     <div className="terms-container page-lux page-lux--narrow">
       <PageSeo title={meta.title} description={meta.description} path="/buyer-guarantee" breadcrumbs={staticPageBreadcrumbs('/buyer-guarantee')} />
-      <TrustTransparency />
       <article className="terms-card terms-card--flat">
         <span className="page-lux-kicker">מידע לקונים</span>
         <h1 className="terms-title">הגנת הקונה</h1>
         <p className="terms-updated">עודכן לאחרונה: {LAST_UPDATED_HE}</p>
+        <TrustTransparency />
         <QuotableFacts heading="תנאי ההגנה בקצרה" />
         <section className="terms-section">
           <h2>איך פותחים מחלוקת בשער האירוע?</h2>

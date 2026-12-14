@@ -1471,7 +1471,9 @@ const EventDetailsPage = () => {
           <div className="event-hero-media">
             {showHeroFallback ? (
               <div className="event-hero-fallback" dir="rtl" role="img" aria-label={heroAlt}>
-                <p className="event-hero-fallback-title">{eventName}</p>
+                <span className="event-hero-fallback-mark" aria-hidden="true">
+                  {Array.from((artistDisplayName || eventName).trim())[0] || 'T'}
+                </span>
               </div>
             ) : (
               <img

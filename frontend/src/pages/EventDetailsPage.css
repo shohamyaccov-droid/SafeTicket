@@ -3652,3 +3652,14 @@ html.a11y-no-animations .event-details-container--map-sheet .venue-map-recede-ov
     display: none;
   }
 }
+
+/* תמונה חלופית: אות-מונוגרמה במקום שכפול שם האירוע שכבר מופיע בכותרת */
+.event-details-container .event-hero-fallback-mark {
+  font-family: var(--ev-serif);
+  font-weight: 500;
+  font-size: clamp(4rem, 12vw, 7.5rem);
+  line-height: 1;
+  color: rgba(169, 200, 255, 0.55);
+  user-select: none;
+  pointer-events: none;
+}
