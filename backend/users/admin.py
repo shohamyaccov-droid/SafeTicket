@@ -128,6 +128,8 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(Ticket)
 class TicketAdmin(admin.ModelAdmin):
+    APPROVABLE_TICKET_STATUSES = ('pending_approval', 'rejected', 'active')
+
     list_display = [
         'id',
         'event_name_display',
@@ -400,11 +402,23 @@ class TicketAdmin(admin.ModelAdmin):
 
     @admin.action(description='Approve & Activate Selected Tickets (אישור והפעלת כרטיסים)')
     def approve_and_activate_selected(self, request, queryset):
-        updated = queryset.update(verification_status='מאומת', status='active')
+        # Only listings still awaiting a decision (or already live) may be (re)activated.
+        # Never flip sold / reserved / taken / payout-stage tickets back to 'active': that
+        # would put an already-sold ticket on sale again (double sale).
+        approvable = queryset.filter(status__in=self.APPROVABLE_TICKET_STATUSES)
+        skipped = queryset.exclude(status__in=self.APPROVABLE_TICKET_STATUSES).count()
+        updated = approvable.update(verification_status='מאומת', status='active')
         self.message_user(
             request,
             f'אושרו והופעלו {updated} כרטיסים · Approved and activated {updated} ticket(s).',
         )
+        if skipped:
+            self.message_user(
+                request,
+                f'דולגו {skipped} כרטיסים שכבר נמכרו, שמורים או בתשלום · '
+                f'Skipped {skipped} sold/reserved/payout ticket(s).',
+                level=messages.WARNING,
+            )
     
     def reservation_info(self, obj):
         """Display reservation information in admin list"""
