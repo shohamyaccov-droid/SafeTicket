@@ -7,7 +7,8 @@ from zoneinfo import ZoneInfo
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.management import call_command
-from django.test import TestCase
+from django.core.management.base import CommandError
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from users.models import Artist, Event, Ticket
@@ -24,6 +25,7 @@ def _dt(y, m, d, h=21):
     return datetime(y, m, d, h, 0, 0, tzinfo=TZ_IL)
 
 
+@override_settings(DEBUG=True)
 class SeedTakenTicketsTests(TestCase):
     def setUp(self):
         self.artist, _ = Artist.objects.get_or_create(
@@ -135,3 +137,11 @@ class SeedTakenTicketsTests(TestCase):
             random_seed=1,
         )
         self.assertEqual(Ticket.objects.filter(event=self.stocked).count(), before)
+
+
+class SeedTakenTicketsGuardTests(TestCase):
+    @override_settings(DEBUG=False)
+    def test_refuses_when_debug_false(self):
+        with self.assertRaises(CommandError):
+            call_command('seed_taken_tickets', dry_run=True)
+        self.assertFalse(Ticket.objects.filter(status=TICKET_STATUS_TAKEN).exists())

@@ -3,9 +3,10 @@ Seed dummy Taken (נתפס) tickets for empty active events.
 
 Purpose:
   - QA the taken map UI across venue SVGs
-  - Marketing FOMO / social proof on events that otherwise show an empty map
+  - Populate the map on local/dev events that otherwise show it empty
 
 Safety:
+  - Refuses to run unless DEBUG=True and the production safety lock is inactive
   - Only targets Events with status=פעיל that currently have ZERO tickets
   - Never creates or modifies tickets on events that already have inventory
     (available, taken, sold, etc.)
@@ -24,7 +25,8 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import Count
 from django.utils import timezone
@@ -175,6 +177,14 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        from users.production_safety import is_production_locked
+
+        if not settings.DEBUG or is_production_locked():
+            raise CommandError(
+                'seed_taken_tickets creates fake tickets and runs only locally with DEBUG=True '
+                'and no production safety lock.'
+            )
+
         dry_run = bool(options['dry_run'])
         rng = (
             random.Random(options['random_seed'])
