@@ -71,9 +71,20 @@ class QueryAlertSubscribeTests(TestCase):
                 'alert_subscribe': '2/hour',
             },
         }):
-            self.assertEqual(self._post({'query': 'a', 'email': 'a@example.com'}).status_code, 201)
-            self.assertEqual(self._post({'query': 'b', 'email': 'a@example.com'}).status_code, 201)
-            self.assertEqual(self._post({'query': 'c', 'email': 'a@example.com'}).status_code, 429)
+            self.assertEqual(self._post({'query': 'aaa', 'email': 'a@example.com'}).status_code, 201)
+            self.assertEqual(self._post({'query': 'bbb', 'email': 'a@example.com'}).status_code, 201)
+            self.assertEqual(self._post({'query': 'ccc', 'email': 'a@example.com'}).status_code, 429)
+
+    def test_short_query_rejected(self):
+        self.assertEqual(self._post({'query': ' ab ', 'email': 'a@example.com'}).status_code, 400)
+        self.assertEqual(TicketAlert.objects.count(), 0)
+
+    def test_urls_domains_and_html_rejected(self):
+        for q in ('visit http://evil.test now', 'go to www.evil', 'evil.com win', 'my.site.co.il',
+                  'a<b>c script', 'x://y abc', 'hello>world'):
+            resp = self._post({'query': q, 'email': 'a@example.com'})
+            self.assertEqual(resp.status_code, 400, q)
+        self.assertEqual(TicketAlert.objects.count(), 0)
 
 
 @override_settings(DEBUG=True, SECRET_KEY='test-secret-key-for-local', FRONTEND_ORIGIN='https://app.example.test')
@@ -121,3 +132,28 @@ class QueryAlertNotifyTests(TestCase):
         resp = self.client.get(f'/api/users/alerts/unsubscribe/{token}/')
         self.assertEqual(resp.status_code, 200)
         self.assertFalse(TicketAlert.objects.filter(pk=self.alert.pk).exists())
+
+    def test_email_never_contains_query(self):
+        TicketAlert.objects.filter(pk=self.alert.pk).update(query='הדג')
+        with self.captureOnCommitCallbacks(execute=True):
+            _make_event('הדג נחש - מופע חדש')
+        msg = mail.outbox[0]
+        self.assertNotIn('"הדג"', msg.body)
+        self.assertNotIn('לחיפוש שלך', msg.body)
+        self.assertIn('עלה אירוע חדש שמתאים לחיפוש שלכם', msg.body)
+
+    def test_injected_query_text_not_in_email(self):
+        TicketAlert.objects.filter(pk=self.alert.pk).update(query='הדג CLAIMPRIZE')
+        with self.captureOnCommitCallbacks(execute=True):
+            _make_event('הדג CLAIMPRIZE מופע')
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertNotIn('"הדג CLAIMPRIZE"', mail.outbox[0].body)
+
+    def test_match_requires_word_start(self):
+        TicketAlert.objects.all().delete()
+        TicketAlert.objects.create(email='mid@example.com', query='agon')
+        TicketAlert.objects.create(email='ok@example.com', query='drag')
+        TicketAlert.objects.create(email='short@example.com', query='dr')
+        with self.captureOnCommitCallbacks(execute=True):
+            _make_event('Dragon Night')
+        self.assertEqual([m.to for m in mail.outbox], [['ok@example.com']])

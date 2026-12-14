@@ -7,6 +7,8 @@ into the initial document so Googlebot and AI crawlers see SEO without waiting o
 """
 from pathlib import Path
 
+import re
+
 from django.contrib import admin
 from django.http import FileResponse, Http404, HttpResponse, HttpResponsePermanentRedirect, JsonResponse
 from django.urls import path, include, re_path
@@ -142,7 +144,7 @@ urlpatterns = [
     re_path(r'^(?P<key>[A-Za-z0-9-]{8,128})\.txt$', indexnow_key_file, name='indexnow_key_file'),
     path('llms.txt', llms_txt, name='llms_txt'),
     path('sitemap.xml', sitemap_xml, name='sitemap_xml'),
-    path('admin/', admin.site.urls),
+    path(settings.ADMIN_URL_PATH, admin.site.urls),
     path('api/health/', health_check, name='health_check'),
     path('api/alerts/subscribe/', subscribe_ticket_alert, name='subscribe_ticket_alert'),
     path('api/payments/', include('users.payme_urls')),
@@ -165,5 +167,8 @@ if settings.DEBUG:
 # Vite emits /assets/*.js|css at repo root of collectstatic — must not be caught by SPA (would return HTML).
 urlpatterns += [
     path('', spa_index_view),
-    re_path(r'^(?!api/|admin/|static/|assets/|\.well-known/).+$', spa_index_view),
+    re_path(
+        r'^(?!api/|admin/|' + re.escape(settings.ADMIN_URL_PATH) + r'|static/|assets/|\.well-known/).+$',
+        spa_index_view,
+    ),
 ]

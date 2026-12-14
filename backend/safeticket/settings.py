@@ -184,7 +184,11 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'safeticket.middleware.AdminLoginBruteForceMiddleware',
 ]
+
+# Django admin URL prefix (override with ADMIN_URL_PATH to move it off the default).
+ADMIN_URL_PATH = (os.environ.get('ADMIN_URL_PATH') or 'admin/').strip().strip('/') + '/'
 
 ROOT_URLCONF = 'safeticket.urls'
 

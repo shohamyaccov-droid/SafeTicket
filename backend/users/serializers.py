@@ -1,4 +1,5 @@
 import json
+import re
 from decimal import Decimal
 
 from rest_framework import serializers
@@ -1769,6 +1770,9 @@ class ProfileListingSerializer(serializers.ModelSerializer):
         return iso4217_for_ticket_listing(obj)
 
 
+_ALERT_QUERY_DOMAIN_RE = re.compile(r'\w+\.(com|co|il|net|org|io|ly|me)\b', re.IGNORECASE)
+
+
 class TicketAlertSubscribeSerializer(serializers.Serializer):
     """Payload for POST /api/alerts/subscribe/ (guest or authenticated)."""
     event = serializers.PrimaryKeyRelatedField(
@@ -1831,6 +1835,14 @@ class TicketAlertSubscribeSerializer(serializers.Serializer):
             query = ''
         if not event and not artist and not query:
             raise serializers.ValidationError('event, artist or query is required.')
+        if query:
+            if len(query) < 3:
+                raise serializers.ValidationError({'query': 'החיפוש חייב להכיל לפחות 3 תווים.'})
+            if (
+                '<' in query or '>' in query or '://' in query
+                or 'www.' in query.lower() or _ALERT_QUERY_DOMAIN_RE.search(query)
+            ):
+                raise serializers.ValidationError({'query': 'החיפוש מכיל תווים או כתובת שאינם מותרים.'})
         attrs['query'] = query
         qty = attrs.get('desired_quantity', None)
         if qty is not None and qty <= 0:

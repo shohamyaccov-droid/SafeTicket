@@ -5,6 +5,7 @@ Marketplace offer/order emails are not sent via signals: see users.notifications
 (dispatch from OfferViewSet and confirm_order_payment) to control timing vs DB transactions.
 """
 import logging
+import re
 from functools import partial
 
 from django.conf import settings
@@ -30,6 +31,7 @@ logger = logging.getLogger(__name__)
 ALERT_UNSUB_SALT = 'ticket-alert-unsub'
 ALERT_BATCH_CAP = 200
 ALERT_SUBJECT_EVENT_MAX = 80
+ALERT_QUERY_MIN_LENGTH = 3
 
 
 def make_alert_unsubscribe_token(alert_id: int) -> str:
@@ -66,7 +68,8 @@ def _send_alert_email(alert_id: int, event, new_event: bool = False) -> None:
     safe_name = ' '.join(str(event.name or '').split())[:ALERT_SUBJECT_EVENT_MAX]
     if new_event:
         subject = f'נוסף אירוע חדש ב-TradeTix: {safe_name}'
-        intro = f'נוסף אירוע שמתאים לחיפוש שלך ("{alert.query}"): {safe_name}.\n'
+        # Never echo the user-supplied query: it is attacker-controlled free text.
+        intro = f'עלה אירוע חדש שמתאים לחיפוש שלכם: {safe_name}\n{event_url}\n'
     else:
         subject = f'כרטיסים זמינים ל-{safe_name} ב-TradeTix'
         intro = f'נפתחו כרטיסים למכירה לאירוע שביקשת להתעדכן עליו: {safe_name}.\n'
@@ -155,10 +158,18 @@ def notify_alerts_for_ticket(ticket) -> None:
         logger.exception('notify_ticket_alerts: suppressed error (ticket save must not fail)')
 
 
+def _query_matches_names(query: str, haystack: str) -> bool:
+    q = ' '.join(str(query or '').split()).lower()
+    if len(q) < ALERT_QUERY_MIN_LENGTH:
+        return False
+    return re.search(r'(?<!\w)' + re.escape(q), haystack) is not None
+
+
 def notify_query_alerts_for_event(event) -> None:
     """Queue (on commit) emails for free-text waitlist alerts matching a new/activated event.
 
-    Simple case-insensitive containment of the query in the event or artist name. Never raises.
+    The query must match a whole word or the start of a word in the event or artist name
+    (case-insensitive). Never raises.
     """
     try:
         haystack = ' '.join(
@@ -174,7 +185,7 @@ def notify_query_alerts_for_event(event) -> None:
             for alert_id, query in TicketAlert.objects.filter(
                 notified=False, event__isnull=True, artist__isnull=True,
             ).exclude(query='').values_list('pk', 'query')
-            if ' '.join(query.split()).lower() in haystack
+            if _query_matches_names(query, haystack)
         ]
         if len(ids) > ALERT_BATCH_CAP:
             logger.warning(

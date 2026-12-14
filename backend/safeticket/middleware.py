@@ -9,7 +9,9 @@ import logging
 import traceback
 
 from django.conf import settings
-from django.http import JsonResponse
+from django.contrib.auth.signals import user_logged_in, user_login_failed
+from django.dispatch import receiver
+from django.http import HttpResponse, JsonResponse
 
 logger = logging.getLogger(__name__)
 
@@ -87,3 +89,77 @@ class GlobalExceptionJSONMiddleware:
                 'detail': 'אירעה שגיאה בשרת. אנא נסו שוב מאוחר יותר.',
             }
         return JsonResponse(payload, status=500)
+
+
+ADMIN_LOGIN_MAX_FAILURES = 10
+ADMIN_LOGIN_WINDOW_SECONDS = 15 * 60
+
+
+def _admin_login_keys(request, username: str):
+    import hashlib
+
+    from users.consent import client_ip_from_meta
+
+    keys = [f'admin_login_fail:ip:{client_ip_from_meta(request.META) or "unknown"}']
+    username = (username or '').strip().lower()[:254]
+    if username:
+        digest = hashlib.sha256(username.encode()).hexdigest()[:32]
+        keys.append(f'admin_login_fail:user:{digest}')
+    return keys
+
+
+def _incr_with_ttl(key: str, ttl: int) -> None:
+    from django.core.cache import cache
+
+    if cache.add(key, 1, ttl):
+        return
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, ttl)
+
+
+def _is_admin_login_request(request) -> bool:
+    return request.path == f'/{settings.ADMIN_URL_PATH}login/'
+
+
+@receiver(user_login_failed)
+def _count_admin_login_failure(sender, credentials=None, request=None, **kwargs):
+    if request is None or not _is_admin_login_request(request):
+        return
+    for key in _admin_login_keys(request, (credentials or {}).get('username', '')):
+        _incr_with_ttl(key, ADMIN_LOGIN_WINDOW_SECONDS)
+
+
+@receiver(user_logged_in)
+def _reset_admin_login_failures(sender, request=None, user=None, **kwargs):
+    if request is None or not _is_admin_login_request(request):
+        return
+    from django.core.cache import cache
+
+    # Only the per-username counter is reset; the per-IP one keeps limiting spraying.
+    keys = _admin_login_keys(request, getattr(user, 'get_username', lambda: '')())
+    cache.delete_many(keys[1:])
+
+
+class AdminLoginBruteForceMiddleware:
+    """Block POSTs to the admin login after repeated failures (per IP and per username)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.method == 'POST' and _is_admin_login_request(request):
+            from django.core.cache import cache
+
+            username = request.POST.get('username', '')
+            if any(
+                (cache.get(key) or 0) >= ADMIN_LOGIN_MAX_FAILURES
+                for key in _admin_login_keys(request, username)
+            ):
+                return HttpResponse(
+                    'יותר מדי ניסיונות התחברות שגויים. נסו שוב בעוד 15 דקות.',
+                    status=429,
+                    content_type='text/plain; charset=utf-8',
+                )
+        return self.get_response(request)

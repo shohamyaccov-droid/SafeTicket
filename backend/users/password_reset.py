@@ -77,6 +77,19 @@ def _blacklist_outstanding_tokens(user) -> None:
         BlacklistedToken.objects.get_or_create(token=outstanding)
 
 
+def _clear_login_lockout(user) -> None:
+    """Drop the per-account login failure counters (by username and email) after a reset."""
+    from django.core.cache import cache
+
+    from .views import _login_fail_key
+
+    idents = {
+        str(getattr(user, field, '') or '').strip()
+        for field in (getattr(user, 'USERNAME_FIELD', 'username'), 'username', 'email')
+    }
+    cache.delete_many([_login_fail_key(i) for i in idents if i])
+
+
 @api_view(['POST'])
 @permission_classes([AllowAny])
 @throttle_classes([PasswordResetConfirmScopedThrottle])
@@ -114,4 +127,5 @@ def password_reset_confirm(request):
     user.set_password(new_password)
     user.save(update_fields=['password'])
     _blacklist_outstanding_tokens(user)
+    _clear_login_lockout(user)
     return Response({'message': 'הסיסמה עודכנה בהצלחה. אפשר להתחבר עם הסיסמה החדשה.'})
