@@ -677,8 +677,15 @@ _PAYME_SANDBOX_HOSTS = (
     'sandbox.payme.io',
 )
 _raw_payme_api_url = (os.environ.get('PAYME_API_URL') or '').strip().rstrip('/')
+# Staging only: a separate Render stack may run DEBUG=False against the PayMe sandbox.
+# Never set this on the production service.
+_PAYME_ALLOW_SANDBOX = (os.environ.get('PAYME_ALLOW_SANDBOX') or '').strip().lower() in ('1', 'true', 'yes')
 if not DEBUG:
-    if _raw_payme_api_url and any(host in _raw_payme_api_url for host in _PAYME_SANDBOX_HOSTS):
+    if (
+        _raw_payme_api_url
+        and not _PAYME_ALLOW_SANDBOX
+        and any(host in _raw_payme_api_url for host in _PAYME_SANDBOX_HOSTS)
+    ):
         raise ImproperlyConfigured(
             'PAYME_API_URL points at a sandbox/test host while DEBUG=False. '
             'Set the live PayMe API URL for production.'

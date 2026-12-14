@@ -607,13 +607,13 @@ class Ticket(models.Model):
     # PDF file (raw storage on Cloudinary — see _ticket_pdf_storage / settings.STORAGES)
     pdf_file = models.FileField(
         upload_to=ticket_pdf_upload_to,
-        storage=_ticket_pdf_storage(),
+        storage=_ticket_pdf_storage,
         help_text="Upload the PDF ticket file (can contain multiple tickets)",
     )
     
     receipt_file = models.FileField(
         upload_to=ticket_receipt_upload_to,
-        storage=_ticket_receipt_storage(),
+        storage=_ticket_receipt_storage,
         blank=True,
         null=True,
         help_text='Optional proof of purchase / receipt file',
@@ -1923,7 +1923,7 @@ class PayMeWebhookLog(models.Model):
     class Meta:
         ordering = ['-created_at']
         indexes = [
-            models.Index(fields=['-created_at', 'is_valid']),
+            models.Index(fields=['-created_at', 'is_valid'], name='users_payme_created_3c8a1d_idx'),
         ]
 
     def __str__(self):
@@ -1960,7 +1960,7 @@ class PayMeWebhookIdempotency(models.Model):
     class Meta:
         ordering = ['-created_at']
         indexes = [
-            models.Index(fields=['order', 'status']),
+            models.Index(fields=['order', 'status'], name='users_payme_idemp_ord_sts'),
         ]
 
     def __str__(self):
@@ -1989,8 +1989,8 @@ class SellerReminder(models.Model):
         unique_together = ('seller', 'ticket')
         ordering = ['-created_at']
         indexes = [
-            models.Index(fields=['seller', 'created_at']),
-            models.Index(fields=['ticket', 'created_at']),
+            models.Index(fields=['seller', 'created_at'], name='users_selle_seller__0ca1f0_idx'),
+            models.Index(fields=['ticket', 'created_at'], name='users_selle_ticket__4f1c2e_idx'),
         ]
 
     def __str__(self):
