@@ -167,7 +167,7 @@ const Navbar = () => {
           הגנת הקונה
         </Link>
         <Link to="/facebook-vs-tradetix" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
-          קבוצות פייסבוק מול <bdi>TradeTix</bdi>
+          <span>קבוצות פייסבוק מול <bdi>TradeTix</bdi></span>
         </Link>
       </div>
       <div className="nav-drawer-group" role="group" aria-labelledby="nav-grp-sell">

@@ -36,7 +36,7 @@
 .waitlist-modal-header {
   position: relative;
   flex: 0 0 auto;
-  padding: 1.15rem 3.25rem 0.85rem 1.15rem;
+  padding: 1.15rem 3.25rem 0.85rem;
   border-bottom: 1px solid #e2e8f0;
   background: #fff;
 }
@@ -132,21 +132,13 @@
 
 .waitlist-modal-date-chips {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.4rem;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  -webkit-overflow-scrolling: touch;
   padding-bottom: 0.35rem;
-  /* fade hint at the inline-end (left in RTL): more dates scroll in */
-  padding-inline-end: 1.5rem;
-  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 1.5rem);
-  mask-image: linear-gradient(to left, transparent 0, #000 1.5rem);
 }
 
 .waitlist-modal-date-chip {
   flex: 0 0 auto;
-  scroll-snap-align: start;
   min-height: 44px;
   padding: 0.4rem 0.75rem;
   border: 1px solid #d9e1f2;
