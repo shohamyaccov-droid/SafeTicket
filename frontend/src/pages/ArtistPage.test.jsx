@@ -69,4 +69,25 @@ describe('ArtistPage', () => {
     expect(artistAPI.getArtist).toHaveBeenCalled();
     expect(artistAPI.getArtistEvents).toHaveBeenCalled();
   });
+
+  it('shows an initial placeholder (no external image) and exactly one waitlist button', async () => {
+    artistAPI.getArtistEvents.mockResolvedValue({
+      data: [
+        { id: 12, slug: 'sold', name: 'אזל', date: '2099-09-02T20:00:00Z', venue: 'היכל', tickets_count: 0 },
+      ],
+    });
+    render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={['/artist/eyal-golan']}>
+          <Routes>
+            <Route path="/artist/:artistSlug" element={<ArtistPage />} />
+          </Routes>
+        </MemoryRouter>
+      </HelmetProvider>,
+    );
+    await screen.findByRole('heading', { level: 1, name: 'כרטיסים לאייל גולן' });
+    expect(screen.getByTestId('artist-initial')).toHaveTextContent('א');
+    expect(document.querySelector('img[src*="placeholder"]')).toBeNull();
+    expect(screen.getAllByRole('button', { name: /רשימת המתנה/ })).toHaveLength(1);
+  });
 });

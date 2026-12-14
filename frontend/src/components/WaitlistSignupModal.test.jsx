@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../context/AuthContext', () => ({
@@ -24,7 +24,11 @@ vi.mock('../hooks/useBodyScrollLock', () => ({
   useBodyScrollLock: () => {},
 }));
 
+vi.mock('../utils/ga4', () => ({ trackGa4Event: vi.fn() }));
+
 import WaitlistSignupModal from './WaitlistSignupModal';
+import { alertAPI } from '../services/api';
+import { trackGa4Event } from '../utils/ga4';
 
 afterEach(() => {
   cleanup();
@@ -50,5 +54,34 @@ describe('WaitlistSignupModal', () => {
 
     expect(screen.getByRole('button', { name: 'סגירה' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'הצטרף לרשימת המתנה' })).toBeInTheDocument();
+  });
+
+  it('fires waitlist_signup to GA4 only after a successful signup', async () => {
+    alertAPI.subscribeAlert.mockResolvedValueOnce({ data: {} });
+    render(
+      <WaitlistSignupModal
+        event={{ id: 187, name: 'NEXT', date: '2026-12-06T20:00:00+02:00' }}
+        onClose={vi.fn()}
+      />,
+    );
+    const box = screen.getAllByRole('checkbox').find((c) => !c.checked);
+    fireEvent.click(box);
+    fireEvent.click(screen.getAllByRole('button', { name: 'הצטרף לרשימת המתנה' })[0]);
+    await waitFor(() => expect(trackGa4Event).toHaveBeenCalledWith('waitlist_signup', expect.any(Object)));
+  });
+
+  it('does not fire waitlist_signup when the request fails', async () => {
+    trackGa4Event.mockClear();
+    alertAPI.subscribeAlert.mockRejectedValueOnce({ response: { data: { error: 'x' } } });
+    render(
+      <WaitlistSignupModal
+        event={{ id: 187, name: 'NEXT', date: '2026-12-06T20:00:00+02:00' }}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getAllByRole('checkbox').find((c) => !c.checked));
+    fireEvent.click(screen.getAllByRole('button', { name: 'הצטרף לרשימת המתנה' })[0]);
+    await waitFor(() => expect(alertAPI.subscribeAlert).toHaveBeenCalled());
+    expect(trackGa4Event).not.toHaveBeenCalled();
   });
 });

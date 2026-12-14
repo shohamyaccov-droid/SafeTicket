@@ -26,6 +26,32 @@ import {
 } from '../utils/artistSeo';
 import './ArtistEventsPage.css';
 
+function ArtistAvatar({ name, src }) {
+  const [failed, setFailed] = useState('');
+  const url = src ? getFullImageUrl(src) || '' : '';
+  const showImg = Boolean(url) && failed !== url;
+  if (showImg) {
+    return (
+      <img
+        src={url}
+        alt={name}
+        className="compact-artist-image"
+        width={72}
+        height={72}
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(url)}
+      />
+    );
+  }
+  const initial = Array.from(String(name || '').trim())[0] || '';
+  return (
+    <div className="compact-artist-image compact-artist-image--placeholder" data-testid="artist-initial" aria-hidden="true">
+      {initial}
+    </div>
+  );
+}
+
 const ArtistPage = () => {
   const { artistSlug, artistId } = useParams();
   const artistKey = artistSlug || artistId;
@@ -36,7 +62,6 @@ const ArtistPage = () => {
   const [loadError, setLoadError] = useState(null);
   const [retryKey, setRetryKey] = useState(0);
   const [showAlertModal, setShowAlertModal] = useState(false);
-  const [waitlistEvent, setWaitlistEvent] = useState(null);
 
   useEffect(() => {
     if (!artistKey) {
@@ -177,22 +202,7 @@ const ArtistPage = () => {
       </button>
 
       <header className="compact-artist-header">
-        <img
-          src={
-            getFullImageUrl(artist.image_url || artist.image) ||
-            `https://via.placeholder.com/400x300/0045af/ffffff?text=${encodeURIComponent(artistName)}`
-          }
-          alt={artistName}
-          className="compact-artist-image"
-          width={72}
-          height={72}
-          loading="lazy"
-          decoding="async"
-          onError={(e) => {
-            e.currentTarget.onerror = null;
-            e.currentTarget.src = `https://via.placeholder.com/400x300/0045af/ffffff?text=${encodeURIComponent(artistName)}`;
-          }}
-        />
+        <ArtistAvatar name={artistName} src={artist.image_url || artist.image} />
         <div className="compact-artist-header__text">
           <h1 className="compact-artist-name">{heading}</h1>
           {featuredBuyEvent ? (
@@ -268,17 +278,7 @@ const ArtistPage = () => {
                     </p>
                   </div>
                   {soldOut ? (
-                    <button
-                      type="button"
-                      className="event-waitlist-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setWaitlistEvent(event);
-                      }}
-                      onKeyDown={(e) => e.stopPropagation()}
-                    >
-                      הצטרף לרשימת המתנה
-                    </button>
+                    <span className="event-sold-out-label">אזלו הכרטיסים</span>
                   ) : (
                     <ChevronLeft className="event-row__chevron" size={20} strokeWidth={2.25} aria-hidden />
                   )}
@@ -300,13 +300,6 @@ const ArtistPage = () => {
           artist={artist}
           relatedEvents={upcomingEvents}
           onClose={() => setShowAlertModal(false)}
-        />
-      ) : null}
-      {waitlistEvent ? (
-        <WaitlistSignupModal
-          event={waitlistEvent}
-          relatedEvents={upcomingEvents}
-          onClose={() => setWaitlistEvent(null)}
         />
       ) : null}
     </article>

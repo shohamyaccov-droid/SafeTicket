@@ -6,6 +6,7 @@ import { toastError, toastSuccess } from '../utils/toast';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { formatEventDatePill } from '../utils/eventLocalTime';
 import { selectRelatedShowDates } from '../utils/eventSchedule';
+import { trackGa4Event } from '../utils/ga4';
 import MarketingConsentCheckbox from './MarketingConsentCheckbox';
 import PrivacyNoticeSnippet from './PrivacyNoticeSnippet';
 import './WaitlistSignupModal.css';
@@ -135,6 +136,10 @@ export default function WaitlistSignupModal({ event, artist, relatedEvents, onCl
       }
 
       await alertAPI.subscribeAlert(payload);
+      trackGa4Event('waitlist_signup', {
+        scope: isEventScope ? 'event' : payload.event ? 'events' : 'artist',
+        event_count: Array.isArray(payload.event_ids) ? payload.event_ids.length : 0,
+      });
       toastSuccess('נרשמתם לרשימת ההמתנה. נשלח לכם מייל כשיעלה כרטיס מתאים לאירוע.');
       onClose?.();
     } catch (err) {
