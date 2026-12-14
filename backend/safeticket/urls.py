@@ -143,13 +143,17 @@ urlpatterns = [
     path('llms.txt', llms_txt, name='llms_txt'),
     path('sitemap.xml', sitemap_xml, name='sitemap_xml'),
     path('admin/', admin.site.urls),
-    path('api-auth/', include('rest_framework.urls')),
     path('api/health/', health_check, name='health_check'),
     path('api/alerts/subscribe/', subscribe_ticket_alert, name='subscribe_ticket_alert'),
-    path('api/secret-run-seed-9988/', secret_run_seed_dummy_tickets, name='secret_run_seed_dummy_tickets'),
     path('api/payments/', include('users.payme_urls')),
     path('api/users/', include('users.urls')),
 ]
+
+# Dev-only hook (the view also checks DEBUG); never registered in production.
+if settings.DEBUG:
+    urlpatterns += [
+        path('api/secret-run-seed-9988/', secret_run_seed_dummy_tickets, name='secret_run_seed_dummy_tickets'),
+    ]
 
 # Dev: serve static from STATIC_ROOT. Media only from local disk (not Cloudinary).
 if settings.DEBUG:
