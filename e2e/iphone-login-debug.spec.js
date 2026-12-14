@@ -6,6 +6,11 @@
  */
 import { test, expect, devices } from '@playwright/test';
 
+/** Unique valid Israeli mobile number (register requires phone_number). */
+function uniqueIsraeliPhone() {
+  return `05${String(Date.now()).slice(-7)}${Math.floor(Math.random() * 10)}`.slice(0, 10);
+}
+
 const IPHONE_14 = devices['iPhone 14'];
 
 function trimSlash(s) {
@@ -13,7 +18,7 @@ function trimSlash(s) {
 }
 
 function apiOriginPattern() {
-  let raw = trimSlash(process.env.E2E_API_URL || 'https://safeticket-api.onrender.com');
+  let raw = trimSlash(process.env.E2E_API_URL || 'http://localhost:8000');
   raw = raw.replace(/\/?api\/?$/i, '');
   if (!/^https?:\/\//i.test(raw)) {
     raw = `https://${raw}`;
@@ -64,8 +69,8 @@ test.describe('iPhone Safari login debug', () => {
     page,
   }) => {
     test.setTimeout(300_000);
-    const DEFAULT_API = 'https://safeticket-api.onrender.com';
-    const DEFAULT_WEB = 'https://safeticket-web.onrender.com';
+    const DEFAULT_API = 'http://localhost:8000';
+    const DEFAULT_WEB = 'http://localhost:5173';
     const envBase = process.env.E2E_BASE_URL;
     const apiBase = trimSlash(process.env.E2E_API_URL || envBase || DEFAULT_API);
     let webBase = trimSlash(process.env.E2E_WEB_URL || envBase || DEFAULT_WEB);
@@ -74,16 +79,17 @@ test.describe('iPhone Safari login debug', () => {
     }
 
     const ts = Date.now();
-    const password = process.env.E2E_LOGIN_PASSWORD || 'IphoneLoginQA2026!';
+    const password = process.env.E2E_LOGIN_PASSWORD || `Qa-${ts}-aA1!`;
     const email = process.env.E2E_LOGIN_EMAIL || `iphone_login_${ts}@e2e.local`;
 
     await page.goto(`${webBase}/register`, { waitUntil: 'domcontentloaded', timeout: 180_000 });
-    await expect(page.locator('#email')).toBeVisible({ timeout: 90_000 });
-    await page.locator('#first_name').fill('iPhone');
-    await page.locator('#last_name').fill(`QA${ts}`);
-    await page.locator('#email').fill(email);
-    await page.locator('#password').fill(password);
-    await page.locator('#password2').fill(password);
+    await expect(page.locator('#register-email')).toBeVisible({ timeout: 90_000 });
+    await page.locator('#register-first_name').fill('iPhone');
+    await page.locator('#register-last_name').fill(`QA${ts}`);
+    await page.locator('#register-email').fill(email);
+    await page.locator('#register-phone_number').fill(uniqueIsraeliPhone());
+    await page.locator('#register-password').fill(password);
+    await page.locator('#register-password2').fill(password);
 
     const regPost = page.waitForResponse(
       (r) => r.url().includes('/users/register') && r.request().method() === 'POST',

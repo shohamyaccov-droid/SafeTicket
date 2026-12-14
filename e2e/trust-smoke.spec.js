@@ -5,7 +5,7 @@
  */
 import { test, expect } from '@playwright/test';
 
-const API_ORIGIN = (process.env.E2E_API_URL || 'https://safeticket-api.onrender.com').replace(/\/+$/, '');
+const API_ORIGIN = (process.env.E2E_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
 const BUSINESS_MARK = 'ע.פ. 213116213';
 
 const LEGAL_PAGES = [

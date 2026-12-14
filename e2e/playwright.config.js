@@ -1,7 +1,8 @@
 // @ts-check
 import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = process.env.E2E_BASE_URL || 'https://safeticket-api.onrender.com';
+// Default: local dev server. Production/live only when E2E_BASE_URL is set explicitly.
+const baseURL = (process.env.E2E_BASE_URL || 'http://localhost:5173').replace(/\/+$/, '');
 
 export default defineConfig({
   testDir: '.',

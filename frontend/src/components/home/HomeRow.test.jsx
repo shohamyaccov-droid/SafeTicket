@@ -48,6 +48,22 @@ describe('HomeRow', () => {
     expect(screen.getByLabelText('גלילה קדימה ברשימה')).toBeTruthy();
     expect(screen.getByText('לכולם').closest('a').getAttribute('href')).toBe('/last-minute');
   });
+
+  it('category tiles render an aria-hidden 28px icon per known category and none for unknown', () => {
+    const tiles = ['concert', 'football', 'basketball', 'standup', 'theater', 'festival', 'other'].map((id) => ({
+      key: id, label: id, href: `/?category=${id}`, icon: id,
+    }));
+    wrap(<HomeRow id="categories" title="קטגוריות" variant="tiles" items={tiles} />);
+    const links = screen.getAllByTestId('home-row-tile');
+    expect(links).toHaveLength(7);
+    links.slice(0, 6).forEach((a) => {
+      const svg = a.querySelector('svg.hr-tile__ic');
+      expect(svg).not.toBeNull();
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+      expect(svg.getAttribute('width')).toBe('28');
+    });
+    expect(links[6].querySelector('svg')).toBeNull();
+  });
 });
 
 describe('homeRowUtils', () => {

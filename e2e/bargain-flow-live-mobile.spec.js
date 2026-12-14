@@ -8,6 +8,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
+/** Unique valid Israeli mobile number (register requires phone_number). */
+function uniqueIsraeliPhone() {
+  return `05${String(Date.now()).slice(-7)}${Math.floor(Math.random() * 10)}`.slice(0, 10);
+}
+
 /** iPhone 13 geometry + UA on Chromium (WebKit optional in CI/local). */
 const IPHONE_13 = devices['iPhone 13'];
 test.use({
@@ -92,8 +97,8 @@ async function approveTicketViaApi(page, apiRoot, ticketId) {
 test.describe('Live bargain flow (mobile iPhone)', () => {
   test('register → seller → list → offer → accept → checkout; PDF on mobile', async ({ page }) => {
     test.setTimeout(600_000);
-    const DEFAULT_API = 'https://safeticket-api.onrender.com';
-    const DEFAULT_WEB = 'https://safeticket-web.onrender.com';
+    const DEFAULT_API = 'http://localhost:8000';
+    const DEFAULT_WEB = 'http://localhost:5173';
     const envBase = process.env.E2E_BASE_URL;
     const apiBase = trimSlash(process.env.E2E_API_URL || envBase || DEFAULT_API);
     let webBase = trimSlash(process.env.E2E_WEB_URL || envBase || DEFAULT_WEB);
@@ -105,10 +110,10 @@ test.describe('Live bargain flow (mobile iPhone)', () => {
       webBase = trimSlash(DEFAULT_WEB);
     }
     const apiRoot = `${apiBase}/api`;
-    const adminUser = process.env.E2E_ADMIN_USERNAME || 'qa_bot';
-    const adminPass = process.env.E2E_ADMIN_PASSWORD || 'SafeTicketQA2026!';
-    const buyerUser = process.env.E2E_BUYER_USERNAME || 'israeli_demo_buyer';
-    const buyerPass = process.env.E2E_BUYER_PASSWORD || 'DemoBuyer123!';
+    const adminUser = process.env.E2E_ADMIN_USERNAME || '';
+    const adminPass = process.env.E2E_ADMIN_PASSWORD || '';
+    const buyerUser = process.env.E2E_BUYER_USERNAME || '';
+    const buyerPass = process.env.E2E_BUYER_PASSWORD || '';
 
     const ts = Date.now();
     const regEmail = `e2e_mob_${ts}@e2e.local`;
@@ -120,12 +125,13 @@ test.describe('Live bargain flow (mobile iPhone)', () => {
 
     // --- Register (SPA UI, mobile) ---
     await page.goto(`${webBase}/register`, { waitUntil: 'domcontentloaded', timeout: 180_000 });
-    await expect(page.locator('#email')).toBeVisible({ timeout: 90_000 });
-    await page.locator('#first_name').fill('Mobile');
-    await page.locator('#last_name').fill(`E2E${ts}`);
-    await page.locator('#email').fill(regEmail);
-    await page.locator('#password').fill(newPass);
-    await page.locator('#password2').fill(newPass);
+    await expect(page.locator('#register-email')).toBeVisible({ timeout: 90_000 });
+    await page.locator('#register-first_name').fill('Mobile');
+    await page.locator('#register-last_name').fill(`E2E${ts}`);
+    await page.locator('#register-email').fill(regEmail);
+    await page.locator('#register-phone_number').fill(uniqueIsraeliPhone());
+    await page.locator('#register-password').fill(newPass);
+    await page.locator('#register-password2').fill(newPass);
     await page.getByRole('button', { name: 'הרשמה' }).click();
     await page.waitForURL((u) => !String(u.pathname).endsWith('/register'), { timeout: 180_000 });
 

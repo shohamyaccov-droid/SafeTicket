@@ -80,8 +80,8 @@ async function approveTicketViaApi(page, apiRoot, ticketId) {
 test.describe('Seller onboarding (live)', () => {
   test('buyer → upgrade modal → list → bargain → exact total', async ({ page }) => {
     test.setTimeout(600_000);
-    const DEFAULT_API = 'https://safeticket-api.onrender.com';
-    const DEFAULT_WEB = 'https://safeticket-web.onrender.com';
+    const DEFAULT_API = 'http://localhost:8000';
+    const DEFAULT_WEB = 'http://localhost:5173';
     const envBase = process.env.E2E_BASE_URL;
     const apiBase = trimSlash(process.env.E2E_API_URL || envBase || DEFAULT_API);
     let webBase = trimSlash(process.env.E2E_WEB_URL || envBase || DEFAULT_WEB);
@@ -93,10 +93,10 @@ test.describe('Seller onboarding (live)', () => {
       webBase = trimSlash(DEFAULT_WEB);
     }
     const apiRoot = `${apiBase}/api`;
-    const adminUser = process.env.E2E_ADMIN_USERNAME || 'qa_bot';
-    const adminPass = process.env.E2E_ADMIN_PASSWORD || 'SafeTicketQA2026!';
-    const buyerUser = process.env.E2E_BUYER_USERNAME || 'israeli_demo_buyer';
-    const buyerPass = process.env.E2E_BUYER_PASSWORD || 'DemoBuyer123!';
+    const adminUser = process.env.E2E_ADMIN_USERNAME || '';
+    const adminPass = process.env.E2E_ADMIN_PASSWORD || '';
+    const buyerUser = process.env.E2E_BUYER_USERNAME || '';
+    const buyerPass = process.env.E2E_BUYER_PASSWORD || '';
 
     const ts = Date.now();
     const newUser = `e2e_seller_${ts}`;
@@ -108,7 +108,7 @@ test.describe('Seller onboarding (live)', () => {
 
     await page.goto(`${webBase}/login`, { waitUntil: 'domcontentloaded' });
     const reg = await page.evaluate(
-      async ({ ar, username, email, password }) => {
+      async ({ ar, username, email, password, phone }) => {
         const csrfR = await fetch(`${ar}/users/csrf/`, { credentials: 'include' });
         const csrfD = await csrfR.json().catch(() => ({}));
         const token = csrfD.csrfToken || '';
@@ -125,12 +125,19 @@ test.describe('Seller onboarding (live)', () => {
             password,
             password2: password,
             role: 'buyer',
+            phone_number: phone,
           }),
         });
         const j = await r.json().catch(() => ({}));
         return { status: r.status, user: j.user };
       },
-      { ar: apiRoot, username: newUser, email: newEmail, password: newPass }
+      {
+        ar: apiRoot,
+        username: newUser,
+        email: newEmail,
+        password: newPass,
+        phone: `05${String(Date.now()).slice(-7)}${Math.floor(Math.random() * 10)}`,
+      }
     );
     expect(reg.status, 'register 201').toBe(201);
     expect(reg.user?.role).toBe('buyer');

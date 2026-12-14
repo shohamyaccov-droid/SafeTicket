@@ -1498,7 +1498,7 @@ const Sell = () => {
                   <path d="M16 14.5c1.9.2 3.5 1.4 4.1 3.2" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
                 </svg>
               </span>
-              <span>קונים כבר מחכים ברשימת ההמתנה</span>
+              <span>קונים יכולים להירשם לעדכון כשעולה כרטיס</span>
             </li>
           </ul>
         </aside>

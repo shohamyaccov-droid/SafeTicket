@@ -237,8 +237,8 @@ test.describe('Live bargain flow', () => {
      * collectstatic bundle. If env points both web+API at the API host (common local shell export),
      * use the static site unless E2E_SPA_ON_API_HOST=1.
      */
-    const DEFAULT_API = 'https://safeticket-api.onrender.com';
-    const DEFAULT_WEB = 'https://safeticket-web.onrender.com';
+    const DEFAULT_API = 'http://localhost:8000';
+    const DEFAULT_WEB = 'http://localhost:5173';
     const envBase = process.env.E2E_BASE_URL;
     const apiBase = trimSlash(
       process.env.E2E_API_URL || envBase || DEFAULT_API
@@ -255,12 +255,12 @@ test.describe('Live bargain flow', () => {
       webBase = trimSlash(DEFAULT_WEB);
     }
     const apiRoot = `${apiBase}/api`;
-    const sellerUser = process.env.E2E_SELLER_USERNAME || 'israeli_demo_seller';
-    const sellerPass = process.env.E2E_SELLER_PASSWORD || 'DemoSeller123!';
-    const buyerUser = process.env.E2E_BUYER_USERNAME || 'israeli_demo_buyer';
-    const buyerPass = process.env.E2E_BUYER_PASSWORD || 'DemoBuyer123!';
-    const adminUser = process.env.E2E_ADMIN_USERNAME || 'qa_bot';
-    const adminPass = process.env.E2E_ADMIN_PASSWORD || 'SafeTicketQA2026!';
+    const sellerUser = process.env.E2E_SELLER_USERNAME || '';
+    const sellerPass = process.env.E2E_SELLER_PASSWORD || '';
+    const buyerUser = process.env.E2E_BUYER_USERNAME || '';
+    const buyerPass = process.env.E2E_BUYER_PASSWORD || '';
+    const adminUser = process.env.E2E_ADMIN_USERNAME || '';
+    const adminPass = process.env.E2E_ADMIN_PASSWORD || '';
 
     const pdfPath = path.join(os.tmpdir(), `safeticket-bargain-${Date.now()}.pdf`);
     fs.writeFileSync(pdfPath, MINIMAL_PDF, 'utf8');

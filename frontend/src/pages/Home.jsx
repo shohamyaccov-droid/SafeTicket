@@ -416,6 +416,7 @@ const Home = () => {
       ].map(([id, label]) => ({
         key: `cat-${id}`,
         label,
+        icon: id,
         href: `/?category=${id}`,
         onClick: (e) => openCategory(e, id),
       })),

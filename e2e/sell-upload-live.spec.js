@@ -10,9 +10,9 @@ const MINIMAL_PDF =
 
 test.describe('Live Sell flow', () => {
   test('login, sell form, attach PDF, submit — server accepts multipart', async ({ page }) => {
-    const user = process.env.E2E_USERNAME || 'qa_bot';
-    const password = process.env.E2E_PASSWORD || 'SafeTicketQA2026!';
-    const base = process.env.E2E_BASE_URL || 'https://safeticket-api.onrender.com';
+    const user = process.env.E2E_USERNAME || '';
+    const password = process.env.E2E_PASSWORD || '';
+    const base = process.env.E2E_BASE_URL || 'http://localhost:5173';
 
     const pdfPath = path.join(os.tmpdir(), `safeticket-e2e-${Date.now()}.pdf`);
     fs.writeFileSync(pdfPath, MINIMAL_PDF, 'utf8');
