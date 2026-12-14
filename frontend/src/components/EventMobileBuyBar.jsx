@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   buyerAllInFromTicket,
   currencySymbol,
@@ -23,6 +24,14 @@ export default function EventMobileBuyBar({
   onBuy,
   serviceFeePercent = null,
 }) {
+  const active = Boolean(ticket);
+  // Lets floating buttons (accessibility) lift above the bar. Display-only.
+  useEffect(() => {
+    if (!active || typeof document === 'undefined') return undefined;
+    document.body.classList.add('has-buybar');
+    return () => document.body.classList.remove('has-buybar');
+  }, [active]);
+
   if (!ticket) return null;
   const currency = resolveTicketCurrency(ticket);
   const withFee = serviceFeePercent != null && Number.isFinite(Number(serviceFeePercent));

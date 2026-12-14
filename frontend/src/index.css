@@ -3,6 +3,23 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Frank Ruhl Libre';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('./assets/fonts/frank-ruhl-libre-hebrew.woff2') format('woff2');
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: 'Frank Ruhl Libre';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('./assets/fonts/frank-ruhl-libre-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -291,4 +308,21 @@ textarea {
   textarea {
     font-size: max(16px, 1em);
   }
+}
+
+/* ---- Global focus ring (royal on light, sky on navy surfaces) ---- */
+:is(a, input, select, textarea, summary, [tabindex], [role='button']):focus-visible {
+  outline: 2px solid #1f3fa8;
+  outline-offset: 2px;
+}
+
+:is(.navbar, .nav-side-drawer, .footer, .home-lux, .event-details-container, .not-found-page, .cookie-banner)
+  :is(a, input, select, textarea, summary, button, [tabindex], [role='button']):focus-visible {
+  outline-color: #a9c8ff;
+}
+
+/* ---- Serif headings (Frank Ruhl Libre 500) on public pages; opt out with .no-serif ---- */
+main :is(h1, h2):not(.no-serif):not(.admin-dashboard-page *):not(.admin-verification-container *) {
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-weight: 500;
 }

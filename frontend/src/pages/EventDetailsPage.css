@@ -3632,3 +3632,16 @@ html.a11y-no-animations .event-details-container--map-sheet .venue-map-recede-ov
     box-shadow: none;
   }
 }
+
+/* ---- Event page, phones (<640px): one sticky bar instead of two ----
+   The map-sheet pages already pin a compact event strip under the navbar; stacking both ate ~115px.
+   Let the navbar scroll away there and pin the strip at the very top. Display-only. */
+@media (max-width: 639px) {
+  body:has(.event-details-container--map-sheet) .navbar {
+    position: static;
+  }
+
+  .event-details-container--map-sheet {
+    --event-nav-offset: 0px !important;
+  }
+}

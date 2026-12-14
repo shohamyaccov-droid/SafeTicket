@@ -6,6 +6,7 @@ import { offerAPI } from '../services/api';
 import { isAcceptedOfferCheckoutExpired } from '../utils/offerTimer';
 import { prefetchSellPage } from '../utils/routePrefetch';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { WHATSAPP_SUPPORT_HREF } from './FloatingWhatsApp';
 import './Navbar.css';
 
 /** First name when we have one; otherwise a short account label. */
@@ -18,6 +19,18 @@ function greetingDisplayName(user) {
   const local = raw.split('@')[0];
   return local || 'משתמש';
 }
+
+function greetingInitial(user) {
+  const name = greetingDisplayName(user);
+  const ch = Array.from(name)[0] || '?';
+  return ch.toLocaleUpperCase('he-IL');
+}
+
+const Logo = () => (
+  <>
+    Trade<span className="nav-logo-tix">Tix</span>
+  </>
+);
 
 const Navbar = () => {
   const { user, logout, loading } = useAuth();
@@ -121,11 +134,8 @@ const Navbar = () => {
 
   const drawerNavLinks = (
     <>
-      <Link to="/" className="nav-link nav-drawer-link" onClick={closeDrawer}>
-        בית
-      </Link>
       {user && (
-        <>
+        <div className="nav-drawer-group">
           <Link to="/dashboard" className="nav-link nav-link-personal nav-drawer-link" onClick={closeDrawer}>
             {offerCounts.acceptedOffers > 0 && <span className="nav-dot nav-dot-accepted" aria-hidden="true" />}
             {offerCounts.acceptedOffers === 0 && offerCounts.actionRequired > 0 && (
@@ -143,56 +153,80 @@ const Navbar = () => {
               </Link>
             </>
           )}
-        </>
+        </div>
       )}
-      <Link
-        to="/sell/new"
-        className="nav-link sell-btn nav-drawer-link"
-        onClick={closeDrawer}
-        onMouseEnter={prefetchSellPage}
-        onFocus={prefetchSellPage}
-      >
-        מכירת כרטיס
-      </Link>
-      <Link to="/contact" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
-        צור קשר
-      </Link>
-      <Link to="/how-it-works" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
-        איך זה עובד
-      </Link>
-      <Link to="/how-to-sell" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
-        איך למכור כרטיס להופעה
-      </Link>
-      <Link to="/faq" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
-        שאלות ותשובות
-      </Link>
-      <Link to="/safe-ticket-buying-guide" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
-        מדריך לקנייה בטוחה
-      </Link>
-      <Link to="/facebook-vs-tradetix" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
-        קבוצות פייסבוק מול TradeTix
-      </Link>
-      <Link to="/terms" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
-        תקנון
-      </Link>
-      <Link to="/privacy" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
-        פרטיות
-      </Link>
-      <Link to="/refunds" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
-        ביטולים והחזרים
-      </Link>
-      <Link to="/cancel-transaction" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
-        ביטול עסקה
-      </Link>
-      <Link to="/buyer-guarantee" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
-        הגנת הקונה
-      </Link>
-      <Link to="/about" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
-        אודות
-      </Link>
-      <Link to="/accessibility" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
-        נגישות
-      </Link>
+      <div className="nav-drawer-group" role="group" aria-labelledby="nav-grp-buy">
+        <p className="nav-drawer-group-label" id="nav-grp-buy">קנייה</p>
+        <Link to="/" className="nav-link nav-drawer-link" onClick={closeDrawer}>
+          בית
+        </Link>
+        <Link to="/safe-ticket-buying-guide" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+          מדריך לקנייה בטוחה
+        </Link>
+        <Link to="/buyer-guarantee" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+          הגנת הקונה
+        </Link>
+        <Link to="/facebook-vs-tradetix" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+          קבוצות פייסבוק מול <bdi>TradeTix</bdi>
+        </Link>
+      </div>
+      <div className="nav-drawer-group" role="group" aria-labelledby="nav-grp-sell">
+        <p className="nav-drawer-group-label" id="nav-grp-sell">מכירה</p>
+        <Link
+          to="/sell/new"
+          className="nav-link sell-btn nav-drawer-link"
+          onClick={closeDrawer}
+          onMouseEnter={prefetchSellPage}
+          onFocus={prefetchSellPage}
+        >
+          מכירת כרטיס
+        </Link>
+        <Link to="/how-to-sell" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+          איך למכור כרטיס להופעה
+        </Link>
+      </div>
+      <div className="nav-drawer-group" role="group" aria-labelledby="nav-grp-help">
+        <p className="nav-drawer-group-label" id="nav-grp-help">עזרה</p>
+        <Link to="/how-it-works" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+          איך זה עובד
+        </Link>
+        <Link to="/faq" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+          שאלות ותשובות
+        </Link>
+        <Link to="/contact" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+          צור קשר
+        </Link>
+        <a
+          href={WHATSAPP_SUPPORT_HREF}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="nav-link nav-link-static nav-drawer-link nav-drawer-whatsapp"
+          onClick={closeDrawer}
+        >
+          וואטסאפ
+        </a>
+        <Link to="/accessibility" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+          נגישות
+        </Link>
+      </div>
+      <div className="nav-drawer-group" role="group" aria-labelledby="nav-grp-legal">
+        <p className="nav-drawer-group-label" id="nav-grp-legal">משפטי</p>
+        <Link to="/terms" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+          תקנון
+        </Link>
+        <Link to="/privacy" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+          פרטיות
+        </Link>
+        <Link to="/refunds" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+          ביטולים והחזרים
+        </Link>
+        <Link to="/cancel-transaction" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+          ביטול עסקה
+        </Link>
+        <Link to="/about" className="nav-link nav-link-static nav-drawer-link" onClick={closeDrawer}>
+          אודות
+        </Link>
+      </div>
     </>
   );
 
@@ -207,7 +241,7 @@ const Navbar = () => {
           </div>
           <div className="nav-center-cluster">
             <Link to="/" className="nav-logo">
-              TradeTix
+              <Logo />
             </Link>
           </div>
           <div className="nav-left-cluster" aria-hidden />
@@ -252,8 +286,8 @@ const Navbar = () => {
           </button>
         </div>
         <div className="nav-center-cluster">
-          <Link to="/" className="nav-logo" onClick={closeDrawer}>
-            TradeTix
+          <Link to="/" className="nav-logo" onClick={closeDrawer} aria-label="TradeTix - דף הבית">
+            <Logo />
           </Link>
         </div>
         <div className="nav-left-cluster">
@@ -267,6 +301,7 @@ const Navbar = () => {
                 undefined
               }
             >
+              <span className="nav-user-initial" aria-hidden="true">{greetingInitial(user)}</span>
               <span className="nav-user-hello">שלום,</span>
               <span className="nav-user-name" dir="auto">{greetingDisplayName(user)}</span>
             </span>
@@ -313,10 +348,35 @@ const Navbar = () => {
           </button>
         </form>
 
+        {!user && (
+          <div className="nav-drawer-auth">
+            <button
+              type="button"
+              className="nav-drawer-auth-btn nav-drawer-auth-btn--primary"
+              onClick={() => {
+                closeDrawer();
+                openLogin();
+              }}
+            >
+              התחברות
+            </button>
+            <button
+              type="button"
+              className="nav-drawer-auth-btn"
+              onClick={() => {
+                closeDrawer();
+                openRegister();
+              }}
+            >
+              הרשמה
+            </button>
+          </div>
+        )}
+
         <nav className="nav-drawer-links">{drawerNavLinks}</nav>
 
         <div className="nav-drawer-user">
-          {user ? (
+          {user && (
             <>
               <Link to="/dashboard?tab=settings" className="nav-link user-greeting nav-drawer-link" onClick={closeDrawer}>
                 שלום, {greetingDisplayName(user)}
@@ -333,29 +393,6 @@ const Navbar = () => {
               )}
               <button type="button" onClick={handleLogout} className="logout-btn logout-btn--drawer">
                 התנתקות
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="nav-link nav-drawer-link"
-                onClick={() => {
-                  closeDrawer();
-                  openLogin();
-                }}
-              >
-                התחברות
-              </button>
-              <button
-                type="button"
-                className="nav-link nav-drawer-link"
-                onClick={() => {
-                  closeDrawer();
-                  openRegister();
-                }}
-              >
-                הרשמה
               </button>
             </>
           )}

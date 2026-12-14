@@ -2,7 +2,7 @@ import { useScrollAway } from '../hooks/useScrollAway';
 import './FloatingWhatsApp.css';
 
 /** Dedicated TradeTix WhatsApp Business support link (pre-filled Hebrew greeting). */
-const WHATSAPP_SUPPORT_HREF =
+export const WHATSAPP_SUPPORT_HREF =
   'https://wa.me/972557214170?text=%D7%94%D7%99%D7%99+%D7%A6%D7%95%D7%95%D7%AA+TradeTix%2C+%D7%90%D7%A0%D7%99+%D7%A6%D7%A8%D7%99%D7%9A+%D7%A2%D7%96%D7%A8%D7%94...';
 
 /**

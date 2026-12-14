@@ -1,0 +1,119 @@
+/* 404 — navy, serif title, copper CTA. Brand: navy #040b1f, sky #a9c8ff, copper #a65d25 behind white text. */
+.not-found-page {
+  background: #040b1f;
+  color: #e6edfb;
+  min-height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem 6rem;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.not-found-inner {
+  width: 100%;
+  max-width: 34rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.not-found-code {
+  margin: 0;
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  color: #e0a06b;
+}
+
+.not-found-title {
+  margin: 0;
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-size: clamp(2rem, 7vw, 3rem);
+  font-weight: 500;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.not-found-text {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #c9d6f0;
+}
+
+.not-found-search {
+  display: flex;
+  width: 100%;
+  border: 1px solid rgba(169, 200, 255, 0.35);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.not-found-search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0.5rem 0.9rem;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  text-align: right;
+}
+
+.not-found-search-input::placeholder {
+  color: #a9b8d6;
+  opacity: 1;
+}
+
+.not-found-search-submit {
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border: none;
+  border-radius: 0;
+  background: #a65d25;
+  color: #fff;
+  font-weight: 700;
+}
+
+.not-found-search-submit:hover {
+  background: #8f4f1d;
+}
+
+.not-found-home-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.75rem 1.75rem;
+  border-radius: 2px;
+  background: #a65d25;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.not-found-home-link:hover {
+  background: #8f4f1d;
+  color: #fff;
+  text-decoration: none;
+}
+
+.not-found-page :is(a, input, button):focus-visible {
+  outline: 2px solid #a9c8ff;
+  outline-offset: 2px;
+}
+
+/* No light band between the 404 block and the navy footer */
+main:has(> .not-found-page),
+main:has(.not-found-page) {
+  background: #040b1f;
+}
+.not-found-page { min-height: calc(100vh - 64px); }

@@ -47,4 +47,18 @@ describe('EventMobileBuyBar', () => {
     );
     expect(screen.getByText('נשארו 2 כרטיסים בקבוצה הזו')).toBeInTheDocument();
   });
+
+  it('sets body.has-buybar while mounted with a ticket and clears it on unmount', () => {
+    const { unmount } = render(
+      <EventMobileBuyBar ticket={{ asking_price: '90.00', currency: 'ILS' }} onBuy={() => {}} />
+    );
+    expect(document.body.classList.contains('has-buybar')).toBe(true);
+    unmount();
+    expect(document.body.classList.contains('has-buybar')).toBe(false);
+  });
+
+  it('does not set body.has-buybar without a ticket', () => {
+    render(<EventMobileBuyBar ticket={null} onBuy={() => {}} />);
+    expect(document.body.classList.contains('has-buybar')).toBe(false);
+  });
 });

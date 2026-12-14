@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { openCookieSettings } from '../utils/cookieConsent';
 import {
@@ -13,24 +14,58 @@ import {
 } from '../config/legalConfig';
 import './Footer.css';
 
+const DESKTOP_QUERY = '(min-width: 769px)';
+
+/** True on desktop (columns always open); on mobile the link columns are collapsed accordions. */
+function useIsDesktopFooter() {
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window === 'undefined' || typeof window.matchMedia !== 'function'
+      ? true
+      : window.matchMedia(DESKTOP_QUERY).matches
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return undefined;
+    const mq = window.matchMedia(DESKTOP_QUERY);
+    const onChange = () => setIsDesktop(mq.matches);
+    onChange();
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+  return isDesktop;
+}
+
+/* eslint-disable-next-line react/prop-types -- small local component */
+const FooterColumn = ({ title, isDesktop, children }) => (
+  <details className="footer-section footer-column" open={isDesktop}>
+    <summary
+      className="footer-column__summary"
+      tabIndex={isDesktop ? -1 : undefined}
+      onClick={isDesktop ? (e) => e.preventDefault() : undefined}
+    >
+      <h3>{title}</h3>
+    </summary>
+    {children}
+  </details>
+);
+
 const Footer = () => {
+  const isDesktop = useIsDesktopFooter();
   return (
     <footer className="footer">
       <div className="footer-container">
         <div className="footer-content">
           <div className="footer-section">
-            <h3>{BUSINESS_NAME}</h3>
+            <h3><bdi>{BUSINESS_NAME}</bdi></h3>
             <p>
-              {BUSINESS_NAME} — זירת תיווך מאובטחת לכרטיסים יד שנייה בישראל (שוק משני בין אנשים פרטיים; האתר אינו הקופה הראשית ואינו מפיק האירועים). הכסף נשמר בנאמנות ומשתחרר למוכר {ESCROW_RELEASE_HOURS} שעות לאחר תום האירוע.
+              <bdi>{BUSINESS_NAME}</bdi> — זירת תיווך מאובטחת לכרטיסים יד שנייה בישראל (שוק משני בין אנשים פרטיים; האתר אינו הקופה הראשית ואינו מפיק האירועים). הכסף נשמר בנאמנות ומשתחרר למוכר {ESCROW_RELEASE_HOURS} שעות לאחר תום האירוע.
             </p>
             <p className="footer-entity">
-              מפעיל האתר: {BUSINESS_NAME} ({BUSINESS_STATUS}, ע.פ. {BUSINESS_ID}) · {BUSINESS_LOCATION} · {SUPPORT_EMAIL} · וואטסאפ:{' '}
-              <a href={SUPPORT_WHATSAPP_URL}>{SUPPORT_WHATSAPP_DISPLAY}</a> · אתר שומר שבת.
+              מפעיל האתר: <bdi>{BUSINESS_NAME}</bdi> ({BUSINESS_STATUS}, ע.פ. <bdi dir="ltr">{BUSINESS_ID}</bdi>) · {BUSINESS_LOCATION} · <bdi dir="ltr">{SUPPORT_EMAIL}</bdi> · וואטסאפ:{' '}
+              <a href={SUPPORT_WHATSAPP_URL}><bdi dir="ltr">{SUPPORT_WHATSAPP_DISPLAY}</bdi></a> · אתר שומר שבת.
             </p>
           </div>
 
-          <div className="footer-section">
-            <h3>שירות לקוחות</h3>
+          <FooterColumn title="שירות לקוחות" isDesktop={isDesktop}>
             <ul>
               <li>
                 <Link to="/how-it-works">איך זה עובד</Link>
@@ -45,7 +80,7 @@ const Footer = () => {
                 <Link to="/safe-ticket-buying-guide">מדריך לקנייה בטוחה</Link>
               </li>
               <li>
-                <Link to="/facebook-vs-tradetix">קבוצות פייסבוק מול TradeTix</Link>
+                <Link to="/facebook-vs-tradetix">קבוצות פייסבוק מול <bdi>TradeTix</bdi></Link>
               </li>
               <li>
                 <Link to="/contact">צור קשר</Link>
@@ -54,10 +89,9 @@ const Footer = () => {
                 <Link to="/buyer-guarantee">הגנת הקונה</Link>
               </li>
             </ul>
-          </div>
+          </FooterColumn>
 
-          <div className="footer-section">
-            <h3>מידע משפטי</h3>
+          <FooterColumn title="מידע משפטי" isDesktop={isDesktop}>
             <ul>
               <li>
                 <Link to="/terms">תקנון ותנאי שימוש</Link>
@@ -84,10 +118,9 @@ const Footer = () => {
                 <Link to="/contact">צור קשר</Link>
               </li>
             </ul>
-          </div>
+          </FooterColumn>
 
-          <div className="footer-section">
-            <h3>פעולות</h3>
+          <FooterColumn title="פעולות" isDesktop={isDesktop}>
             <ul>
               <li>
                 <Link to="/sell/new">מכור כרטיסים</Link>
@@ -105,12 +138,12 @@ const Footer = () => {
                 <Link to="/venues">אולמות והיכלים</Link>
               </li>
             </ul>
-          </div>
+          </FooterColumn>
         </div>
 
         <div className="footer-bottom">
           <p className="footer-secondary-disclaimer">{PAYMENT_SERVICES_EXEMPTION_NOTICE}</p>
-          <p>&copy; {new Date().getFullYear()} TradeTix. כל הזכויות שמורות.</p>
+          <p>&copy; {new Date().getFullYear()} <bdi>TradeTix</bdi>. כל הזכויות שמורות.</p>
           <p>
             <button type="button" className="footer-cookie-settings" onClick={openCookieSettings}>
               הגדרות עוגיות

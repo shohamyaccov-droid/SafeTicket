@@ -53,10 +53,10 @@
   width: min(280px, calc(100vw - 2rem));
   background: #fff;
   color: #0f172a;
-  border-radius: 14px;
-  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.22);
+  border-radius: 3px;
+  box-shadow: 0 8px 24px rgba(4, 11, 31, 0.18);
   padding: 0.85rem 0.9rem 0.7rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d9e1f2;
 }
 
 .a11y-widget__head {
@@ -82,9 +82,12 @@
 .a11y-widget__close {
   background: none;
   border: none;
-  color: #0045af;
+  color: #1f3fa8;
   font-weight: 600;
-  padding: 0.25rem 0.35rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.25rem 0.6rem;
+  border-radius: 3px;
 }
 
 .a11y-widget__actions {
@@ -100,9 +103,9 @@
   text-align: right;
   border: 1px solid #e2e8f0;
   background: #f8fafc;
-  border-radius: 8px;
+  border-radius: 3px;
   padding: 0.55rem 0.7rem;
-  min-height: 42px;
+  min-height: 44px;
   color: #0f172a;
 }
 
@@ -180,6 +183,7 @@ html.a11y-no-animations *::after {
     right: calc(0.75rem + env(safe-area-inset-right, 0px));
   }
 
+  body.has-buybar .a11y-widget,
   html:has(.event-mobile-buy-bar) .a11y-widget {
     bottom: calc(var(--tt-cookie-offset, 0px) + 6.25rem + env(safe-area-inset-bottom, 0px));
   }
@@ -195,18 +199,8 @@ html.a11y-no-animations *::after {
     bottom: 52px;
   }
 
-  /* Tucks away while scrolling down so it never sits over cards or CTAs; returns on scroll-up or idle */
-  .a11y-widget {
-    transition: opacity 0.22s ease, transform 0.22s ease;
-  }
-
+  /* Legal requirement: the accessibility button is never hidden while scrolling. */
   .a11y-widget--away {
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(1rem) scale(0.92);
-  }
-
-  .a11y-widget--away:focus-within {
     opacity: 1;
     pointer-events: auto;
     transform: none;
@@ -226,6 +220,7 @@ html.tt-scroll-lock .a11y-widget {
     right: calc(0.5rem + env(safe-area-inset-right, 0px));
   }
 
+  body.has-buybar .a11y-widget,
   html:has(.event-mobile-buy-bar) .a11y-widget {
     bottom: calc(var(--tt-cookie-offset, 0px) + 6.75rem + env(safe-area-inset-bottom, 0px));
   }

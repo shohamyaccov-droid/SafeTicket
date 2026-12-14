@@ -25,9 +25,16 @@
 }
 
 .cookie-banner a {
-  color: #bfdbfe;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 0.35rem;
+  color: #a9c8ff;
   font-weight: 700;
   white-space: nowrap;
+  vertical-align: middle;
 }
 
 .cookie-banner__actions {
@@ -40,7 +47,7 @@
 .cookie-banner__secondary {
   min-height: 44px;
   padding: 0.4rem 1rem;
-  border-radius: 10px;
+  border-radius: 2px;
   font-size: 0.9375rem;
   font-weight: 800;
   font-family: inherit;
@@ -72,11 +79,11 @@
   }
 }
 
-/* Small phones: one short line + two small buttons (about 12% of a 375x667 screen). */
+/* Small phones: short text + two 44px buttons. */
 @media (max-width: 480px) {
   .cookie-banner {
-    gap: 0.3rem;
-    padding-top: 0.4rem;
+    gap: 0.15rem;
+    padding-top: 0.25rem;
     padding-bottom: calc(0.4rem + env(safe-area-inset-bottom, 0px));
   }
 
@@ -84,22 +91,19 @@
     flex: 1 1 100%;
     font-size: 0.8125rem;
     line-height: 1.3;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .cookie-banner__primary,
   .cookie-banner__secondary {
-    min-height: 36px;
+    min-height: 44px;
     padding: 0.2rem 0.75rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 }
 
 @media (max-width: 360px) {
   .cookie-banner__text {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
 }
 
