@@ -63,7 +63,8 @@
 
 .form-group input:focus,
 .form-group select:focus {
-  outline: none;
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
   border-color: var(--primary-blue);
   box-shadow: 0 0 0 3px rgba(0, 69, 175, 0.12);
   transition: box-shadow 0.2s ease, border-color 0.2s ease;

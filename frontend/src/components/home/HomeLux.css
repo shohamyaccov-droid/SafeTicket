@@ -94,8 +94,9 @@
 .home-lux a:focus-visible,
 .home-lux button:focus-visible,
 .home-lux input:focus-visible {
-  outline: 2px solid var(--hl-acc);
+  outline: 2px solid #a9c8ff;
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px #0b1b4a;
 }
 .hl-hero a:focus-visible,
 .hl-hero button:focus-visible,

@@ -211,7 +211,8 @@
 }
 
 .quantity-select:focus {
-  outline: none;
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
   border-color: var(--primary-blue);
   box-shadow: 0 0 0 3px rgba(0, 69, 175, 0.1);
 }
@@ -372,7 +373,8 @@
 }
 
 .form-group input:focus {
-  outline: none;
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
   border-color: var(--primary-blue);
 }
 

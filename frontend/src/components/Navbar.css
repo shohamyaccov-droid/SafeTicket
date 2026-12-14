@@ -242,7 +242,13 @@
 }
 
 .nav-search-input:focus {
-  outline: none;
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
+}
+
+.nav-search-input:focus-visible {
+  outline: 2px solid var(--primary-blue);
+  outline-offset: -2px;
 }
 
 .nav-search-submit {
@@ -684,20 +690,15 @@ button.nav-drawer-link {
     gap: 0.28rem;
   }
 
+  /* Keep the visible word "מכירה" (no icon-only button); drop the "+" badge to save width. */
   .nav-sell-cta-inline {
-    padding: 0;
-    width: 44px;
+    padding: 0 0.6rem;
+    min-width: 44px;
     justify-content: center;
   }
 
-  .nav-sell-cta-label-compact {
-    display: none;
-  }
-
   .nav-sell-cta-icon {
-    width: 18px;
-    height: 18px;
-    font-size: 0.85rem;
+    display: none;
   }
 
   .nav-drawer-toggle {

@@ -329,7 +329,7 @@
   margin: 1rem 0 0.5rem;
   padding: 0 0.15rem;
   text-align: center;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   line-height: 1.5;
   font-weight: 400;
   color: rgba(148, 163, 184, 0.92);
@@ -339,7 +339,7 @@
 @media (max-width: 768px) {
   .buyer-guarantee__disclaimer {
     margin: 0.45rem 0 0.15rem;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     line-height: 1.45;
     color: rgba(203, 213, 225, 0.88);
   }

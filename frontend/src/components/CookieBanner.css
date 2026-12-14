@@ -72,6 +72,37 @@
   }
 }
 
+/* Small phones: one short line + two small buttons (about 12% of a 375x667 screen). */
+@media (max-width: 480px) {
+  .cookie-banner {
+    gap: 0.3rem;
+    padding-top: 0.4rem;
+    padding-bottom: calc(0.4rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .cookie-banner__text {
+    flex: 1 1 100%;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cookie-banner__primary,
+  .cookie-banner__secondary {
+    min-height: 36px;
+    padding: 0.2rem 0.75rem;
+    font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .cookie-banner__text {
+    font-size: 0.75rem;
+  }
+}
+
 @media (min-width: 900px) {
   .cookie-banner {
     flex-wrap: nowrap;

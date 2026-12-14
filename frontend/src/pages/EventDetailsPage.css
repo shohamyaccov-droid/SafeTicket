@@ -505,7 +505,8 @@ a.event-hero-artist:hover {
 }
 
 .price-input:focus {
-  outline: none;
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
   border-color: var(--primary-blue);
   box-shadow: 0 0 0 2px rgba(0, 69, 175, 0.1);
 }
@@ -527,7 +528,8 @@ a.event-hero-artist:hover {
 }
 
 .filter-select:focus {
-  outline: none;
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
   border-color: var(--primary-blue);
   box-shadow: 0 0 0 2px rgba(0, 69, 175, 0.1);
 }
@@ -577,7 +579,8 @@ a.event-hero-artist:hover {
 }
 
 .sort-select:focus {
-  outline: none;
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
   border-color: var(--primary-blue);
   box-shadow: 0 0 0 2px rgba(0, 69, 175, 0.1);
 }
@@ -1917,7 +1920,8 @@ a.event-hero-artist:hover {
 }
 
 .custom-offer-input:focus {
-  outline: none;
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
   border-color: var(--primary-blue);
   box-shadow: 0 0 0 3px rgba(0, 69, 175, 0.1);
 }

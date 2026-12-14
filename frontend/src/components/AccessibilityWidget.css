@@ -217,3 +217,23 @@ html.tt-scroll-lock .a11y-widget {
   visibility: hidden;
   pointer-events: none;
 }
+
+/* Small phones: both floating buttons share the right edge, stacked (accessibility lowest and always
+   reachable, WhatsApp above it), and sit above the cookie banner and the event page buy bar. */
+@media (max-width: 480px) {
+  .a11y-widget {
+    bottom: calc(var(--tt-cookie-offset, 0px) + 0.5rem + env(safe-area-inset-bottom, 0px));
+    right: calc(0.5rem + env(safe-area-inset-right, 0px));
+  }
+
+  html:has(.event-mobile-buy-bar) .a11y-widget {
+    bottom: calc(var(--tt-cookie-offset, 0px) + 5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Legal requirement: never auto-hide the accessibility button on small phones. */
+  .a11y-widget--away {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+}

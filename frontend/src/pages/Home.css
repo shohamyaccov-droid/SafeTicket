@@ -461,7 +461,6 @@ html.a11y-no-animations .hero-light-veil__orb {
   transition: all 0.3s ease;
   direction: rtl;
   font-family: 'Assistant', 'Heebo', sans-serif;
-  outline: none;
 }
 
 .hero-search-input:focus {
@@ -683,7 +682,6 @@ html.a11y-no-animations .hero-light-veil__orb {
   transition: all 0.3s ease;
   cursor: pointer;
   direction: rtl;
-  outline: none;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -878,7 +876,6 @@ html.a11y-no-animations .hero-light-veil__orb {
   transition: all 0.3s ease;
   cursor: pointer;
   direction: rtl;
-  outline: none;
   border: 1px solid #e5e7eb;
 }
 

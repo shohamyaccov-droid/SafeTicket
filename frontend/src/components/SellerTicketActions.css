@@ -177,7 +177,8 @@
 }
 
 .price-input-field:focus {
-  outline: none;
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
   background: #ffffff;
   color: #1f2937;
 }

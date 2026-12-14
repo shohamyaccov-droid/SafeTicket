@@ -553,7 +553,8 @@
   z-index: 1;
 }
 .tk-stretch:focus-visible {
-  outline: none;
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
 }
 .tk-stretch:focus-visible::after {
   outline: 3px solid #1d4ed8;
