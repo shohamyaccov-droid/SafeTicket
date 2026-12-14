@@ -82,6 +82,20 @@ export function formatListingAmountForCurrency(price, iso = 'ILS') {
   }).format(numPrice);
 }
 
+/** Whole units when the amount is whole, otherwise exactly 2 decimals (e.g. 96.30). */
+export function formatExactAmountForCurrency(price, iso = 'ILS') {
+  const numPrice = typeof price === 'string' ? parseFloat(price) : Number(price);
+  if (!Number.isFinite(numPrice)) return '0';
+  const cents = Math.round(numPrice * 100);
+  const whole = cents % 100 === 0;
+  const locale = String(iso || 'ILS').toUpperCase() === 'ILS' ? 'he-IL' : 'en-US';
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+    useGrouping: false,
+  }).format(cents / 100);
+}
+
 /** Symbol + listing amount (whole units). */
 export function formatListingMoney(amount, iso = 'ILS') {
   return `${currencySymbol(iso)}${formatListingAmountForCurrency(amount, iso)}`;
@@ -121,7 +135,8 @@ export function buyerAllInFromTicket(ticket, serviceFeePercent = BUYER_SERVICE_F
   return {
     ...charge,
     currency: cur,
-    formattedTotal: formatListingAmountForCurrency(charge.totalAmount, cur),
+    // Exact amount the buyer is charged: never round a fee-inclusive price down.
+    formattedTotal: formatExactAmountForCurrency(charge.totalAmount, cur),
   };
 }
 

@@ -1,3 +1,4 @@
+import { formatExactAmountForCurrency } from '../../utils/priceFormat';
 import { eventCategoryKey } from '../../utils/homeDiscover';
 
 const MONTHS_SHORT = ['ינו׳', 'פבר׳', 'מרץ', 'אפר׳', 'מאי', 'יוני', 'יולי', 'אוג׳', 'ספט׳', 'אוק׳', 'נוב׳', 'דצמ׳'];
@@ -55,7 +56,8 @@ export function eventStartingPrice(ev) {
     amount: Math.round(n),
     symbol,
     withFee,
-    text: `${symbol}${Math.round(n).toLocaleString('he-IL')}`,
+    // fee-inclusive prices are shown exactly (never rounded down below what is charged)
+    text: `${symbol}${withFee ? formatExactAmountForCurrency(n, 'ILS') : Math.round(n).toLocaleString('he-IL')}`,
   };
 }
 
