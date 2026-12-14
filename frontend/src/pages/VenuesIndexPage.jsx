@@ -7,6 +7,7 @@ import { VENUES_INDEX } from '../content/geoLandingSeo';
 import { staticPageBreadcrumbs } from '../content/staticPageMeta';
 import { GEO_VENUES, venuePath } from '../data/venuesGeo';
 import '../components/GeoLanding.css';
+import '../styles/page-lux.css';
 import './Terms.css';
 
 export default function VenuesIndexPage() {
@@ -21,7 +22,7 @@ export default function VenuesIndexPage() {
     })),
   };
   return (
-    <div className="terms-container geo-landing" dir="rtl">
+    <div className="terms-container page-lux page-lux--wide geo-landing" dir="rtl">
       <PageSeo
         title={VENUES_INDEX.title}
         description={VENUES_INDEX.description}

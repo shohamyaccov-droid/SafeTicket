@@ -1919,3 +1919,125 @@
   line-height: 1.5;
 }
 
+
+/* ── TradeTix lux pass: /sell/new ── */
+.sell-container {
+  padding-top: 0;
+  padding-inline: 0;
+  align-items: stretch;
+}
+.sell-container .listing-card {
+  border: 1px solid #d9e1f2;
+  border-radius: 3px;
+  box-shadow: none;
+}
+.ticket-upload-wizard > .listing-card {
+  width: calc(100% - 1.5rem);
+  margin: 0 auto 1.5rem;
+}
+.secure-listing-header h1,
+.sell-form-compact .secure-listing-header h1 {
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-size: clamp(1.75rem, 6vw, 2.25rem);
+  line-height: 1.2;
+  color: #040b1f;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.secure-listing-header svg {
+  color: #c9773a;
+}
+.sell-form-compact .listing-subtitle {
+  font-size: 1rem;
+}
+.sell-container .sell-trust-strip {
+  border-radius: 3px;
+  border: 1px solid #d9e1f2;
+  background: #f1ebdf;
+}
+.sell-container .sell-trust-strip__item {
+  border-radius: 3px;
+  border-color: #d9e1f2;
+  color: #040b1f;
+  background: #fff;
+}
+.sell-container .sell-trust-strip__icon {
+  color: #a65d25;
+}
+.sell-howto h2 {
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-size: 1.125rem;
+  color: #040b1f;
+}
+.sell-howto-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  padding-inline: 2px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.sell-howto-step {
+  min-width: 0;
+  padding: 10px 8px;
+  border: 1px solid #d9e1f2;
+  border-top: 2px solid #c9773a;
+  border-radius: 3px;
+  background: #fff;
+  text-align: right;
+}
+.sell-howto-step__num {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: #040b1f;
+  color: #fff;
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.sell-howto-step__details summary {
+  cursor: pointer;
+  min-height: 24px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #040b1f;
+  overflow-wrap: anywhere;
+}
+.sell-howto-step__details p {
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: #4a5572;
+}
+@media (max-width: 560px) {
+  .sell-howto-row {
+    grid-template-columns: 1fr;
+  }
+  .sell-howto-step {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    padding: 8px 12px;
+  }
+  .sell-howto-step__details {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+.missing-event-whatsapp-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  color: #1f3fa8;
+}
+.sell-container .error-message {
+  border-radius: 3px;
+}

@@ -183,7 +183,7 @@
   color: white;
   font-size: 0.7rem;
   font-weight: 700;
-  border-radius: 9px;
+  border-radius: 3px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -309,7 +309,7 @@
 .accepted-offer-profile-gate {
   margin-top: 0.35rem;
   padding: 0.65rem 0.75rem;
-  border-radius: 10px;
+  border-radius: 3px;
   background: rgba(255, 255, 255, 0.75);
   border: 1px solid rgba(185, 28, 28, 0.28);
 }
@@ -516,7 +516,7 @@
 /* Status Badges */
 .status-badge {
   padding: 0.4rem 0.8rem;
-  border-radius: 20px;
+  border-radius: 3px;
   font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
@@ -541,7 +541,7 @@
   color: #ea580c;
   border: 1px solid rgba(251, 146, 60, 0.4);
   padding: 0.4rem 0.8rem;
-  border-radius: 20px;
+  border-radius: 3px;
   font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
@@ -564,7 +564,7 @@
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: white;
   padding: 0.4rem 0.8rem;
-  border-radius: 20px;
+  border-radius: 3px;
   font-size: 0.85rem;
   font-weight: 700;
   box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
@@ -787,7 +787,7 @@
   width: 100%;
   min-height: 48px;
   font-size: 1.05rem;
-  border-radius: 10px;
+  border-radius: 3px;
   font-weight: 800;
 }
 
@@ -796,7 +796,7 @@
 .buyer-download-ticket-btn.primary-button {
   min-height: 48px;
   padding: 0.75rem 1rem;
-  border-radius: 10px;
+  border-radius: 3px;
   font-size: 1.05rem;
   flex: 1 1 auto;
 }
@@ -838,7 +838,7 @@
   min-height: 48px !important;
   padding: 0.75rem 1rem !important;
   font-size: 1.05rem !important;
-  border-radius: 10px !important;
+  border-radius: 3px !important;
 }
 
 .primary-button {
@@ -1034,7 +1034,7 @@
 .row-thumbnail {
   width: 40px;
   height: 40px;
-  border-radius: 6px;
+  border-radius: 3px;
   overflow: hidden;
   background: var(--bg-primary);
   flex-shrink: 0;
@@ -1077,7 +1077,7 @@
 .row-right .primary-button {
   height: 44px !important;
   width: 140px !important;
-  border-radius: 8px !important;
+  border-radius: 3px !important;
   display: flex !important;
   justify-content: center !important;
   align-items: center !important;
@@ -1109,7 +1109,7 @@
   min-width: 70px;
   padding: 0 0.75rem;
   border: none;
-  border-radius: 8px;
+  border-radius: 3px;
   background: #10b981;
   color: white;
   font-weight: 600;
@@ -1137,7 +1137,7 @@
   min-width: 36px;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: 3px;
   background: #ef4444;
   color: white;
   font-size: 1.1rem;
@@ -1677,7 +1677,7 @@
   border: 1px solid var(--primary-blue);
   background: transparent;
   color: var(--primary-blue);
-  border-radius: 8px;
+  border-radius: 3px;
   font-weight: 600;
   font-size: 0.85rem;
   cursor: pointer;
@@ -1790,7 +1790,7 @@
     height: 44px;
     width: 140px;
     border: none;
-    border-radius: 8px;
+    border-radius: 3px;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -1820,7 +1820,7 @@
     height: 44px;
     width: 44px;
     border: none;
-    border-radius: 8px;
+    border-radius: 3px;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -1897,7 +1897,7 @@
   }
 
   .enterprise-card.dashboard-compact-card {
-    border-radius: 12px;
+    border-radius: 3px;
   }
 
   .pending-verification-info {
@@ -1946,7 +1946,7 @@
   .dashboard-compact-row .row-thumbnail {
     width: 42px !important;
     height: 42px !important;
-    border-radius: 8px;
+    border-radius: 3px;
     flex-shrink: 0;
   }
 
@@ -2311,7 +2311,7 @@
 
 .modal-content {
   background: white;
-  border-radius: 12px;
+  border-radius: 3px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
   padding: 1.5rem;
   max-width: 420px;
@@ -2350,7 +2350,7 @@
 .modal-confirm-btn {
   flex: 1;
   padding: 0.7rem 1rem;
-  border-radius: 8px;
+  border-radius: 3px;
   font-weight: 600;
   cursor: pointer;
   border: none;
@@ -2386,7 +2386,7 @@
 .remove-listing-btn {
   padding: 0.4rem 0.6rem;
   font-size: 0.9rem;
-  border-radius: 6px;
+  border-radius: 3px;
   border: 1px solid #fecaca;
   background: #fef2f2;
   color: #991b1b;
@@ -2406,4 +2406,16 @@
 .remove-listing-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ── TradeTix lux pass ── */
+.dashboard-header h1 {
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1.15;
+  color: #040b1f;
+}
+.dashboard-container .section-title {
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  color: #040b1f;
 }

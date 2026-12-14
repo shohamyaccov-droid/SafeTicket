@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from '../utils/siteSeo';
 import { PUBLIC_SITE_ORIGIN } from '../utils/publicSite';
 import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '../config/geoConfig';
@@ -9,6 +9,7 @@ import { createListFetchAbort } from '../utils/listFetch';
 import { prefetchEventDetailsPage } from '../utils/routePrefetch';
 import EventsPageSkeleton from '../components/skeletons/EventsPageSkeleton';
 import EmptyState from '../components/EmptyState';
+import WaitlistSignupModal from '../components/WaitlistSignupModal';
 import {
   groupEventsByPerformer,
   eventCategoryKey,
@@ -78,6 +79,11 @@ function HomeSeo() {
   );
 }
 
+// Secondary rows may fail without hiding the page; only the main events request decides the error card.
+const softFetch = (promise) => Promise.resolve(promise)
+    .then((res) => res ?? { data: [] })
+    .catch(() => ({ data: [] }));
+
 const Home = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [events, setEvents] = useState([]);
@@ -90,6 +96,9 @@ const Home = () => {
   const [retryKey, setRetryKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') ?? '');
   const rootRef = useRef(null);
+  const typedQueryRef = useRef('');
+  const scrolledQueryRef = useRef('');
+  const [waitlistArtist, setWaitlistArtist] = useState(null);
   const [category, setCategory] = useState(() => validHomeCategory(searchParams.get('category')));
   const qFromUrl = searchParams.get('q') ?? '';
   const catFromUrl = searchParams.get('category');
@@ -105,6 +114,7 @@ const Home = () => {
     (value) => {
       setSearchQuery(value);
       const t = value.trim();
+      typedQueryRef.current = t;
       setSearchParams(t ? { q: t } : {}, { replace: true });
     },
     [setSearchParams]
@@ -126,13 +136,15 @@ const Home = () => {
           recommendedArtistsResponse,
         ] = await Promise.all([
           eventAPI.getEvents({ signal }),
-          eventAPI.getEvents({ signal, params: { last_minute: '1' } }),
-          eventAPI.getEvents({
-            signal,
-            params: { high_demand: '1', category: 'football,basketball' },
-          }),
-          artistAPI.getArtists({ signal }),
-          artistAPI.getArtists({ signal, params: { recommended: '1' } }),
+          softFetch(eventAPI.getEvents({ signal, params: { last_minute: '1' } })),
+          softFetch(
+            eventAPI.getEvents({
+              signal,
+              params: { high_demand: '1', category: 'football,basketball' },
+            }),
+          ),
+          softFetch(artistAPI.getArtists({ signal })),
+          softFetch(artistAPI.getArtists({ signal, params: { recommended: '1' } })),
         ]);
         if (cancelled) return;
 
@@ -434,11 +446,34 @@ const Home = () => {
     ];
   }, [inventoryEvents, seasonSportsDisplayEvents, musicPerformers, standupPerformers]);
 
+  const hasQuery = Boolean(searchQuery.trim());
   const featuredEvent = useMemo(() => pickFeaturedEvent(upcomingEvents), [upcomingEvents]);
   const mostWantedEvents = useMemo(
-    () => sortByDemand(inventoryEvents).filter((ev) => eventMatchesHomeCategory(ev, category)).slice(0, 8),
-    [inventoryEvents, category]
+    () => sortByDemand(inventoryEvents)
+      .filter((ev) => hasQuery || eventMatchesHomeCategory(ev, category))
+      .slice(0, hasQuery ? 24 : 8),
+    [inventoryEvents, category, hasQuery]
   );
+  const searchResultsCount = useMemo(() => {
+    if (!hasQuery) return 0;
+    const ids = new Set();
+    for (const e of [...inventoryEvents, ...seasonSportsDisplayEvents, ...lastMinuteDisplayEvents]) {
+      if (e?.id != null) ids.add(String(e.id));
+    }
+    const artistOnly = allPerformers.filter((g) => !g.events || g.events.length === 0).length;
+    return ids.size + artistOnly;
+  }, [hasQuery, inventoryEvents, seasonSportsDisplayEvents, lastMinuteDisplayEvents, allPerformers]);
+
+  // An artist named inside the query ("עומר אדם 2027") can still take a waitlist signup.
+  const queryArtist = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return null;
+    return (
+      (artists || []).find((a) => a?.id != null && String(a.name || '').trim() && q.includes(String(a.name).toLowerCase().trim())) ||
+      null
+    );
+  }, [artists, searchQuery]);
+
   const hasAnyContent =
     inventoryEvents.length > 0 || allPerformers.length > 0 || seasonSportsDisplayEvents.length > 0;
 
@@ -462,6 +497,26 @@ const Home = () => {
 
   useScrollProgress(rootRef);
 
+  // A query that arrives from the URL (navbar search, shared link) jumps to the results; typing here does not.
+  useEffect(() => {
+    if (!qFromUrl.trim()) {
+      scrolledQueryRef.current = '';
+      return;
+    }
+    if (loading || typedQueryRef.current === qFromUrl.trim()) return;
+    if (scrolledQueryRef.current === qFromUrl) return;
+    scrolledQueryRef.current = qFromUrl;
+    scrollToId('tickets');
+  }, [qFromUrl, loading]);
+
+  const clearSearchToAll = useCallback(() => {
+    typedQueryRef.current = '';
+    setSearchQuery('');
+    setSearchParams({}, { replace: true });
+    setCategory('all');
+    scrollToId('tickets');
+  }, [setSearchParams]);
+
   const goToResults = useCallback(() => scrollToId('tickets'), []);
   const pickCategory = useCallback(
     (id) => {
@@ -481,6 +536,7 @@ const Home = () => {
         category={category}
         onCategory={pickCategory}
         featured={featuredEvent}
+        compact={hasQuery}
       />
 
       <section id="tickets" className="hl-sec" aria-labelledby="hl-wanted-title">
@@ -518,6 +574,13 @@ const Home = () => {
               </button>
             ))}
           </div>
+          {hasQuery && !loading && !loadError ? (
+            <p className={`hl-results-line${searchResultsCount > 0 ? '' : ' visually-hidden'}`} role="status" aria-live="polite" data-testid="search-results-line">
+              {searchResultsCount > 0
+                ? `נמצאו ${searchResultsCount} תוצאות עבור "${searchQuery.trim()}"`
+                : `לא מצאנו אירועים עבור "${searchQuery.trim()}"`}
+            </p>
+          ) : null}
           {loading ? (
             <div className="hl-skel">
               <EventsPageSkeleton variant="home" />
@@ -540,6 +603,27 @@ const Home = () => {
                 </p>
                 <button type="button" className="home-retry-button" onClick={() => setRetryKey((k) => k + 1)}>
                   נסו שוב
+                </button>
+              </div>
+            </div>
+          ) : hasQuery && searchResultsCount === 0 ? (
+            <div className="hl-noresults" data-testid="search-no-results">
+              <p className="hl-noresults__title">לא מצאנו אירועים עבור &quot;{searchQuery.trim()}&quot;</p>
+              <p className="hl-noresults__text">
+                אפשר להשאיר פרטים ונעדכן כשיעלה כרטיס מתאים, או לעבור לכל האירועים.
+              </p>
+              <div className="hl-noresults__actions">
+                {queryArtist ? (
+                  <button type="button" className="hl-btn hl-btn--dark" onClick={() => setWaitlistArtist(queryArtist)}>
+                    הצטרפו לרשימת המתנה
+                  </button>
+                ) : (
+                  <Link to="/contact" className="hl-btn hl-btn--dark">
+                    הצטרפו לרשימת המתנה
+                  </Link>
+                )}
+                <button type="button" className="hl-btn hl-btn--line" onClick={clearSearchToAll}>
+                  לכל האירועים
                 </button>
               </div>
             </div>
@@ -599,6 +683,14 @@ const Home = () => {
             />
           ))}
         </section>
+      ) : null}
+
+      {waitlistArtist ? (
+        <WaitlistSignupModal
+          artist={waitlistArtist}
+          relatedEvents={upcomingEvents}
+          onClose={() => setWaitlistArtist(null)}
+        />
       ) : null}
 
       <HomeHowItWorks />

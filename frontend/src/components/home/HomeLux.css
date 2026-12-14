@@ -1177,3 +1177,39 @@ html.a11y-no-animations .home-lux .hl-sell__bg { transform: none; }
 html.a11y-no-animations .home-lux .hl-how { --h: 1; }
 html.a11y-no-animations .home-lux .hl-how__steps li { opacity: 1; transform: none; transition: none; }
 html.a11y-no-animations .home-lux .hl-how__steps::after { transition: none; }
+
+/* ---------- search feedback ---------- */
+.hl-results-line {
+  margin: 0 0 14px;
+  font: 500 15px/1.5 var(--hl-sans);
+  color: var(--hl-ink2);
+}
+.hl-noresults {
+  padding: 32px 16px;
+  text-align: center;
+  border: 1px solid var(--hl-line);
+  border-top: 2px solid var(--hl-cu);
+  border-radius: 3px;
+  background: #fff;
+}
+.hl-noresults__title {
+  margin: 0 0 6px;
+  font: 500 clamp(22px, 5vw, 28px) / 1.25 var(--hl-serif);
+  color: var(--hl-ink);
+  overflow-wrap: anywhere;
+}
+.hl-noresults__text {
+  margin: 0 0 18px;
+  font: 400 15px/1.55 var(--hl-sans);
+  color: var(--hl-ink2);
+}
+.hl-noresults__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+/* A query set: the pinned runway collapses to one screen so the results sit right under the search box. */
+.hl-sh.hl-sh--q {
+  height: var(--sh);
+}

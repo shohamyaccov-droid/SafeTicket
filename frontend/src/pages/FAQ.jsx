@@ -2,8 +2,10 @@ import { Link } from 'react-router-dom';
 import useBuyerServiceFeePercent from '../hooks/useBuyerServiceFeePercent';
 import { formatBuyerFeePercent } from '../services/pricingSettings';
 import PageSeo from '../components/PageSeo';
+import Bidi from '../components/Bidi';
 import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
 import faqCrawler from '../content/faq-crawler.json';
+import '../styles/page-lux.css';
 import './FAQ.css';
 
 const FEE_QUESTION = 'מהן העמלות?';
@@ -37,7 +39,7 @@ const FAQ = () => {
   const faqMeta = getStaticPageMeta('/faq');
 
   return (
-    <div className="faq-container">
+    <div className="faq-container page-lux page-lux--narrow">
       <PageSeo
         title={faqMeta.title}
         description={faqMeta.description}
@@ -46,16 +48,17 @@ const FAQ = () => {
         jsonLd={faqPageJsonLd(faqs)}
       />
       <header className="faq-header">
+        <span className="page-lux-kicker">עזרה</span>
         <h1>שאלות ותשובות</h1>
-        <p>{faqCrawler.intro}</p>
+        <p><Bidi>{faqCrawler.intro}</Bidi></p>
       </header>
 
       <div className="faq-list">
         {faqs.map((faq) => (
           <section key={faq.question} className="faq-item open">
-            <h2 className="faq-question-heading">{faq.question}</h2>
+            <h2 className="faq-question-heading"><Bidi>{faq.question}</Bidi></h2>
             <div className="faq-answer">
-              <p>{faq.answer}</p>
+              <p><Bidi>{faq.answer}</Bidi></p>
             </div>
           </section>
         ))}

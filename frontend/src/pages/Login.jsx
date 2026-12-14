@@ -27,6 +27,10 @@ const Login = () => {
           </button>
         </p>
       </section>
+      <p className="auth-trust">
+        <span className="auth-trust__seal" aria-hidden="true">T</span>
+        הכסף נשמר אצלנו עד אחרי האירוע
+      </p>
     </div>
   );
 };

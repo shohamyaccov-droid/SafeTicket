@@ -23,7 +23,7 @@ describe('TicketUploadWizard navigation', () => {
       </TicketUploadWizard>,
     );
     expect(screen.getByRole('link', { name: 'חזרה לעמוד הבית של TradeTix' })).toHaveAttribute('href', '/');
-    await user.click(screen.getByRole('button', { name: '← חזרה לשלב הקודם' }));
+    await user.click(screen.getByRole('button', { name: '→ חזרה לשלב הקודם' }));
     expect(onBack).toHaveBeenCalledWith(2);
   });
 
@@ -55,7 +55,7 @@ describe('TicketUploadWizard navigation', () => {
         <p>תוכן</p>
       </TicketUploadWizard>,
     );
-    expect(screen.queryByRole('button', { name: '← חזרה לשלב הקודם' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '→ חזרה לשלב הקודם' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'חזרה לעמוד הבית של TradeTix' })).toBeInTheDocument();
   });
 

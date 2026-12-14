@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useScrollAway } from '../hooks/useScrollAway';
 import './AccessibilityWidget.css';
@@ -41,6 +41,9 @@ function applyPrefs(prefs) {
  */
 export default function AccessibilityWidget() {
   const panelId = useId();
+  const titleId = useId();
+  const panelRef = useRef(null);
+  const fabRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [prefs, setPrefs] = useState(DEFAULT_PREFS);
 
@@ -62,11 +65,37 @@ export default function AccessibilityWidget() {
 
   useEffect(() => {
     if (!open) return undefined;
+    const fab = fabRef.current;
     const onKey = (e) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const panel = panelRef.current;
+      if (!panel) return;
+      const items = Array.from(panel.querySelectorAll('button:not([disabled]), a[href]'));
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!panel.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const firstItem = panelRef.current?.querySelector('button:not([disabled]), a[href]');
+    firstItem?.focus();
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      fab?.focus();
+    };
   }, [open]);
 
   const away = useScrollAway();
@@ -87,6 +116,7 @@ export default function AccessibilityWidget() {
       <div className={`a11y-widget${away && !open ? ' a11y-widget--away' : ''}`} dir="rtl">
         <button
           type="button"
+          ref={fabRef}
           className="a11y-widget__fab"
           aria-label="תפריט נגישות"
           aria-expanded={open}
@@ -107,12 +137,14 @@ export default function AccessibilityWidget() {
         {open ? (
           <div
             id={panelId}
+            ref={panelRef}
             className="a11y-widget__panel"
             role="dialog"
-            aria-label="תפריט נגישות"
+            aria-modal="true"
+            aria-labelledby={titleId}
           >
             <div className="a11y-widget__head">
-              <h2>תפריט נגישות</h2>
+              <h2 id={titleId}>תפריט נגישות</h2>
               <button type="button" className="a11y-widget__close" onClick={() => setOpen(false)}>
                 סגירה
               </button>

@@ -439,3 +439,15 @@
     max-width: 100%;
   }
 }
+
+/* ── TradeTix lux pass ── */
+.profile-header h1 {
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1.15;
+  color: #040b1f;
+}
+.user-info-card {
+  border-color: #d9e1f2;
+  box-shadow: none;
+}

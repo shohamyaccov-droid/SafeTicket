@@ -62,7 +62,7 @@
 .wallet-summary-card {
   background: #fff;
   border: 1px solid #e2e8f0;
-  border-radius: 20px;
+  border-radius: 3px;
   padding: 1.35rem 1.45rem;
   box-shadow: 0 16px 36px rgba(15, 23, 42, 0.08);
   display: flex;
@@ -153,7 +153,7 @@
 
 .wallet-table-wrap {
   overflow-x: auto;
-  border-radius: 12px;
+  border-radius: 3px;
   border: 1px solid #e2e8f0;
   background: #fff;
 }
@@ -236,7 +236,7 @@
   margin: 0 0 1.5rem;
   padding: 1rem 1.1rem;
   border: 1px solid #bfdbfe;
-  border-radius: 14px;
+  border-radius: 3px;
   background: #eff6ff;
 }
 
@@ -250,7 +250,7 @@
 
 .wallet-payout-banner-btn {
   border: none;
-  border-radius: 10px;
+  border-radius: 3px;
   background: #0045af;
   color: #fff;
   font-weight: 700;
@@ -290,4 +290,12 @@
     font-weight: 600;
     color: #64748b;
   }
+}
+
+/* ── TradeTix lux pass ── */
+.wallet-header h1 {
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1.15;
+  color: #040b1f;
 }

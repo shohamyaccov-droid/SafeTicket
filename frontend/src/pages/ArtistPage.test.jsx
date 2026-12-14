@@ -58,7 +58,7 @@ describe('ArtistPage', () => {
       screen.getByText('כאן תמצאו את כל המועדים, ההופעות והכרטיסים יד שנייה לאייל גולן. קנייה ומכירה מאובטחת.'),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'יש לך כרטיס מיותר? לחץ כאן כדי למכור אותו בטוח' }),
+      screen.getByRole('link', { name: 'יש לכם כרטיס? מכרו אותו בטוח' }),
     ).toHaveAttribute('href', '/how-it-works');
     expect(screen.getByText('בלומפילד')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'כרטיסים זמינים לאייל גולן' })).toHaveAttribute(

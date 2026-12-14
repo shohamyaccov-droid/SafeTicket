@@ -54,6 +54,7 @@ import {
   formatAmountForCurrency,
 } from '../utils/priceFormat';
 import BuyerListingPrice from '../components/BuyerListingPrice';
+import { formatExactAmountForCurrency } from '../utils/priceFormat';
 import { getFullImageUrl } from '../utils/formatters';
 import { toastError } from '../utils/toast';
 import { apiErrorMessageHe } from '../utils/apiErrors';
@@ -132,7 +133,7 @@ function heroStartingPrice(ev) {
   const n = Number(raw);
   if (raw == null || raw === '' || !Number.isFinite(n) || n <= 0) return '';
   const symbol = String(ev?.currency_symbol || '₪').trim() || '₪';
-  return `${symbol}${Math.round(n).toLocaleString('he-IL')}`;
+  return `${symbol}${formatExactAmountForCurrency(n, ev?.currency || 'ILS')}`;
 }
 
 /** Venue map link only when the API provides an http(s) URL. */

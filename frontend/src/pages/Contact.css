@@ -158,3 +158,88 @@
     padding: 1.5rem;
   }
 }
+
+/* ── TradeTix lux pass ── */
+.contact-container.page-lux {
+  padding-top: 28px;
+}
+.page-lux .contact-header {
+  text-align: right;
+  margin-bottom: 1.25rem;
+}
+.page-lux .contact-header h1 {
+  font-size: clamp(2rem, 6vw, 3rem);
+  color: #040b1f;
+  margin-bottom: 0.5rem;
+}
+.page-lux .contact-header p {
+  font-size: 1.0625rem;
+  color: #3d4866;
+  margin: 0;
+}
+.page-lux .contact-channels {
+  justify-content: flex-start;
+  margin: 0 0 1.25rem;
+}
+.page-lux .contact-channel {
+  border-radius: 3px;
+  border-color: #d9e1f2;
+  color: #1f3fa8;
+}
+.page-lux .contact-note {
+  margin: 0 0 1.25rem;
+  padding: 0.85rem 1rem;
+  background: #f1ebdf;
+  border: 1px solid #d9e1f2;
+  border-right: 3px solid #c9773a;
+  border-radius: 3px;
+  color: #2f3a58;
+  font-size: 0.9375rem;
+}
+.page-lux .contact-error {
+  border-radius: 3px;
+  background: #fdf1f1;
+  border-color: #f0c4c4;
+  border-right: 3px solid #b42318;
+  color: #a31d1d;
+}
+.page-lux .contact-success {
+  border-radius: 3px;
+}
+.page-lux .contact-form {
+  border: 1px solid #d9e1f2;
+  border-radius: 3px;
+  box-shadow: none;
+  padding: 1.25rem 1.1rem;
+}
+.page-lux .form-group input,
+.page-lux .form-group textarea {
+  min-height: 44px;
+  border-color: #b7c3df;
+  border-radius: 3px;
+}
+.page-lux .form-group input:focus,
+.page-lux .form-group textarea:focus {
+  outline: 2px solid #1f3fa8;
+  border-color: #1f3fa8;
+  box-shadow: 0 0 0 4px rgba(31, 63, 168, 0.18);
+}
+.page-lux .contact-submit-btn {
+  min-height: 48px;
+  background: #1f3fa8;
+  border-radius: 2px;
+}
+.page-lux .contact-submit-btn:hover:not(:disabled) {
+  background: #17348f;
+  transform: none;
+  box-shadow: none;
+}
+.page-lux .contact-submit-btn:disabled {
+  background: #6b7694;
+  opacity: 1;
+}
+@media (min-width: 768px) {
+  .page-lux .contact-form {
+    padding: 1.75rem;
+  }
+}

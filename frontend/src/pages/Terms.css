@@ -108,3 +108,104 @@
   text-align: right;
   vertical-align: top;
 }
+
+/* ── TradeTix lux pass: scoped to .page-lux (the 404 and other legacy users of this file are unaffected) ── */
+.terms-container.page-lux {
+  margin: 0 auto;
+  padding: 28px 18px 56px;
+  max-width: 760px;
+  font-family: 'Heebo', 'Assistant', system-ui, sans-serif;
+  color: #0a1430;
+}
+.page-lux .terms-card {
+  background: #fff;
+  padding: 20px 18px;
+  border: 1px solid #d9e1f2;
+  border-radius: 3px;
+  box-shadow: none;
+  line-height: 1.65;
+}
+.page-lux .terms-card h1 {
+  font-size: clamp(2rem, 6vw, 3rem);
+  margin: 0 0 12px;
+  color: #040b1f;
+  text-align: right;
+}
+.page-lux .terms-card h2 {
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-size: 1.375rem;
+  color: #040b1f;
+  margin: 2rem 0 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid #d9e1f2;
+}
+.page-lux .terms-card p,
+.page-lux .terms-card li {
+  color: #2f3a58;
+  font-size: 1rem;
+}
+.page-lux .terms-updated {
+  margin: 0 0 1.25rem;
+  color: #4a5572;
+  font-size: 0.9375rem;
+}
+.page-lux .terms-card strong {
+  color: #040b1f;
+}
+.page-lux .quotable-facts {
+  border: 0;
+  border-right: 3px solid #c9773a;
+  border-radius: 0;
+  background: transparent;
+  padding: 0.25rem 1rem 0.25rem 0;
+}
+.page-lux .quotable-facts h2 {
+  margin-top: 0;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.page-lux .how-it-works-cta {
+  border-top-color: #d9e1f2;
+}
+.page-lux .how-it-works-cta a {
+  display: inline-block;
+  padding: 0.6rem 0.2rem;
+}
+/* buyer-protection: one box only (the transparency strip above, the article below, no boxes inside) */
+.page-lux .terms-card--flat {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.page-lux .trust-transparency {
+  margin: 0 0 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.page-lux .trust-transparency__title {
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: #040b1f;
+}
+.page-lux .trust-transparency__card {
+  border-radius: 3px;
+  border-color: #d9e1f2;
+  background: #fff;
+}
+.page-lux .trust-transparency__value {
+  color: #1f3fa8;
+}
+@media (min-width: 768px) {
+  .terms-container.page-lux {
+    padding: 44px 24px 80px;
+  }
+  .page-lux .terms-card {
+    padding: 28px 30px;
+  }
+  .page-lux .terms-card--flat {
+    padding: 0;
+  }
+}

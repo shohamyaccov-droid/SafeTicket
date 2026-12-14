@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import useBuyerServiceFeePercent from '../hooks/useBuyerServiceFeePercent';
 import { formatBuyerFeePercent } from '../services/pricingSettings';
 import PageSeo from '../components/PageSeo';
+import Bidi from '../components/Bidi';
 import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
 import {
   BUSINESS_ID,
@@ -17,6 +18,7 @@ import {
   SUPPORT_EMAIL,
   SUPPORT_WHATSAPP_DISPLAY,
 } from '../config/legalConfig';
+import '../styles/page-lux.css';
 import './Terms.css';
 
 const TermsPage = () => {
@@ -25,7 +27,7 @@ const TermsPage = () => {
   const meta = getStaticPageMeta('/terms');
 
   return (
-    <div className="terms-container">
+    <div className="terms-container page-lux page-lux--narrow">
       <PageSeo
         title={meta.title}
         description={meta.description}
@@ -33,16 +35,17 @@ const TermsPage = () => {
         breadcrumbs={staticPageBreadcrumbs('/terms')}
       />
       <article className="terms-card">
-        <h1 className="terms-title">תקנון ותנאי שימוש — {BUSINESS_NAME}</h1>
-        <p style={{ textAlign: 'center', color: '#6b7280', marginBottom: '2rem' }}>
+        <span className="page-lux-kicker">מסמכים משפטיים</span>
+        <h1 className="terms-title">תקנון ותנאי שימוש — <bdi>{BUSINESS_NAME}</bdi></h1>
+        <p className="terms-updated">
           עודכן לאחרונה: {LAST_UPDATED_HE}
         </p>
 
         <section className="terms-section">
           <h2>1. כללי וזהות המפעיל</h2>
           <p>
-            השימוש באתר מותר לבני 18 ומעלה. המפעיל הוא {BUSINESS_NAME} ({BUSINESS_STATUS}, ע.פ. {BUSINESS_ID}), {BUSINESS_LOCATION}.
-            יצירת קשר: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>, וואטסאפ {SUPPORT_WHATSAPP_DISPLAY}.
+            השימוש באתר מותר לבני 18 ומעלה. המפעיל הוא <bdi>{BUSINESS_NAME}</bdi> ({BUSINESS_STATUS}, ע.פ. {BUSINESS_ID}), {BUSINESS_LOCATION}.
+            יצירת קשר: <a href={`mailto:${SUPPORT_EMAIL}`}><bdi>{SUPPORT_EMAIL}</bdi></a>, וואטסאפ <bdi>{SUPPORT_WHATSAPP_DISPLAY}</bdi>.
             גלישה, העלאת כרטיס או רכישה מהווים הסכמה לתקנון זה. במקרה של סתירה עם הוראת דין קוגנטית — תגבר הוראת הדין.
           </p>
         </section>
@@ -50,8 +53,8 @@ const TermsPage = () => {
         <section className="terms-section">
           <h2>2. מהות השירות ומעמד התיווך</h2>
           <p>
-            {BUSINESS_NAME} היא זירת תיווך טכנולוגית בין מוכרים פרטיים לקונים פרטיים בשוק המשני.
-            הסכם המכר של הכרטיס הוא בין המוכר לקונה. {BUSINESS_NAME} אינה הקופה הראשית, אינה מפיקת האירוע ואינה מנפיקת הכרטיס.
+            <bdi>{BUSINESS_NAME}</bdi> היא זירת תיווך טכנולוגית בין מוכרים פרטיים לקונים פרטיים בשוק המשני.
+            הסכם המכר של הכרטיס הוא בין המוכר לקונה. <bdi>{BUSINESS_NAME}</bdi> אינה הקופה הראשית, אינה מפיקת האירוע ואינה מנפיקת הכרטיס.
           </p>
         </section>
 
@@ -59,7 +62,7 @@ const TermsPage = () => {
           <h2>3. העלאת כרטיסים והצהרות המוכר</h2>
           <p>
             המוכר מצהיר שהכרטיס בבעלותו החוקית, מקורי, לא נמכר ולא יוצע במקביל במקום אחר, ושהמחיר המבוקש אינו עולה על המחיר הנקוב של הכרטיס, בהתאם לסעיף 194א לחוק העונשין (איסור ספסרות). לקונה מתווספת עמלת שירות של הפלטפורמה בלבד.
-            דיווח המס, ככל שחל, הוא באחריות המוכר בלבד. בדיקת המודעה לפני פרסום (עד 24 שעות) היא בדיקה טכנית בסיסית ואינה מעבירה את אחריות המוכר אל {BUSINESS_NAME}.
+            דיווח המס, ככל שחל, הוא באחריות המוכר בלבד. בדיקת המודעה לפני פרסום (עד 24 שעות) היא בדיקה טכנית בסיסית ואינה מעבירה את אחריות המוכר אל <bdi>{BUSINESS_NAME}</bdi>.
           </p>
         </section>
 
@@ -76,7 +79,7 @@ const TermsPage = () => {
           <h2>5. תמחור ו{BUYER_FEE_LABEL}</h2>
           <p>
             עמלת המוכר היא {SELLER_FEE_PERCENT}%. בנפרד ממחיר הכרטיס, הקונה משלם {BUYER_FEE_LABEL} בשיעור {feeLabel}% ממחיר הבסיס (או השיעור המוצג בקופה לפני האישור).
-            {BUYER_FEE_LABEL} הם תמורה נפרדת של {BUSINESS_NAME} בעד הפעלת הזירה, הניהול והאבטחה, ואינם ניתנים להחזר.
+            {BUYER_FEE_LABEL} הם תמורה נפרדת של <bdi>{BUSINESS_NAME}</bdi> בעד הפעלת הזירה, הניהול והאבטחה, ואינם ניתנים להחזר.
           </p>
         </section>
 
@@ -84,7 +87,7 @@ const TermsPage = () => {
           <h2>6. מנגנון הנאמנות, שחרור כספים ורגולציית תשלומים</h2>
           <p>
             כספי הכרטיס נשמרים בנאמנות עבור המוכר ומועברים בהעברה בנקאית או בביט {ESCROW_RELEASE_HOURS} שעות לאחר תום האירוע, אם לא נפתחה מחלוקת מבוססת.
-            {PAYMENT_SERVICES_EXEMPTION_NOTICE} עם השחרור הכסף מועבר ישירות לפי פרטי התשלום שהמוכר מסר, בלי לצבור יתרות ארנק פתוחות מעבר למגבלות הדין.
+            <Bidi>{PAYMENT_SERVICES_EXEMPTION_NOTICE}</Bidi> עם השחרור הכסף מועבר ישירות לפי פרטי התשלום שהמוכר מסר, בלי לצבור יתרות ארנק פתוחות מעבר למגבלות הדין.
             דיוק פרטי התשלום הוא באחריות המוכר.
           </p>
         </section>
@@ -92,7 +95,7 @@ const TermsPage = () => {
         <section className="terms-section">
           <h2>7. אספקה דיגיטלית, ביטולים, דחיית אירוע ומחלוקות</h2>
           <p>
-            הכרטיס הדיגיטלי נמסר עם אישור התשלום. עסקת כרטיס דיגיטלי בין אנשים פרטיים סופית לאחר המסירה, ואינה ניתנת לביטול בשל שינוי דעת או אי-הגעה, מבלי לגרוע מזכויות ביטול קוגנטיות לפי חוק הגנת הצרכן, התשמ&quot;א–1981, ככל שחלות. אפשר תמיד לפרסם את הכרטיס מחדש ב-{BUSINESS_NAME} בעמלת מוכר {SELLER_FEE_PERCENT}%.
+            הכרטיס הדיגיטלי נמסר עם אישור התשלום. עסקת כרטיס דיגיטלי בין אנשים פרטיים סופית לאחר המסירה, ואינה ניתנת לביטול בשל שינוי דעת או אי-הגעה, מבלי לגרוע מזכויות ביטול קוגנטיות לפי חוק הגנת הצרכן, התשמ&quot;א–1981, ככל שחלות. אפשר תמיד לפרסם את הכרטיס מחדש ב-<bdi>{BUSINESS_NAME}</bdi> בעמלת מוכר {SELLER_FEE_PERCENT}%.
           </p>
           <p>
             בביטול אירוע או בדחיית תאריך (לא כולל שינוי שעה או פתיחת דלתות באותו יום) העסקה מבוטלת והקונה מקבל החזר של 100% ממחיר הכרטיס בתוך עד 10 ימי עסקים. {BUYER_FEE_LABEL} נגבים בנפרד ואינם מוחזרים.
@@ -107,21 +110,21 @@ const TermsPage = () => {
         <section className="terms-section">
           <h2>8. הונאה, כרטיס כפול והכחשת עסקה</h2>
           <p>
-            אסור למכור או להשתמש בברקוד כפול, ואסור להכחיש עסקה בחוסר תום לב. {BUSINESS_NAME} רשאית להקפיא תשלום, להשעות חשבון, לדרוש שיפוי, ולהעביר לגופי סליקה ולרשויות יומני טכניים (כתובת IP וחותמות מסירה או הורדה).
+            אסור למכור או להשתמש בברקוד כפול, ואסור להכחיש עסקה בחוסר תום לב. <bdi>{BUSINESS_NAME}</bdi> רשאית להקפיא תשלום, להשעות חשבון, לדרוש שיפוי, ולהעביר לגופי סליקה ולרשויות יומני טכניים (כתובת IP וחותמות מסירה או הורדה).
           </p>
         </section>
 
         <section className="terms-section">
           <h2>9. הגבלת אחריות</h2>
           <p>
-            אחריות {BUSINESS_NAME} בעסקה מוגבלת לסכום מחיר הכרטיס ששולם באותה הזמנה, בלי לגרוע מההחזרים בסעיף 7. אין אחריות לנזק עקיף, לרבות נסיעות, חניה ולינה.
+            אחריות <bdi>{BUSINESS_NAME}</bdi> בעסקה מוגבלת לסכום מחיר הכרטיס ששולם באותה הזמנה, בלי לגרוע מההחזרים בסעיף 7. אין אחריות לנזק עקיף, לרבות נסיעות, חניה ולינה.
           </p>
         </section>
 
         <section className="terms-section">
           <h2>10. קניין רוחני ודיוור</h2>
           <p>
-            זכויות הקניין הרוחני באתר שייכות ל-{BUSINESS_NAME}. דיוור שיווקי נשלח רק אחרי הסכמה מפורשת, וניתן להסיר אותו מיד.
+            זכויות הקניין הרוחני באתר שייכות ל-<bdi>{BUSINESS_NAME}</bdi>. דיוור שיווקי נשלח רק אחרי הסכמה מפורשת, וניתן להסיר אותו מיד.
           </p>
         </section>
 

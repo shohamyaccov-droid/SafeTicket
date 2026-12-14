@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import PageSeo from '../components/PageSeo';
+import Bidi from '../components/Bidi';
 import { staticPageBreadcrumbs } from '../content/staticPageMeta';
+import '../styles/page-lux.css';
 import './Terms.css';
 import './GeoGuidePage.css';
 
@@ -19,7 +21,7 @@ function faqJsonLd(page) {
 export default function GeoGuidePage({ page }) {
   const comparison = page.comparison;
   return (
-    <div className="terms-container geo-guide" dir="rtl">
+    <div className="terms-container page-lux page-lux--narrow geo-guide" dir="rtl">
       <PageSeo
         title={page.title}
         description={page.description}
@@ -29,17 +31,17 @@ export default function GeoGuidePage({ page }) {
       />
       <article className="terms-card">
         <h1>{page.h1}</h1>
-        <p>{page.intro}</p>
+        <p><Bidi>{page.intro}</Bidi></p>
         {(page.sections || []).map((section) => (
           <section key={section.h2}>
             <h2>{section.h2}</h2>
             {(section.paragraphs || []).map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
+              <p key={paragraph}><Bidi>{paragraph}</Bidi></p>
             ))}
             {section.items?.length ? (
               <ul>
                 {section.items.map((item) => (
-                  <li key={item}>{item}</li>
+                  <li key={item}><Bidi>{item}</Bidi></li>
                 ))}
               </ul>
             ) : null}
@@ -73,8 +75,8 @@ export default function GeoGuidePage({ page }) {
         ) : null}
         {(page.faqs || []).map((item) => (
           <section key={item.question}>
-            <h2>{item.question}</h2>
-            <p>{item.answer}</p>
+            <h2><Bidi>{item.question}</Bidi></h2>
+            <p><Bidi>{item.answer}</Bidi></p>
           </section>
         ))}
         <p>

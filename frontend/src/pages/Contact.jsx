@@ -5,6 +5,7 @@ import PageSeo from '../components/PageSeo';
 import PrivacyNoticeSnippet from '../components/PrivacyNoticeSnippet';
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '../config/legalConfig';
 import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
+import '../styles/page-lux.css';
 import './Contact.css';
 
 const Contact = () => {
@@ -54,7 +55,7 @@ const Contact = () => {
 
   const meta = getStaticPageMeta('/contact');
   return (
-    <article className="contact-container">
+    <article className="contact-container page-lux page-lux--narrow">
       <PageSeo
         title={meta.title}
         description={meta.description}
@@ -62,12 +63,13 @@ const Contact = () => {
         breadcrumbs={staticPageBreadcrumbs('/contact')}
       />
       <header className="contact-header">
+        <span className="page-lux-kicker">תמיכה</span>
         <h1>צור קשר</h1>
         <p>אנחנו כאן לעזור לך. שלח לנו הודעה ונחזור אליך בהקדם</p>
       </header>
       <div className="contact-channels" aria-label="דרכי יצירת קשר">
-        <a className="contact-channel" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
-        <a className="contact-channel" href={SUPPORT_WHATSAPP_URL}>וואטסאפ {SUPPORT_WHATSAPP_DISPLAY}</a>
+        <a className="contact-channel" href={`mailto:${SUPPORT_EMAIL}`}><bdi>{SUPPORT_EMAIL}</bdi></a>
+        <a className="contact-channel" href={SUPPORT_WHATSAPP_URL}>וואטסאפ <bdi>{SUPPORT_WHATSAPP_DISPLAY}</bdi></a>
       </div>
 
       {showSuccess && (
@@ -91,13 +93,13 @@ const Contact = () => {
         </div>
       )}
 
-      <p className="contact-error" role="note">
+      <p className="contact-note" role="note">
         זמן מענה: יום עסקים אחד, ראשון עד שישי. האתר שומר שבת. בעיה בכניסה לאירוע עכשיו — וואטסאפ{' '}
-        <a href={SUPPORT_WHATSAPP_URL}>{SUPPORT_WHATSAPP_DISPLAY}</a>.
+        <a href={SUPPORT_WHATSAPP_URL}><bdi>{SUPPORT_WHATSAPP_DISPLAY}</bdi></a>.
       </p>
       <form className="contact-form" onSubmit={handleSubmit}>
         {error && (
-          <div className="contact-error">
+          <div className="contact-error" role="alert">
             {error}
           </div>
         )}

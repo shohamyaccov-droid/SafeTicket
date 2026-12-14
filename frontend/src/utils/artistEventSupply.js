@@ -26,6 +26,6 @@ export function eventTicketCount(event) {
 export function formatAvailableTicketsLabel(count) {
   const n = Number(count) || 0;
   if (n <= 0) return 'אין כרטיסים זמינים';
-  if (n === 1) return '🎫 כרטיס אחד זמין';
-  return `🎫 ${n} כרטיסים זמינים`;
+  if (n === 1) return 'כרטיס אחד זמין';
+  return `${n} כרטיסים זמינים`;
 }

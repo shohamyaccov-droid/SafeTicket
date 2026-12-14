@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import PageSeo from '../components/PageSeo';
 import JsonLdScript from '../components/JsonLdScript';
+import Bidi from '../components/Bidi';
 import QuotableFacts from '../components/QuotableFacts';
 import {
   HOW_IT_WORKS,
@@ -10,11 +11,12 @@ import {
 import { buildHowToSellFaqJsonLd } from '../content/howToSellContent';
 import { staticPageBreadcrumbs } from '../content/staticPageMeta';
 import geoAnswers from '../content/geo-answers.json';
+import '../styles/page-lux.css';
 import './Terms.css';
 
 const HowItWorksPage = () => {
   return (
-    <div className="terms-container">
+    <div className="terms-container page-lux page-lux--narrow">
       <PageSeo
         title={HOW_IT_WORKS_DOCUMENT_TITLE}
         description={HOW_IT_WORKS.description}
@@ -26,14 +28,15 @@ const HowItWorksPage = () => {
         id="how-it-works-geo-faq"
         data={buildHowToSellFaqJsonLd({ faqs: geoAnswers.items })}
       />
-      <article className="terms-card how-it-works-card">
+      <article className="terms-card terms-card--flat how-it-works-card">
+        <span className="page-lux-kicker">המדריך</span>
         <h1>{HOW_IT_WORKS.h1}</h1>
-        <p>{HOW_IT_WORKS.intro}</p>
+        <p><Bidi>{HOW_IT_WORKS.intro}</Bidi></p>
         <QuotableFacts />
         {geoAnswers.items.map((item) => (
           <section key={item.question}>
-            <h2>{item.question}</h2>
-            <p>{item.answer}</p>
+            <h2><Bidi>{item.question}</Bidi></h2>
+            <p><Bidi>{item.answer}</Bidi></p>
           </section>
         ))}
 
@@ -42,11 +45,11 @@ const HowItWorksPage = () => {
           return (
             <section key={section.id}>
               <h2>{section.h2}</h2>
-              {section.lead ? <p>{section.lead}</p> : null}
+              {section.lead ? <p><Bidi>{section.lead}</Bidi></p> : null}
               <ListTag>
                 {section.items.map((item) => (
                   <li key={item.strong}>
-                    <strong>{item.strong}</strong> {item.text}
+                    <strong><Bidi>{item.strong}</Bidi></strong> <Bidi>{item.text}</Bidi>
                   </li>
                 ))}
               </ListTag>

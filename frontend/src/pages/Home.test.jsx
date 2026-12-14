@@ -12,6 +12,7 @@ vi.mock('../services/api', () => ({
   artistAPI: { getArtists: vi.fn() },
   siteAPI: { getTrustStats: vi.fn(async () => ({ data: {} })) },
 }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('../utils/routePrefetch', () => ({
   prefetchEventDetailsPage: vi.fn(),
   prefetchSellPage: vi.fn(),
@@ -265,5 +266,82 @@ describe('Home (luxury redesign)', () => {
     expect(row.textContent).toContain('מחר');
     expect(row.textContent).toContain('החל מ-₪100, כולל עמלה');
     expect(row.querySelector('a[data-testid="home-row-card"]').getAttribute('href')).toBe('/event/ev-5');
+  });
+});
+
+describe('Home search feedback and load errors', () => {
+  it('announces the result count in an aria-live line', async () => {
+    mockApi([ev(1, { name: 'עומר אדם' }), ev(2, { name: 'שלמה ארצי' }), ev(3, { name: 'שלמה גרונימן' })]);
+    renderHome();
+    await screen.findAllByTestId('hl-stub');
+    fireEvent.change(screen.getByLabelText('חיפוש אירועים'), { target: { value: 'שלמה' } });
+    const line = await screen.findByTestId('search-results-line');
+    expect(line.getAttribute('aria-live')).toBe('polite');
+    expect(line.textContent).toBe('נמצאו 2 תוצאות עבור "שלמה"');
+  });
+
+  it('scrolls to the results when ?q= arrives from the URL', async () => {
+    mockApi([ev(1, { name: 'עומר אדם' })]);
+    renderHome('/?q=עומר');
+    await screen.findByTestId('search-results-line');
+    await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled());
+  });
+
+  it('no results: shows the message, a waitlist action and "לכל האירועים" that clears the search', async () => {
+    mockApi([ev(1, { name: 'עומר אדם' })]);
+    renderHome();
+    await screen.findAllByTestId('hl-stub');
+    fireEvent.change(screen.getByLabelText('חיפוש אירועים'), { target: { value: 'קוקו' } });
+    const box = await screen.findByTestId('search-no-results');
+    expect(within(box).getByText('לא מצאנו אירועים עבור "קוקו"')).toBeTruthy();
+    expect(screen.getByTestId('search-results-line').textContent).toBe('לא מצאנו אירועים עבור "קוקו"');
+    expect(within(box).getByText('הצטרפו לרשימת המתנה')).toBeTruthy();
+    fireEvent.click(within(box).getByText('לכל האירועים'));
+    await waitFor(() => expect(screen.queryByTestId('search-no-results')).toBeNull());
+    expect(screen.getByLabelText('חיפוש אירועים').value).toBe('');
+    expect(screen.getByTestId('loc').textContent).toBe('/');
+  });
+
+  it('no results naming a known artist opens the waitlist modal', async () => {
+    mockApi([ev(1, { name: 'עומר אדם' })]);
+    artistAPI.getArtists.mockImplementation(async ({ params } = {}) => ({
+      data: params ? [] : [{ id: 9, name: 'נועה קירל', slug: 'noa-kirel' }],
+    }));
+    renderHome('/?q=' + encodeURIComponent('נועה קירל 2031'));
+    const box = await screen.findByTestId('search-no-results');
+    fireEvent.click(within(box).getByText('הצטרפו לרשימת המתנה'));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+  });
+
+  it('renders the branded error card when every fetch fails and retry refetches', async () => {
+    eventAPI.getEvents.mockRejectedValue(new Error('down'));
+    artistAPI.getArtists.mockRejectedValue(new Error('down'));
+    const { container } = renderHome();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('לא הצלחנו לטעון אירועים');
+    expect(container.querySelector('[data-home-row]')).toBeNull();
+    const before = eventAPI.getEvents.mock.calls.length;
+    mockApi([ev(1)]);
+    fireEvent.click(screen.getByRole('button', { name: 'נסו שוב' }));
+    await waitFor(() => expect(eventAPI.getEvents.mock.calls.length).toBeGreaterThan(before));
+    await screen.findAllByTestId('hl-stub');
+    expect(screen.queryByText('לא הצלחנו לטעון אירועים')).toBeNull();
+  });
+
+  it('a failing secondary request does not hide the page, a failing events request shows the card', async () => {
+    eventAPI.getEvents.mockImplementation(async ({ params } = {}) => {
+      if (params) throw new Error('rows down');
+      return { data: { results: [ev(1)] } };
+    });
+    artistAPI.getArtists.mockRejectedValue(new Error('artists down'));
+    renderHome();
+    await screen.findAllByTestId('hl-stub');
+    expect(screen.queryByText('לא הצלחנו לטעון אירועים')).toBeNull();
+  });
+
+  it('empty events list is not a blank page', async () => {
+    mockApi([]);
+    renderHome();
+    expect(await screen.findByText('אין אירועים להצגה')).toBeTruthy();
   });
 });

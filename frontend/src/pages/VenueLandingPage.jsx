@@ -12,6 +12,7 @@ import { PUBLIC_SITE_ORIGIN } from '../utils/publicSite';
 import { filterVenueEvents } from '../utils/geoEvents';
 import { unwrapList } from '../utils/geoList';
 import '../components/GeoLanding.css';
+import '../styles/page-lux.css';
 import './Terms.css';
 
 function faqJsonLd(faqs) {
@@ -53,7 +54,7 @@ export default function VenueLandingPage() {
 
   if (!venue) {
     return (
-      <div className="terms-container geo-landing" dir="rtl">
+      <div className="terms-container page-lux page-lux--wide geo-landing" dir="rtl">
         <article className="terms-card">
           <h1>האולם לא נמצא</h1>
           <p>
@@ -65,7 +66,7 @@ export default function VenueLandingPage() {
   }
 
   return (
-    <div className="terms-container geo-landing" dir="rtl">
+    <div className="terms-container page-lux page-lux--wide geo-landing" dir="rtl">
       <PageSeo
         title={`כרטיסים ל${venue.name} | TradeTix`}
         description={venue.overview}

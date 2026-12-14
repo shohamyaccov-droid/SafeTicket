@@ -132,15 +132,21 @@
 
 .waitlist-modal-date-chips {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.4rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.35rem;
 }
 
 .waitlist-modal-date-chip {
-  min-height: 40px;
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  min-height: 44px;
   padding: 0.4rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 999px;
+  border: 1px solid #d9e1f2;
+  border-radius: 3px;
   background: #f8fafc;
   color: #1e293b;
   font-size: 0.88rem;
@@ -149,12 +155,15 @@
 }
 
 .waitlist-modal-date-chip.is-selected {
-  border-color: #0045af;
-  background: #0045af;
+  border-color: #1f3fa8;
+  background: #1f3fa8;
   color: #fff;
 }
 
 .waitlist-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   position: absolute;
   top: 0.45rem;
   left: 0.45rem;
@@ -167,7 +176,7 @@
   min-width: 44px;
   min-height: 44px;
   z-index: 3;
-  border-radius: 10px;
+  border-radius: 3px;
 }
 
 .waitlist-modal-label {

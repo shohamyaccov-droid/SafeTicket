@@ -9,23 +9,63 @@
   direction: rtl;
 }
 
+.auth-container {
+  background: #040b1f;
+  min-height: calc(100vh - 64px);
+  min-height: calc(100dvh - 64px);
+  flex-direction: column;
+  gap: 18px;
+}
+
 .auth-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: var(--spacing-xl);
+  background: #fff;
+  border: 1px solid #d9e1f2;
+  border-top: 3px solid #c9773a;
+  border-radius: 3px;
+  padding: var(--spacing-xl) var(--spacing-lg);
   width: 100%;
-  max-width: 400px;
-  box-shadow: var(--shadow-sm);
+  max-width: 420px;
+  box-shadow: none;
+  box-sizing: border-box;
 }
 
 .auth-card h1,
 .auth-card h2 {
-  margin-bottom: var(--spacing-lg);
+  margin-bottom: var(--spacing-md);
   text-align: center;
-  color: var(--text-primary);
+  color: #040b1f;
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
   font-weight: 700;
-  font-size: 2rem;
+  font-size: clamp(2rem, 6vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.auth-trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  max-width: 420px;
+  color: #a9c8ff;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-align: center;
+  direction: rtl;
+}
+
+.auth-trust__seal {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #c9773a;
+  color: #fff;
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
 }
 
 .form-group {
@@ -45,9 +85,9 @@
   width: 100%;
   padding: 0.875rem 0.75rem;
   min-height: 44px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background-color: var(--bg-card);
+  border: 1px solid #b7c3df;
+  border-radius: 3px;
+  background-color: #fff;
   color: var(--text-primary);
   font-size: max(16px, 1rem);
   box-sizing: border-box;
@@ -63,10 +103,10 @@
 
 .form-group input:focus,
 .form-group select:focus {
-  outline: 2px solid var(--primary-blue);
+  outline: 2px solid #1f3fa8;
   outline-offset: 2px;
-  border-color: var(--primary-blue);
-  box-shadow: 0 0 0 3px rgba(0, 69, 175, 0.12);
+  border-color: #1f3fa8;
+  box-shadow: 0 0 0 4px rgba(31, 63, 168, 0.18);
   transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
@@ -115,7 +155,7 @@
 .field-error-text {
   display: block;
   margin-top: 0.35rem;
-  color: rgb(239 68 68);
+  color: #b42318;
   font-size: 0.875rem;
   font-weight: 500;
   text-align: right;
@@ -126,10 +166,10 @@
   width: 100%;
   min-height: 48px;
   padding: 0.75rem 1rem;
-  background-color: var(--primary-blue);
+  background-color: #1f3fa8;
   color: white;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 2px;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
@@ -140,7 +180,7 @@
 }
 
 .auth-button:hover:not(:disabled) {
-  background-color: var(--primary-blue-hover);
+  background-color: #17348f;
 }
 
 .auth-button:active:not(:disabled) {
@@ -155,12 +195,12 @@
 
 .error-message,
 .error-box {
-  background-color: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-  border-right: 4px solid #dc2626;
+  background-color: #fdf1f1;
+  color: #a31d1d;
+  border: 1px solid #f0c4c4;
+  border-right: 3px solid #b42318;
   padding: 0.75rem 1rem;
-  border-radius: var(--radius-sm);
+  border-radius: 3px;
   margin-bottom: var(--spacing-md);
   text-align: right;
   min-height: 1.5rem;
@@ -180,7 +220,10 @@
 
 .auth-footer a,
 .auth-footer .auth-text-link {
-  color: var(--primary-blue);
+  color: #1f3fa8;
+  font-weight: 600;
+  min-height: 44px;
+  padding-inline: 4px;
   text-decoration: none;
   background: none;
   border: none;
@@ -198,13 +241,13 @@
 @media (max-width: 480px) {
   .auth-container {
     padding: 1.5rem var(--spacing-sm);
-    align-items: flex-start;
-    padding-top: 2rem;
+    justify-content: flex-start;
+    padding-top: 1.5rem;
   }
 
   .auth-card {
     padding: 1.5rem 1.25rem;
-    border-radius: 16px;
+    border-radius: 3px;
   }
 
   .auth-card h1,
@@ -224,7 +267,7 @@
   .auth-button {
     min-height: 52px;
     font-size: 1.05rem;
-    border-radius: 12px;
+    border-radius: 2px;
     margin-top: 1rem;
   }
 

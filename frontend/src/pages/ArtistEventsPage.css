@@ -1,7 +1,7 @@
 .artist-events-container {
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--bg-primary, #f8f9fa);
+  background: #f1ebdf;
   padding: 1.25rem 1rem 2rem;
   max-width: 920px;
   margin: 0 auto;
@@ -15,9 +15,10 @@
 .artist-events-retry {
   margin-top: 1rem;
   padding: 0.5rem 1.25rem;
-  border-radius: 10px;
+  min-height: 44px;
+  border-radius: 2px;
   border: none;
-  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  background: #1f3fa8;
   color: #fff;
   font-weight: 600;
   cursor: pointer;
@@ -26,7 +27,7 @@
 .back-button {
   background: none;
   border: none;
-  color: var(--primary-color, #0045af);
+  color: #1f3fa8;
   font-size: 0.95rem;
   cursor: pointer;
   margin-bottom: 0.75rem;
@@ -59,12 +60,13 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0.85rem 1.25rem;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  background: #040b1f;
+  border: 1px solid #040b1f;
+  border-bottom: 3px solid #c9773a;
+  border-radius: 3px;
   margin-bottom: 1rem;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: none;
 }
 
 .compact-artist-header__text {
@@ -80,13 +82,13 @@
   padding: 0.55rem 1rem;
   min-height: 44px;
   border: none;
-  border-radius: 8px;
-  background: #0045af;
+  border-radius: 2px;
+  background: #1f3fa8;
   color: #fff;
   font-weight: 700;
   font-size: 0.92rem;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 69, 175, 0.25);
+  box-shadow: none;
 }
 
 .artist-buy-cta {
@@ -95,8 +97,8 @@
   justify-content: center;
   padding: 0.55rem 1rem;
   min-height: 44px;
-  border-radius: 8px;
-  background: #0045af;
+  border-radius: 2px;
+  background: #a65d25;
   color: #fff;
   font-weight: 800;
   font-size: 0.92rem;
@@ -104,15 +106,15 @@
 }
 
 .artist-buy-cta:hover {
-  background: #003894;
+  background: #8a4c1d;
   color: #fff;
   text-decoration: none;
 }
 
 .artist-notify-cta--secondary {
-  background: #fff;
-  color: #0045af;
-  border: 1px solid #0045af;
+  background: transparent;
+  color: #fff;
+  border: 1px solid #a9c8ff;
   box-shadow: none;
 }
 
@@ -129,48 +131,64 @@
   width: 72px;
   height: 72px;
   aspect-ratio: 1 / 1;
-  border-radius: 12px;
+  border-radius: 3px;
   object-fit: cover;
-  border: 1px solid #e8eef5;
+  border: 1px solid rgba(169, 200, 255, 0.35);
   flex-shrink: 0;
 }
 
 .compact-artist-name {
-  font-size: clamp(1.2rem, 2.4vw, 1.65rem);
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-size: clamp(1.6rem, 5vw, 2.25rem);
   font-weight: 700;
-  color: #1f2937;
+  color: #fff;
+  overflow-wrap: anywhere;
   margin: 0;
   line-height: 1.2;
 }
 
 .artist-page-intro {
   margin: 0 0 0.75rem;
-  color: #475569;
+  color: #3d4866;
   font-size: 0.98rem;
   line-height: 1.55;
 }
 
 .artist-page-sell-cta {
-  display: inline-flex;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
   margin: 0 0 1rem;
+  padding: 0 0.9rem;
+  background: #fff;
+  border: 1px solid #d9e1f2;
+  border-right: 3px solid #c9773a;
+  border-radius: 3px;
   font-weight: 700;
-  color: var(--primary-color, #0045af);
+  color: #1f3fa8;
   text-decoration: none;
   font-size: 0.95rem;
   line-height: 1.4;
 }
 
 .artist-page-sell-cta:hover {
-  text-decoration: underline;
+  background: #f8faff;
+}
+
+.artist-page-sell-cta__arrow {
+  color: #a65d25;
+  font-size: 1.1rem;
 }
 
 .artist-page-seo-text {
   margin-top: 3rem;
   padding: 1.2rem 1.3rem;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  color: #4b5563;
+  background: #fff;
+  border: 1px solid #d9e1f2;
+  border-radius: 3px;
+  color: #3d4866;
   line-height: 1.75;
   font-size: 0.95rem;
 }
@@ -190,16 +208,17 @@
 /* Events List Section */
 .events-list-section {
   background: white;
-  border-radius: 12px;
+  border-radius: 3px;
   padding: 1.15rem 1.1rem 1.25rem;
-  border: 1px solid #e5e7eb;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  border: 1px solid #d9e1f2;
+  box-shadow: none;
 }
 
 .section-title {
-  font-size: 1.15rem;
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-size: 1.375rem;
   font-weight: 700;
-  color: var(--text-primary, #111827);
+  color: #040b1f;
   margin: 0 0 0.75rem;
 }
 
@@ -215,23 +234,22 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.62rem 0.85rem;
-  border: 1px solid #e8ecf1;
-  border-radius: 10px;
+  border: 1px solid #d9e1f2;
+  border-radius: 3px;
   background: #fff;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .event-row:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  background: #f8faff;
+  border-color: #b7c3df;
+  box-shadow: none;
 }
 
 .event-row--sold-out {
-  background: #f8fafc;
-  border-color: #e5e7eb;
-  opacity: 0.82;
+  background: #f6f7fa;
+  border-color: #d9e1f2;
 }
 
 .event-row--sold-out:hover {
@@ -240,14 +258,19 @@
   box-shadow: none;
 }
 
-.event-row--sold-out .event-date,
+.event-row--sold-out .event-date {
+  color: #3d4866;
+}
 .event-row--sold-out .event-venue,
 .event-row--sold-out .event-venue__icon {
-  color: #94a3b8;
+  color: #5a6580;
+}
+.event-row--sold-out img {
+  filter: grayscale(1);
 }
 
 .event-row:focus-visible {
-  outline: 2px solid #0284c7;
+  outline: 2px solid #1f3fa8;
   outline-offset: 2px;
 }
 
@@ -277,15 +300,16 @@
 .event-supply-badge {
   display: inline-flex;
   align-items: center;
+  gap: 0.25rem;
   padding: 0.15rem 0.55rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
+  border-radius: 3px;
+  font-size: 0.75rem;
   font-weight: 800;
-  color: #9a3412;
-  background: linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%);
-  border: 1px solid #fdba74;
+  color: #fff;
+  background: #a65d25;
+  border: 1px solid #a65d25;
   white-space: nowrap;
-  box-shadow: 0 1px 4px rgba(234, 88, 12, 0.18);
+  box-shadow: none;
 }
 
 .event-venue {
@@ -311,15 +335,18 @@
 }
 
 .event-ticket-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   margin: 0.12rem 0 0;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  color: #0369a1;
+  color: #1f3fa8;
   line-height: 1.3;
 }
 
 .event-row--sold-out .event-ticket-count {
-  color: #94a3b8;
+  color: #5a6580;
   font-weight: 600;
 }
 
@@ -328,15 +355,14 @@
   max-width: 11.5rem;
   padding: 0.42rem 0.7rem;
   border: none;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+  border-radius: 2px;
+  background: #a65d25;
   color: #fff;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.25;
   cursor: pointer;
   text-align: center;
-  box-shadow: 0 3px 10px rgba(234, 88, 12, 0.22);
 }
 
 .event-waitlist-btn:hover {
@@ -350,12 +376,12 @@
 
 .event-row__chevron {
   flex-shrink: 0;
-  color: #94a3b8;
+  color: #5a6580;
   transition: color 0.15s ease, transform 0.15s ease;
 }
 
 .event-row:hover .event-row__chevron {
-  color: #0284c7;
+  color: #1f3fa8;
   transform: translateX(-2px);
 }
 
@@ -394,12 +420,12 @@
   }
 
   .event-ticket-count {
-    font-size: 0.74rem;
+    font-size: 0.75rem;
   }
 
   .event-waitlist-btn {
     max-width: 9.5rem;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     padding: 0.38rem 0.55rem;
   }
 }
@@ -408,21 +434,21 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0b1b4a;
+  background: #0a1633;
   color: #fff;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Frank Ruhl Libre', Georgia, 'Times New Roman', serif;
   font-size: 2rem;
   font-weight: 500;
   line-height: 1;
-  border-color: #0b1b4a;
+  border-color: rgba(169, 200, 255, 0.35);
 }
 
 .event-sold-out-label {
   flex-shrink: 0;
   padding: 0.3rem 0.6rem;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: #475569;
+  border-radius: 3px;
+  background: #eceff6;
+  color: #3d4866;
   font-size: 0.8125rem;
   font-weight: 700;
 }

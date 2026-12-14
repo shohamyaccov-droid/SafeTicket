@@ -11,11 +11,11 @@ describe('formatAvailableTicketsLabel', () => {
   });
 
   it('uses singular Hebrew for one ticket', () => {
-    expect(formatAvailableTicketsLabel(1)).toBe('🎫 כרטיס אחד זמין');
+    expect(formatAvailableTicketsLabel(1)).toBe('כרטיס אחד זמין');
   });
 
   it('shows the count for multiple tickets', () => {
-    expect(formatAvailableTicketsLabel(5)).toBe('🎫 5 כרטיסים זמינים');
+    expect(formatAvailableTicketsLabel(5)).toBe('5 כרטיסים זמינים');
   });
 });
 

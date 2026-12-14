@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import PageSeo from '../components/PageSeo';
+import Bidi from '../components/Bidi';
 import JsonLdScript from '../components/JsonLdScript';
 import GeoEventGrid, { GeoEmptyLinks } from '../components/GeoEventGrid';
 import { buildOrganizationJsonLd } from '../config/geoConfig';
@@ -10,6 +11,7 @@ import { PUBLIC_SITE_ORIGIN } from '../utils/publicSite';
 import { filterLastMinuteEvents } from '../utils/geoEvents';
 import { unwrapList } from '../utils/geoList';
 import '../components/GeoLanding.css';
+import '../styles/page-lux.css';
 import './Terms.css';
 
 function faqJsonLd(faqs) {
@@ -47,7 +49,7 @@ export default function LastMinuteEventsPage() {
   }, []);
 
   return (
-    <div className="terms-container geo-landing" dir="rtl">
+    <div className="terms-container page-lux page-lux--wide geo-landing" dir="rtl">
       <PageSeo
         title={LAST_MINUTE_PAGE.title}
         description={LAST_MINUTE_PAGE.description}
@@ -57,8 +59,9 @@ export default function LastMinuteEventsPage() {
       />
       <JsonLdScript id="last-minute-organization" data={buildOrganizationJsonLd(PUBLIC_SITE_ORIGIN)} />
       <article className="terms-card">
+        <span className="page-lux-kicker">אירועים קרובים</span>
         <h1>{LAST_MINUTE_PAGE.h1}</h1>
-        <p className="geo-lead">{LAST_MINUTE_PAGE.intro}</p>
+        <p className="geo-lead"><Bidi>{LAST_MINUTE_PAGE.intro}</Bidi></p>
         {loading ? <p>טוען אירועים קרובים…</p> : null}
         {!loading ? (
           <GeoEventGrid
@@ -72,8 +75,8 @@ export default function LastMinuteEventsPage() {
         ) : null}
         {LAST_MINUTE_PAGE.faqs.map((item) => (
           <section key={item.question}>
-            <h2>{item.question}</h2>
-            <p>{item.answer}</p>
+            <h2><Bidi>{item.question}</Bidi></h2>
+            <p><Bidi>{item.answer}</Bidi></p>
           </section>
         ))}
       </article>

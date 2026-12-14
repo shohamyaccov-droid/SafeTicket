@@ -85,3 +85,19 @@ describe('WaitlistSignupModal', () => {
     expect(trackGa4Event).not.toHaveBeenCalled();
   });
 });
+
+describe('WaitlistSignupModal close control', () => {
+  it('has a labelled close button that calls onClose', () => {
+    const onClose = vi.fn();
+    render(
+      <WaitlistSignupModal
+        event={{ id: 5, name: 'אירוע', date: '2026-12-06T20:00:00+02:00' }}
+        onClose={onClose}
+      />,
+    );
+    const close = screen.getByRole('button', { name: 'סגירה' });
+    expect(close.getAttribute('aria-label')).toBe('סגירה');
+    fireEvent.click(close);
+    expect(onClose).toHaveBeenCalled();
+  });
+});

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import PageSeo from '../components/PageSeo';
+import Bidi from '../components/Bidi';
 import JsonLdScript from '../components/JsonLdScript';
 import {
   HOW_TO_SELL,
@@ -8,6 +9,7 @@ import {
   buildHowToSellHowToJsonLd,
 } from '../content/howToSellContent';
 import { staticPageBreadcrumbs } from '../content/staticPageMeta';
+import '../styles/page-lux.css';
 import './HowToSellPage.css';
 
 /**
@@ -29,7 +31,7 @@ const HowToSellPage = () => {
   }, []);
 
   return (
-    <article className="how-to-sell" dir="rtl">
+    <article className="how-to-sell page-lux page-lux--narrow" dir="rtl">
       <PageSeo
         title={HOW_TO_SELL.title}
         description={HOW_TO_SELL.description}
@@ -40,8 +42,9 @@ const HowToSellPage = () => {
       <JsonLdScript id="how-to-sell-howto-jsonld" data={buildHowToSellHowToJsonLd(HOW_TO_SELL)} />
 
       <header className="how-to-sell__header">
+        <span className="page-lux-kicker">מדריך למוכרים</span>
         <h1 id="how-to-sell-h1">{HOW_TO_SELL.h1}</h1>
-        <p className="how-to-sell__intro">{HOW_TO_SELL.intro}</p>
+        <p className="how-to-sell__intro"><Bidi>{HOW_TO_SELL.intro}</Bidi></p>
         <p className="how-to-sell__inline-cta how-to-sell__inline-cta--hero">
           <Link className="how-to-sell__button" to={HOW_TO_SELL.cta_path}>
             {HOW_TO_SELL.cta_label}
@@ -51,12 +54,12 @@ const HowToSellPage = () => {
 
       <section className="how-to-sell__steps" aria-labelledby="how-to-sell-steps">
         <h2 id="how-to-sell-steps">{HOW_TO_SELL.steps_h2}</h2>
-        <p>{HOW_TO_SELL.steps_lead}</p>
+        <p><Bidi>{HOW_TO_SELL.steps_lead}</Bidi></p>
         <ol>
           {HOW_TO_SELL.steps.map((step) => (
             <li key={step.name}>
               <strong>{step.name}</strong>
-              <span>{step.text}</span>
+              <span><Bidi>{step.text}</Bidi></span>
             </li>
           ))}
         </ol>
@@ -64,8 +67,8 @@ const HowToSellPage = () => {
 
       {HOW_TO_SELL.faqs.map((item) => (
         <section key={item.question}>
-          <h2>{item.question}</h2>
-          <p>{item.answer}</p>
+          <h2><Bidi>{item.question}</Bidi></h2>
+          <p><Bidi>{item.answer}</Bidi></p>
         </section>
       ))}
 

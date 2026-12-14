@@ -56,9 +56,10 @@ export default function HomeHero({
   onSearchChange,
   onSearchSubmit,
   featured,
+  compact = false,
 }) {
   return (
-    <section className="hl-sh" data-scroll="pin" aria-label="חיפוש כרטיסים">
+    <section className={`hl-sh${compact ? ' hl-sh--q' : ''}`} data-scroll="pin" aria-label="חיפוש כרטיסים">
       <div className="hl-sh__stage" data-stage>
         <div className="hl-sh__photo">
           <img

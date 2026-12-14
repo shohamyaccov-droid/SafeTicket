@@ -1513,12 +1513,14 @@ const Sell = () => {
           <p className="listing-subtitle">{sellIntentCopy.subtitle}</p>
           <section className="sell-howto" aria-labelledby="sell-howto-heading">
             <h2 id="sell-howto-heading">איך למכור כרטיס ב-3 צעדים</h2>
-            <ol className="sell-howto-ol">
-              {HOW_TO_SELL.steps.map((step) => (
-                <li key={step.name}>
-                  <strong>{step.name}</strong>
-                  {' '}
-                  {step.text}
+            <ol className="sell-howto-row">
+              {HOW_TO_SELL.steps.map((step, index) => (
+                <li key={step.name} className="sell-howto-step">
+                  <span className="sell-howto-step__num" aria-hidden="true">{index + 1}</span>
+                  <details className="sell-howto-step__details">
+                    <summary>{step.name}</summary>
+                    <p>{step.text}</p>
+                  </details>
                 </li>
               ))}
             </ol>

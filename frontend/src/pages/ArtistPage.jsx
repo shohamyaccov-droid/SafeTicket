@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { MapPin, ChevronLeft } from 'lucide-react';
+import { MapPin, ChevronLeft, Flame, Ticket } from 'lucide-react';
 import { artistAPI } from '../services/api';
 import WaitlistSignupModal from '../components/WaitlistSignupModal';
 import PageSeo from '../components/PageSeo';
@@ -198,7 +198,7 @@ const ArtistPage = () => {
       />
       <BreadcrumbNav items={artistCrumbs} />
       <button type="button" onClick={() => navigate(-1)} className="back-button" aria-label="חזרה לעמוד הקודם">
-        ← חזרה
+        → חזרה
       </button>
 
       <header className="compact-artist-header">
@@ -226,8 +226,13 @@ const ArtistPage = () => {
       </header>
 
       <p className="artist-page-intro">{artistIntro(artistName)}</p>
-      <Link to="/how-it-works" className="artist-page-sell-cta">
-        יש לך כרטיס מיותר? לחץ כאן כדי למכור אותו בטוח
+      <Link
+        to="/how-it-works"
+        className="artist-page-sell-cta"
+        aria-label="יש לכם כרטיס? מכרו אותו בטוח"
+      >
+        <span className="artist-page-sell-cta__text">יש לכם כרטיס? מכרו אותו</span>
+        <span className="artist-page-sell-cta__arrow" aria-hidden="true">←</span>
       </Link>
 
       <section className="events-list-section">
@@ -265,7 +270,8 @@ const ArtistPage = () => {
                       </time>
                       {isMostSupply ? (
                         <span className="event-supply-badge" role="status">
-                          🔥 הכי הרבה כרטיסים
+                          <Flame size={13} strokeWidth={2.5} aria-hidden="true" />
+                          הכי הרבה כרטיסים
                         </span>
                       ) : null}
                     </div>
@@ -274,6 +280,7 @@ const ArtistPage = () => {
                       <span className="event-venue__label">{venueLabel}</span>
                     </div>
                     <p className="event-ticket-count">
+                      <Ticket size={14} strokeWidth={2.25} aria-hidden="true" />
                       {formatAvailableTicketsLabel(ticketCount)}
                     </p>
                   </div>

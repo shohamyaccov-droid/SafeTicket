@@ -25,8 +25,9 @@ export default function TicketUploadWizard({ step, skipAuth = false, onBack, onG
   return (
     <section className="ticket-upload-wizard" aria-label="תהליך העלאת כרטיס">
       <div className="ticket-upload-wizard__topbar">
-        <Link to="/" className="ticket-upload-wizard__home-link">
-          חזרה לעמוד הבית של TradeTix
+        <Link to="/" className="ticket-upload-wizard__home-link" aria-label="חזרה לעמוד הבית של TradeTix">
+          <span className="ticket-upload-wizard__logo-seal" aria-hidden="true">T</span>
+          <span className="ticket-upload-wizard__logo" aria-hidden="true">TradeTix</span>
         </Link>
         {previousStep ? (
           <button
@@ -34,7 +35,7 @@ export default function TicketUploadWizard({ step, skipAuth = false, onBack, onG
             className="ticket-upload-wizard__back-link"
             onClick={() => onBack?.(previousStep)}
           >
-            ← חזרה לשלב הקודם
+            → חזרה לשלב הקודם
           </button>
         ) : null}
       </div>
