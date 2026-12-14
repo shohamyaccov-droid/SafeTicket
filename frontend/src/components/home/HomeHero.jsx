@@ -71,7 +71,7 @@ export default function HomeHero({
             height="1080"
             alt=""
             aria-hidden="true"
-            fetchPriority="high"
+            {...{ fetchpriority: 'high' }}
             decoding="async"
           />
         </div>

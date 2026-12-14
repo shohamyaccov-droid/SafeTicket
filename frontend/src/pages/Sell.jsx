@@ -487,11 +487,10 @@ const Sell = () => {
           setEvents(upcomingEvents);
         }
       } catch (err) {
-        console.error('Sell catalog load failed', err);
+        const aborted =
+          err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError' || String(err?.message || '').toLowerCase().includes('canceled');
+        if (!aborted) console.error('Sell catalog load failed', err);
         if (!cancelled) {
-          const code = err?.code;
-          const aborted =
-            code === 'ERR_CANCELED' || err?.name === 'CanceledError' || String(err?.message || '').toLowerCase().includes('canceled');
           setCatalogError(aborted ? 'timeout' : 'error');
           setArtists([]);
           setEvents([]);
