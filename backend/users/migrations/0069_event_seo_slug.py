@@ -62,6 +62,13 @@ def ensure_slug_column(apps, schema_editor):
     )
     field.set_attributes_from_name('slug')
     schema_editor.add_field(Event, field)
+    # add_field defers the slug indexes to the end of the migration; create them
+    # now so ensure_slug_unique sees (and can replace) them instead of a second
+    # copy being created at schema_editor exit.
+    deferred = [sql for sql in schema_editor.deferred_sql if 'slug' in str(sql)]
+    for sql in deferred:
+        schema_editor.execute(sql)
+        schema_editor.deferred_sql.remove(sql)
 
 
 def ensure_slug_unique(apps, schema_editor):
@@ -100,6 +107,21 @@ def ensure_slug_unique(apps, schema_editor):
         unique=True,
     )
     new_field.set_attributes_from_name('slug')
+    # PostgreSQL: going from db_index -> unique makes Django create the
+    # varchar_pattern_ops "_like" index again although add_field already made
+    # it, which fails on a fresh DB ("relation ..._like already exists").
+    # Drop the existing one first; alter_field recreates it.
+    if connection.vendor == 'postgresql':
+        for name, meta in constraints.items():
+            if (
+                (meta.get('columns') or []) == ['slug']
+                and meta.get('index')
+                and not meta.get('unique')
+                and name.endswith('_like')
+            ):
+                schema_editor.execute(
+                    f'DROP INDEX IF EXISTS {schema_editor.quote_name(name)}'
+                )
     schema_editor.alter_field(Event, old_field, new_field)
 
 

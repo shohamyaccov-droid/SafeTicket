@@ -80,12 +80,17 @@ def seed_meirim_bslichot(*, attach_poster: bool = True) -> dict:
 
     Returns a summary dict for management commands / tests.
     """
-    from django.db.utils import OperationalError
+    from django.db import transaction
+    from django.db.utils import OperationalError, ProgrammingError
     from users.models import Artist, Event, Venue
 
+    # Run inside a savepoint: when called from an old migration on a fresh
+    # PostgreSQL DB the current model has columns that do not exist yet
+    # (ProgrammingError); the savepoint keeps the outer migration transaction usable.
     try:
-        return _seed_meirim_bslichot_inner(attach_poster=attach_poster)
-    except OperationalError:
+        with transaction.atomic():
+            return _seed_meirim_bslichot_inner(attach_poster=attach_poster)
+    except (OperationalError, ProgrammingError):
         return {
             'artist': None,
             'artist_created': False,
