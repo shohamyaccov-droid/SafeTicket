@@ -8,10 +8,11 @@ import logging
 from functools import partial
 
 from django.conf import settings
+from django.core import signing
 from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Q
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
 
@@ -26,24 +27,51 @@ from .ticket_alert_matching import (
 logger = logging.getLogger(__name__)
 
 
+ALERT_UNSUB_SALT = 'ticket-alert-unsub'
+ALERT_BATCH_CAP = 200
+ALERT_SUBJECT_EVENT_MAX = 80
+
+
+def make_alert_unsubscribe_token(alert_id: int) -> str:
+    return signing.dumps({'a': int(alert_id)}, salt=ALERT_UNSUB_SALT)
+
+
+def read_alert_unsubscribe_token(token: str):
+    """Return the alert id for a valid token, else None."""
+    try:
+        data = signing.loads(token, salt=ALERT_UNSUB_SALT)
+        return int(data['a'])
+    except (signing.BadSignature, KeyError, TypeError, ValueError):
+        return None
+
+
 def _send_alert_email(alert_id: int, event) -> None:
-    """Send one waitlist email; mark the alert notified only after a successful send."""
-    alert = TicketAlert.objects.filter(pk=alert_id, notified=False).first()
+    """Claim the alert atomically, then send one waitlist email; revert the claim on failure."""
+    claimed = TicketAlert.objects.filter(pk=alert_id, notified=False).update(
+        notified=True, notified_at=timezone.now()
+    )
+    if claimed != 1:
+        return
+    alert = TicketAlert.objects.filter(pk=alert_id).first()
     if alert is None or not (alert.email or '').strip():
+        TicketAlert.objects.filter(pk=alert_id).update(notified=False, notified_at=None)
         return
     base = (getattr(settings, 'FRONTEND_ORIGIN', '') or '').strip().rstrip('/')
     slug = (getattr(event, 'slug', '') or '').strip()
     event_url = f'{base}/event/{slug}' if slug else base
+    unsub_url = f'{base}/api/users/alerts/unsubscribe/{make_alert_unsubscribe_token(alert_id)}/'
     local_date = timezone.localtime(event.date) if timezone.is_aware(event.date) else event.date
     date_text = local_date.strftime('%d/%m/%Y %H:%M')
-    subject = f'כרטיסים זמינים ל-{event.name} ב-TradeTix'
+    safe_name = ' '.join(str(event.name or '').split())[:ALERT_SUBJECT_EVENT_MAX]
+    subject = f'כרטיסים זמינים ל-{safe_name} ב-TradeTix'
     body = (
         'שלום,\n\n'
-        f'נפתחו כרטיסים למכירה לאירוע שביקשת להתעדכן עליו: {event.name}.\n'
+        f'נפתחו כרטיסים למכירה לאירוע שביקשת להתעדכן עליו: {safe_name}.\n'
         f'תאריך: {date_text}\n\n'
         f'לצפייה ברכישה: {event_url}\n\n'
         'הכרטיסים נמכרים מהר, מומלץ להזדרז.\n'
-        'צוות TradeTix'
+        'צוות TradeTix\n\n'
+        f'לא רוצים לקבל עדכונים על האירוע הזה? להסרה: {unsub_url}'
     )
     try:
         sent = send_mail(
@@ -53,63 +81,101 @@ def _send_alert_email(alert_id: int, event) -> None:
             [alert.email],
             fail_silently=False,
         )
-    except Exception:
-        logger.exception('ticket alert email failed alert_id=%s', alert_id)
+    except Exception as exc:
+        # Do not log traceback/message: SMTP errors can contain recipient addresses.
+        logger.error(
+            'ticket alert email failed alert_id=%s error=%s', alert_id, type(exc).__name__
+        )
+        TicketAlert.objects.filter(pk=alert_id).update(notified=False, notified_at=None)
         return
     if not sent:
         logger.error('ticket alert email not sent alert_id=%s', alert_id)
-        return
-    TicketAlert.objects.filter(pk=alert_id, notified=False).update(
-        notified=True, notified_at=timezone.now()
-    )
+        TicketAlert.objects.filter(pk=alert_id).update(notified=False, notified_at=None)
 
 
-def _notify_matching_alerts(alerts_qs, available: int, scope_label: str, event=None):
-    """Email matching waitlist entries after commit, specific quantities first."""
+def _collect_matching_alert_ids(alerts_qs, available: int, scope_label: str, seen: set) -> list:
+    """Matching alert ids (specific quantities first), skipping ids already in ``seen``."""
     matching = alerts_qs.filter(matching_alerts_filter(available))
+    ids = []
     for alert in prioritize_alerts(matching):
+        if alert.pk in seen:
+            continue
+        seen.add(alert.pk)
         logger.info(
             'ticket alert match alert_id=%s scope=%s desired=%r available=%s',
             alert.pk, scope_label, alert.desired_quantity, available,
         )
-        if event is None:
-            continue
-        transaction.on_commit(partial(_send_alert_email, alert.pk, event))
+        ids.append(alert.pk)
+    return ids
+
+
+def notify_alerts_for_ticket(ticket) -> None:
+    """Queue (on commit) waitlist emails for an active ticket. Never raises."""
+    try:
+        if ticket.status != 'active' or not ticket.event:
+            return
+        event = ticket.event
+        available = listing_available_quantity(ticket)
+        seen: set = set()
+        ids = _collect_matching_alert_ids(
+            TicketAlert.objects.filter(
+                Q(event=event) | Q(watched_events=event),
+                notified=False,
+            ).distinct(),
+            available,
+            f'event {event.pk}',
+            seen,
+        )
+        if event.artist_id:
+            ids += _collect_matching_alert_ids(
+                TicketAlert.objects.filter(
+                    artist_id=event.artist_id,
+                    event__isnull=True,
+                    notified=False,
+                ),
+                available,
+                f'artist {event.artist_id}',
+                seen,
+            )
+        if len(ids) > ALERT_BATCH_CAP:
+            logger.warning(
+                'ticket alert batch capped ticket_id=%s matched=%s cap=%s',
+                ticket.pk, len(ids), ALERT_BATCH_CAP,
+            )
+            ids = ids[:ALERT_BATCH_CAP]
+        for alert_id in ids:
+            transaction.on_commit(partial(_send_alert_email, alert_id, event))
+    except Exception:
+        logger.exception('notify_ticket_alerts: suppressed error (ticket save must not fail)')
+
+
+@receiver(pre_save, sender=Ticket)
+def remember_ticket_old_status(sender, instance, **kwargs):
+    old = None
+    if instance.pk:
+        try:
+            old = (
+                Ticket.objects.filter(pk=instance.pk)
+                .values_list('status', flat=True)
+                .first()
+            )
+        except Exception:
+            old = None
+    instance._alert_old_status = old
 
 
 @receiver(post_save, sender=Ticket)
 def notify_ticket_alerts(sender, instance, created, **kwargs):
     """
-    When a new ticket is created for an event, notify event-level and artist-level
-    subscribers whose desired_quantity fits the listing size (null/0 = any).
+    Notify waitlist subscribers when a ticket is created as active, or when an
+    existing ticket transitions to active (e.g. admin approval).
     """
-    try:
-        if created and instance.status == 'active' and instance.event:
-            event = instance.event
-            available = listing_available_quantity(instance)
-            _notify_matching_alerts(
-                TicketAlert.objects.filter(
-                    Q(event=event) | Q(watched_events=event),
-                    notified=False,
-                ).distinct(),
-                available,
-                f'event {event.pk}',
-                event,
-            )
+    if instance.status != 'active':
+        return
+    old_status = getattr(instance, '_alert_old_status', None)
+    if created or old_status != 'active':
+        notify_alerts_for_ticket(instance)
 
-            if event.artist_id:
-                _notify_matching_alerts(
-                    TicketAlert.objects.filter(
-                        artist_id=event.artist_id,
-                        event__isnull=True,
-                        notified=False,
-                    ),
-                    available,
-                    f'artist {event.artist_id}',
-                    event,
-                )
-    except Exception:
-        logger.exception('notify_ticket_alerts: suppressed error (ticket save must not fail)')
 
 @receiver(post_save, sender=Order)
 def create_seller_payout_ledger_on_paid_order(sender, instance, **kwargs):

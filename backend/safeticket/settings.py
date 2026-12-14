@@ -469,6 +469,8 @@ REST_FRAMEWORK = {
         'checkout_reserve': '120/minute',
         'public_catalog': '90/minute',
         'sms_verification': '5/hour',
+        'alert_subscribe': '10/hour',
+        'alert_unsubscribe': '60/hour',
     },
 }
 

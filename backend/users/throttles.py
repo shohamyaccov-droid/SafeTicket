@@ -69,3 +69,15 @@ class SmsVerificationScopedThrottle(FixedScopeThrottle):
     """POST /sms/request — aggressive bot / OTP-farming budget."""
 
     scope = 'sms_verification'
+
+
+class AlertSubscribeScopedThrottle(FixedScopeThrottle):
+    """POST waitlist subscribe (AllowAny) — anti email-bombing budget."""
+
+    scope = 'alert_subscribe'
+
+
+class AlertUnsubscribeScopedThrottle(FixedScopeThrottle):
+    """GET signed unsubscribe link."""
+
+    scope = 'alert_unsubscribe'

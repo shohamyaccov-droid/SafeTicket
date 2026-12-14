@@ -7,6 +7,8 @@ from rest_framework import generics, status, viewsets
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.throttling import ScopedRateThrottle
 from .throttles import (
+    AlertSubscribeScopedThrottle,
+    AlertUnsubscribeScopedThrottle,
     AuthLoginScopedThrottle,
     AuthRegisterScopedThrottle,
     CheckoutMutationScopedThrottle,
@@ -5147,9 +5149,13 @@ class ArtistViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(serializer.data)
 
 
+MAX_ACTIVE_ALERTS_PER_EMAIL = 20
+
+
 @csrf_required
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AlertSubscribeScopedThrottle])
 def subscribe_ticket_alert(request):
     """
     Subscribe to ticket alerts for a specific event or all future shows by an artist.
@@ -5200,6 +5206,19 @@ def subscribe_ticket_alert(request):
         'user': linked_user,
         'desired_quantity': desired_quantity,
     }
+
+    existing_target = TicketAlert.objects.filter(
+        email__iexact=email,
+        **({'event': event} if event else {'artist': artist, 'event__isnull': True}),
+    ).exists()
+    if not existing_target and (
+        TicketAlert.objects.filter(email__iexact=email, notified=False).count()
+        >= MAX_ACTIVE_ALERTS_PER_EMAIL
+    ):
+        return Response(
+            {'error': 'הגעת למספר המקסימלי של התראות פעילות עבור כתובת האימייל הזו.'},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
 
     if event:
         candidates = watched_events or [event]
@@ -5263,6 +5282,28 @@ def subscribe_ticket_alert(request):
 
 # Backward-compatible alias
 create_ticket_alert = subscribe_ticket_alert
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+@throttle_classes([AlertUnsubscribeScopedThrottle])
+def unsubscribe_ticket_alert(request, token):
+    """GET /api/users/alerts/unsubscribe/<token>/ — signed link from waitlist emails."""
+    from .signals import read_alert_unsubscribe_token
+
+    alert_id = read_alert_unsubscribe_token(token)
+    if alert_id is None:
+        return HttpResponse(status=400)
+    TicketAlert.objects.filter(pk=alert_id).delete()
+    return HttpResponse(
+        '<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<meta name="robots" content="noindex"><title>TradeTix</title></head>'
+        '<body style="font-family:sans-serif;text-align:center;padding:2rem">'
+        '<p>הוסרת בהצלחה מרשימת ההמתנה. לא נשלח אליך עוד עדכונים על האירוע הזה.</p>'
+        '</body></html>',
+        content_type='text/html; charset=utf-8',
+    )
 
 
 @csrf_exempt

@@ -23,6 +23,9 @@ User = get_user_model()
 @override_settings(DEBUG=True, SECRET_KEY='test-secret-key-for-local')
 class TicketAlertSubscribeTests(TestCase):
     def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
         self.client = APIClient()
         self.artist = Artist.objects.create(name='Test Artist')
         self.venue = Venue.objects.create(name='Test Venue', city='Tel Aviv')
@@ -389,3 +392,159 @@ class TicketAlertEmailTests(TestCase):
         alert.refresh_from_db()
         self.assertFalse(alert.notified)
         self.assertIsNone(alert.notified_at)
+
+
+    def test_pending_approval_then_active_sends_one_email(self):
+        from django.core import mail
+
+        TicketAlert.objects.create(event=self.event, email='wait@example.com')
+        with self.captureOnCommitCallbacks(execute=True):
+            ticket = Ticket.objects.create(
+                seller=self.seller, event=self.event,
+                original_price=Decimal('100.00'), asking_price=Decimal('100.00'),
+                available_quantity=1, status='pending_approval',
+            )
+        self.assertEqual(len(mail.outbox), 0)
+        with self.captureOnCommitCallbacks(execute=True):
+            ticket.status = 'active'
+            ticket.save(update_fields=['status', 'updated_at'])
+        self.assertEqual(len(mail.outbox), 1)
+        # Re-saving an already-active ticket does not email again.
+        with self.captureOnCommitCallbacks(execute=True):
+            ticket.save()
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_non_active_transition_sends_nothing(self):
+        from django.core import mail
+
+        TicketAlert.objects.create(event=self.event, email='wait@example.com')
+        ticket = self._make_ticket()
+        mail.outbox.clear()
+        TicketAlert.objects.update(notified=False, notified_at=None)
+        with self.captureOnCommitCallbacks(execute=True):
+            ticket.status = 'reserved'
+            ticket.save()
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_duplicate_callbacks_send_exactly_one_email(self):
+        from django.core import mail
+        from users.signals import _send_alert_email
+
+        alert = TicketAlert.objects.create(event=self.event, email='dup@example.com')
+        _send_alert_email(alert.pk, self.event)
+        _send_alert_email(alert.pk, self.event)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_event_and_artist_scope_dedup(self):
+        from django.core import mail
+
+        artist = Artist.objects.create(name='Dedup Artist')
+        self.event.artist = artist
+        self.event.save()
+        alert = TicketAlert.objects.create(event=self.event, email='both@example.com')
+        alert.watched_events.add(self.event)
+        TicketAlert.objects.create(artist=artist, email='artist@example.com')
+        with self.captureOnCommitCallbacks(execute=True):
+            self._make_ticket()
+        self.assertEqual(sorted(m.to[0] for m in mail.outbox), ['artist@example.com', 'both@example.com'])
+
+    def test_failure_log_has_no_email_address(self):
+        from unittest import mock
+
+        alert = TicketAlert.objects.create(event=self.event, email='secret.person@example.com')
+        exc = OSError('refused for secret.person@example.com')
+        with mock.patch('users.signals.send_mail', side_effect=exc):
+            with self.assertLogs('users.signals', level='ERROR') as cm:
+                with self.captureOnCommitCallbacks(execute=True):
+                    self._make_ticket()
+        out = '\n'.join(cm.output)
+        self.assertNotIn('secret.person', out)
+        self.assertIn(f'alert_id={alert.pk}', out)
+        self.assertIn('OSError', out)
+        alert.refresh_from_db()
+        self.assertFalse(alert.notified)
+        self.assertIsNone(alert.notified_at)
+
+    def test_subject_newlines_sanitized_and_unsubscribe_footer(self):
+        from django.core import mail
+
+        self.event.name = 'Show\r\nBcc: evil@example.com ' + 'x' * 200
+        self.event.save()
+        TicketAlert.objects.create(event=self.event, email='fan@example.com')
+        with self.captureOnCommitCallbacks(execute=True):
+            self._make_ticket()
+        subject = mail.outbox[0].subject
+        self.assertNotIn('\n', subject)
+        self.assertNotIn('\r', subject)
+        self.assertLess(len(subject), 140)
+        self.assertIn('לא רוצים לקבל עדכונים על האירוע הזה? להסרה: https://example.test/api/users/alerts/unsubscribe/', mail.outbox[0].body)
+
+    def test_batch_cap(self):
+        from django.core import mail
+        from unittest import mock
+
+        for i in range(5):
+            TicketAlert.objects.create(event=self.event, email=f'u{i}@example.com')
+        with mock.patch('users.signals.ALERT_BATCH_CAP', 3):
+            with self.assertLogs('users.signals', level='WARNING'):
+                with self.captureOnCommitCallbacks(execute=True):
+                    self._make_ticket()
+        self.assertEqual(len(mail.outbox), 3)
+
+
+@override_settings(
+    DEBUG=True,
+    SECRET_KEY='test-secret-key-for-local',
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    FRONTEND_ORIGIN='https://example.test',
+)
+class TicketAlertAbuseControlTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.client = APIClient()
+        self.artists = [Artist.objects.create(name=f'A{i}') for i in range(25)]
+
+    def _post(self, artist, email='cap@example.com'):
+        return self.client.post(
+            '/api/alerts/subscribe/', {'artist': artist.pk, 'email': email}, format='json'
+        )
+
+    def test_per_email_cap(self):
+        from unittest import mock
+        from users import views
+
+        with mock.patch.object(views, 'MAX_ACTIVE_ALERTS_PER_EMAIL', 2):
+            self.assertEqual(self._post(self.artists[0]).status_code, 201)
+            self.assertEqual(self._post(self.artists[1]).status_code, 201)
+            res = self._post(self.artists[2])
+            self.assertEqual(res.status_code, 429)
+            self.assertIn('התראות', res.json()['error'])
+            # Re-subscribing to an existing target is still fine.
+            self.assertEqual(self._post(self.artists[0]).status_code, 200)
+
+    def test_subscribe_throttle(self):
+        codes = [self._post(self.artists[i % 25], email=f't{i}@example.com').status_code for i in range(11)]
+        self.assertEqual(codes[:10].count(429), 0)
+        self.assertEqual(codes[10], 429)
+
+    def test_unsubscribe_valid_token_deletes_alert(self):
+        from users.signals import make_alert_unsubscribe_token
+
+        alert = TicketAlert.objects.create(artist=self.artists[0], email='u@example.com')
+        res = self.client.get(f'/api/users/alerts/unsubscribe/{make_alert_unsubscribe_token(alert.pk)}/')
+        self.assertEqual(res.status_code, 200)
+        self.assertIn('הוסרת', res.content.decode())
+        self.assertFalse(TicketAlert.objects.filter(pk=alert.pk).exists())
+
+    def test_unsubscribe_tampered_token_400(self):
+        from users.signals import make_alert_unsubscribe_token
+
+        alert = TicketAlert.objects.create(artist=self.artists[0], email='u@example.com')
+        token = make_alert_unsubscribe_token(alert.pk)
+        for bad in (token[:-2] + 'zz', 'garbage', token.split(':')[0]):
+            res = self.client.get(f'/api/users/alerts/unsubscribe/{bad}/')
+            self.assertEqual(res.status_code, 400)
+            self.assertEqual(res.content, b'')
+        self.assertTrue(TicketAlert.objects.filter(pk=alert.pk).exists())
