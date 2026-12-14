@@ -146,6 +146,8 @@ def reconcile_wallet_credit_for_seller_payout(payout, previous_amount) -> Wallet
     ).quantize(Decimal('0.01'))
     if new_amount <= 0:
         return None
+    if payout.payout_status == payout.PayoutStatus.CANCELLED:
+        return None
 
     with transaction.atomic():
         wallet, _created = UserWallet.objects.select_for_update().get_or_create(user_id=payout.seller_id)
@@ -159,6 +161,10 @@ def reconcile_wallet_credit_for_seller_payout(payout, previous_amount) -> Wallet
         )
         if tx is None:
             return credit_wallet_for_seller_payout(payout)
+
+        if tx.status == WalletTransaction.Status.FAILED:
+            # Reversed / cancelled credit: never resurrect or adjust it.
+            return None
 
         if tx.status == WalletTransaction.Status.COMPLETED:
             if wallet.available_balance < old_amount:
@@ -182,12 +188,52 @@ def reconcile_wallet_credit_for_seller_payout(payout, previous_amount) -> Wallet
         return tx
 
 
+def _verify_before_release_enabled() -> bool:
+    """PAYME_VERIFY_BEFORE_RELEASE: default on in production, off in DEBUG / tests."""
+    from django.conf import settings
+
+    value = getattr(settings, 'PAYME_VERIFY_BEFORE_RELEASE', None)
+    if value is None:
+        return not (getattr(settings, 'DEBUG', False) or getattr(settings, 'TESTING', False))
+    return bool(value)
+
+
+def _payme_still_completed(payout) -> bool:
+    """
+    Reconcile with PayMe before releasing escrow. True only when PayMe still reports the sale
+    as completed. A refund / chargeback runs the refund handler; an API error skips this round.
+    """
+    from users.payments import (
+        handle_payme_partial_refund,
+        handle_payme_refund_or_chargeback,
+        verify_payme_refund_via_api,
+    )
+
+    order = payout.order
+    check = verify_payme_refund_via_api(order)
+    state = check['state']
+    if state == 'not_refunded':
+        return True
+    if state == 'refunded':
+        handle_payme_refund_or_chargeback(
+            order.pk, source='payout_reconcile', kind=check['kind'], refunded_amount=check['refunded_amount']
+        )
+    elif state == 'partial':
+        handle_payme_partial_refund(order.pk, source='payout_reconcile', refunded_amount=check['refunded_amount'])
+    else:
+        logger.warning(
+            'Payout release skipped (PayMe verify %s) payout_id=%s order_id=%s error=%s',
+            state, payout.pk, order.pk, check.get('error'),
+        )
+    return False
+
+
 def release_eligible_wallet_payouts(*, seller=None) -> int:
     """
     Move seller payout credits from locked_balance to available_balance once escrow is eligible.
     Returns number of wallet transactions released.
     """
-    from users.models import SellerPayout
+    from users.models import Order, SellerPayout
 
     qs = (
         SellerPayout.objects.select_related('seller', 'order')
@@ -200,35 +246,62 @@ def release_eligible_wallet_payouts(*, seller=None) -> int:
     if seller is not None:
         qs = qs.filter(seller=seller)
 
+    verify = _verify_before_release_enabled()
     released = 0
-    for payout in qs.iterator():
-        with transaction.atomic():
-            tx = (
-                WalletTransaction.objects.select_for_update()
-                .filter(
-                    seller_payout=payout,
-                    transaction_type=WalletTransaction.TransactionType.SALE_CREDIT,
+    for candidate in list(qs):
+        if verify and _payout_is_past_escrow_release_threshold(candidate):
+            try:
+                if not _payme_still_completed(candidate):
+                    continue
+            except Exception:
+                logger.exception('Payout PayMe reconcile failed payout_id=%s', candidate.pk)
+                continue
+        try:
+            with transaction.atomic():
+                payout = (
+                    SellerPayout.objects.select_for_update()
+                    .select_related('seller', 'order')
+                    .get(pk=candidate.pk)
                 )
-                .first()
-            )
-            if tx is None:
-                tx = credit_wallet_for_seller_payout(payout)
-            if tx is None or tx.status == WalletTransaction.Status.COMPLETED:
-                continue
-            if not _payout_is_past_escrow_release_threshold(payout):
-                continue
+                if payout.payout_status != SellerPayout.PayoutStatus.PENDING:
+                    continue
+                order_row = Order.objects.select_for_update().get(pk=payout.order_id)
+                if order_row.status not in ('paid', 'completed') or order_row.dispute_open:
+                    continue
+                if order_row.payout_status != 'eligible':
+                    continue
+                payout.order = order_row
+                tx = (
+                    WalletTransaction.objects.select_for_update()
+                    .filter(
+                        seller_payout=payout,
+                        transaction_type=WalletTransaction.TransactionType.SALE_CREDIT,
+                    )
+                    .first()
+                )
+                if tx is None:
+                    tx = credit_wallet_for_seller_payout(payout)
+                    if tx is not None:
+                        tx = WalletTransaction.objects.select_for_update().get(pk=tx.pk)
+                if tx is None or tx.status != WalletTransaction.Status.PENDING:
+                    continue
+                if not _payout_is_past_escrow_release_threshold(payout):
+                    continue
 
-            amount = Decimal(tx.amount or 0).quantize(Decimal('0.01'))
-            wallet = UserWallet.objects.select_for_update().get(pk=tx.receiver_wallet_id)
-            if wallet.locked_balance < amount:
-                raise ValidationError('Wallet locked balance is insufficient to release payout.')
-            wallet.locked_balance -= amount
-            wallet.available_balance += amount
-            wallet.save(update_fields=['locked_balance', 'available_balance', 'updated_at'])
-            tx.status = WalletTransaction.Status.COMPLETED
-            tx.note = (tx.note or 'Seller payout released from escrow')[:255]
-            tx.save(update_fields=['status', 'note', 'updated_at'])
-            released += 1
+                amount = Decimal(tx.amount or 0).quantize(Decimal('0.01'))
+                wallet = UserWallet.objects.select_for_update().get(pk=tx.receiver_wallet_id)
+                if wallet.locked_balance < amount:
+                    raise ValidationError('Wallet locked balance is insufficient to release payout.')
+                wallet.locked_balance -= amount
+                wallet.available_balance += amount
+                wallet.save(update_fields=['locked_balance', 'available_balance', 'updated_at'])
+                tx.status = WalletTransaction.Status.COMPLETED
+                tx.note = (tx.note or 'Seller payout released from escrow')[:255]
+                tx.save(update_fields=['status', 'note', 'updated_at'])
+                released += 1
+        except ValidationError:
+            logger.exception('Wallet release failed payout_id=%s (skipped)', candidate.pk)
+            continue
     return released
 
 

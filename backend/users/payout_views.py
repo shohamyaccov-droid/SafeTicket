@@ -166,9 +166,14 @@ def _wallet_summary_for_seller(user) -> dict:
     available_funds = Decimal('0.00')
     open_payouts = (
         base.exclude(payout_status=SellerPayout.PayoutStatus.TRANSFERRED)
+        .select_related('order')
         .prefetch_related('wallet_transactions')
     )
     for payout in open_payouts:
+        order = payout.order
+        if order is not None and (order.status == 'refunded' or order.dispute_open):
+            # Refunded or disputed: neither available nor pending money for the seller.
+            continue
         net = _quantize(payout.net_payout)
         credit_is_available = any(
             tx.transaction_type == WalletTransaction.TransactionType.SALE_CREDIT

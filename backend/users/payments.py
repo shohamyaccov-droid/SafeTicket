@@ -514,7 +514,11 @@ def matched_order_sale_id(order, payload: dict[str, Any] | None) -> str | None:
     return None
 
 
-_REFUND_STATUS_TOKENS = ('refund', 'refunded', 'chargeback', 'chargedback', 'charge_back', 'charged_back')
+# Closed allowlists (normalized: lowercase, "-" -> "_"). Anything else that merely contains a
+# "refund" segment (refund_failed, refund_pending, ...) is NOT a completed refund.
+_FULL_REFUND_STATUSES = frozenset({'refund', 'refunded', 'sale_refund', 'chargeback', 'sale_chargeback'})
+_PARTIAL_REFUND_STATUSES = frozenset({'partial_refund', 'partial_refunded'})
+_REFUND_WORD_TOKENS = ('refund', 'refunded', 'chargeback', 'chargedback', 'charge_back', 'charged_back')
 
 
 def _status_token_match(normalized: str, tokens: tuple[str, ...]) -> bool:
@@ -613,10 +617,13 @@ def normalize_payme_webhook_status(payload: dict[str, Any]) -> tuple[str | None,
     # Auth BEFORE success: sale_authorized contains both "sale" and "authorized".
     compact = s.replace('_', '')
     # Refund / chargeback notifications must never fall through to success/failed handling.
-    if _status_token_match(s, _REFUND_STATUS_TOKENS) or compact in {
-        t.replace('_', '') for t in _REFUND_STATUS_TOKENS
-    }:
+    if s in _PARTIAL_REFUND_STATUSES:
+        return tid, 'partial_refunded'
+    if s in _FULL_REFUND_STATUSES:
         return tid, 'refunded'
+    if _status_token_match(s, _REFUND_WORD_TOKENS):
+        # refund_failed / refund_pending / unknown refund variants: never a completed refund.
+        return tid, 'pending'
     if _status_token_match(s, fail_tokens) or compact in {t.replace('_', '') for t in fail_tokens}:
         return tid, 'failed'
     if _status_token_match(s, auth_tokens) or compact in {t.replace('_', '') for t in auth_tokens}:
@@ -977,6 +984,7 @@ def verify_payme_webhook_request(
     order,
     raw_body: bytes | None = None,
     signature_payload: dict[str, Any] | None = None,
+    check_amount: bool = True,
 ) -> tuple[bool, str]:
     """
     Bind a PayMe webhook payload to this exact TradeTix order.
@@ -1042,6 +1050,10 @@ def verify_payme_webhook_request(
             expected_currency,
             getattr(order, 'pk', None),
         )
+
+    if not check_amount:
+        # Refund / chargeback path: the amount is taken from the PayMe API, not the payload.
+        return True, 'ok'
 
     expected_amount = _expected_order_total_agorot(order)
     amount_candidates = _payload_amount_candidates_agorot(payload)
@@ -1682,20 +1694,201 @@ def _alert_payout_failure(order_id, detail: str) -> None:
         logger.error('payout failure staff alert failed order_id=%s', order_id, exc_info=True)
 
 
-def handle_payme_refund_or_chargeback(order_id: int, *, source: str, kind: str = 'refund') -> str:
+CLAWBACK_MARKER = 'clawback_required'
+PARTIAL_REFUND_MARKER = 'partial_refund_review'
+_PAYME_REFUNDED_AMOUNT_KEYS = (
+    'sale_refunded_amount',
+    'refunded_amount',
+    'refund_amount',
+    'sale_refund_amount',
+    'payme_refunded_amount',
+)
+
+
+def _payme_item_status_word(item: dict[str, Any]) -> str:
+    raw = (
+        item.get('sale_status')
+        or item.get('payme_sale_status')
+        or item.get('transaction_status')
+        or item.get('payme_transaction_status')
+        or item.get('status')
+        or ''
+    )
+    return _normalize_status_text(raw)
+
+
+def _payme_item_refunded_amount(item: dict[str, Any]) -> Decimal | None:
+    """Refunded amount in ILS from a PayMe item. Plain integers are agorot, decimals are ILS."""
+    for key in _PAYME_REFUNDED_AMOUNT_KEYS:
+        raw = item.get(key)
+        if raw in (None, ''):
+            continue
+        try:
+            d = Decimal(str(raw).strip())
+        except Exception:
+            continue
+        if d <= 0:
+            continue
+        if '.' not in str(raw):
+            d = d / Decimal(100)
+        return d.quantize(QUANT, rounding=ROUND_HALF_UP)
+    return None
+
+
+def verify_payme_refund_via_api(order, payload: dict[str, Any] | None = None) -> dict[str, Any]:
     """
-    PayMe refund / chargeback notification for an order: mark it ``refunded``, cancel the
-    seller's pending payout and reverse the wallet credit in ONE atomic block.
+    Ask PayMe (server-to-server) what really happened to this order's sale.
+
+    Only ids already stored on the order are sent. Returns ``state``:
+    ``refunded`` | ``partial`` | ``not_refunded`` | ``not_found`` | ``unavailable``, plus
+    ``kind`` (refund|chargeback) and ``refunded_amount`` (Decimal ILS or None) taken from PayMe.
+    """
+    from services.payme_service import confirm_payme_sale_status
+
+    stored = str(getattr(order, 'payme_transaction_id', None) or '').strip()
+    sale_id = (matched_order_sale_id(order, payload or {}) if payload else None) or stored
+    if not sale_id:
+        return {'state': 'unavailable', 'error': 'missing_ids', 'kind': 'refund', 'refunded_amount': None}
+    try:
+        confirmed = confirm_payme_sale_status(
+            payme_sale_id=sale_id, payme_transaction_id=None, order_id=order.pk
+        )
+    except Exception as exc:
+        logger.warning('PayMe refund verify crashed order_id=%s: %s', getattr(order, 'pk', None), exc)
+        return {'state': 'unavailable', 'error': str(exc), 'kind': 'refund', 'refunded_amount': None}
+    if not isinstance(confirmed, dict) or not confirmed.get('ok'):
+        err = (confirmed or {}).get('error') if isinstance(confirmed, dict) else 'confirm_failed'
+        return {'state': 'unavailable', 'error': err or 'confirm_failed', 'kind': 'refund', 'refunded_amount': None}
+    if not confirmed.get('found'):
+        return {'state': 'not_found', 'error': None, 'kind': 'refund', 'refunded_amount': None}
+
+    item = confirmed.get('raw') if isinstance(confirmed.get('raw'), dict) else {}
+    word = _payme_item_status_word(item)
+    amount = _payme_item_refunded_amount(item)
+    kind = 'chargeback' if 'chargeback' in word else 'refund'
+    if word in _PARTIAL_REFUND_STATUSES:
+        return {'state': 'partial', 'error': None, 'kind': 'refund', 'refunded_amount': amount}
+    if word in _FULL_REFUND_STATUSES:
+        total = order.total_paid_by_buyer if order.total_paid_by_buyer is not None else order.total_amount
+        if amount is not None and total is not None and amount < Decimal(str(total)):
+            return {'state': 'partial', 'error': None, 'kind': kind, 'refunded_amount': amount}
+        return {'state': 'refunded', 'error': None, 'kind': kind, 'refunded_amount': amount}
+    return {'state': 'not_refunded', 'error': None, 'kind': 'refund', 'refunded_amount': None}
+
+
+def _add_order_marker(order, marker: str, *, set_at: bool = False) -> list[str]:
+    """Append an idempotent staff marker to ``needs_refund_reason`` (queryable). Caller saves."""
+    current = order.needs_refund_reason or ''
+    if marker not in current:
+        note = f'{current}; {marker}' if current else marker
+        order.needs_refund_reason = note[-255:]
+    fields = ['needs_refund_reason']
+    if set_at and not order.needs_refund_at:
+        order.needs_refund_at = timezone.now()
+        fields.append('needs_refund_at')
+    return fields
+
+
+def _release_refunded_order_promos(order, payout) -> str:
+    """Free coupon slot and launch-bonus quota of a fully refunded order. Tickets stay sold."""
+    from users.models import CouponRedemption, Coupon, SellerBonusCampaign, SellerPayout
+    from users.coupons import release_coupon_redemption
+    from django.db.models import F
+
+    notes = []
+    release_coupon_redemption(order)  # pending redemption (no-op otherwise)
+    redemption = (
+        CouponRedemption.objects.select_for_update()
+        .filter(order=order, status=CouponRedemption.STATUS_REDEEMED)
+        .first()
+    )
+    if redemption is not None:
+        redemption.status = CouponRedemption.STATUS_RELEASED
+        redemption.released_at = timezone.now()
+        redemption.save(update_fields=['status', 'released_at', 'updated_at'])
+        Coupon.objects.filter(pk=redemption.coupon_id, redemption_count__gt=0).update(
+            redemption_count=F('redemption_count') - 1
+        )
+        notes.append('coupon released')
+    if (
+        payout is not None
+        and payout.payout_status == SellerPayout.PayoutStatus.CANCELLED
+        and Decimal(payout.seller_bonus_amount or 0) > 0
+    ):
+        campaign = SellerBonusCampaign.objects.select_for_update().filter(pk=1).first()
+        if campaign is not None and campaign.claimed_sales_count > 0:
+            campaign.claimed_sales_count -= 1
+            campaign.save(update_fields=['claimed_sales_count', 'updated_at'])
+            notes.append('launch bonus slot released')
+    return ', '.join(notes)
+
+
+def _refund_staff_alert(headline: str, detail: str, *, order_id, order=None, payout_id=None) -> None:
+    try:
+        from users.notifications import notify_staff_payment_alert
+
+        notify_staff_payment_alert(headline, detail, order=order, order_id=order_id, payout_id=payout_id)
+    except Exception:
+        logger.error('refund staff alert failed order_id=%s', order_id, exc_info=True)
+
+
+def handle_payme_partial_refund(order_id: int, *, source: str, refunded_amount: Decimal | None = None) -> str:
+    """
+    PayMe-verified PARTIAL refund: no automatic reversal. Persist a marker on the order
+    (``partial_refund_review``) and alert staff. Returns ``partial_flagged`` | ``already_flagged`` |
+    ``already_refunded`` | ``ignored`` | ``order_missing``.
+    """
+    from users.models import Order
+
+    amt = f'{refunded_amount}' if refunded_amount is not None else 'unknown'
+    marker = f'{PARTIAL_REFUND_MARKER} amount={amt}'
+    with transaction.atomic():
+        order = Order.objects.select_for_update().filter(pk=order_id).first()
+        if order is None:
+            return 'order_missing'
+        if order.status == 'refunded':
+            return 'already_refunded'
+        if order.status not in ('paid', 'completed', 'needs_refund'):
+            result = 'ignored'
+        else:
+            if PARTIAL_REFUND_MARKER in (order.needs_refund_reason or ''):
+                return 'already_flagged'
+            fields = _add_order_marker(order, marker, set_at=True)
+            order.save(update_fields=fields + ['updated_at'])
+            result = 'partial_flagged'
+    logger.error('PayMe PARTIAL refund order_id=%s amount=%s source=%s result=%s', order_id, amt, source, result)
+    _refund_staff_alert(
+        f'החזר חלקי התקבל מ-PayMe להזמנה #{order_id}',
+        f'partial refund amount={amt} status={order.status}: NOT reversed automatically - staff review required',
+        order_id=order_id,
+        order=order,
+    )
+    return result
+
+
+def handle_payme_refund_or_chargeback(
+    order_id: int, *, source: str, kind: str = 'refund', refunded_amount: Decimal | None = None
+) -> str:
+    """
+    PayMe-VERIFIED full refund / chargeback for an order (callers must confirm via the PayMe
+    API first): mark it ``refunded``, cancel the seller's pending payout, reverse the wallet
+    credit, release coupon / launch-bonus quota - all in ONE atomic block.
 
     Idempotent: a repeated notification finds the order already ``refunded`` and does nothing.
-    If the payout was already transferred nothing is reversed silently; staff are alerted to
-    claw back manually. Returns ``refunded`` | ``already_refunded`` | ``ignored`` | ``order_missing``.
+    If the payout was already transferred (or the seller already withdrew so the credit cannot
+    be reversed) the order is still marked refunded with a persistent ``clawback_required``
+    marker and staff are alerted. Tickets stay sold (PDF already delivered).
+    Returns ``refunded`` | ``already_refunded`` | ``ignored`` | ``order_missing``.
     """
+    from django.core.exceptions import ValidationError
+
     from users.models import Order, SellerPayout
     from wallets.services import cancel_seller_payout
 
     payout_note = 'no payout row'
     payout_id = None
+    extra = ''
+    order = None
     with transaction.atomic():
         order = Order.objects.select_for_update().filter(pk=order_id).first()
         if order is None:
@@ -1704,39 +1897,63 @@ def handle_payme_refund_or_chargeback(order_id: int, *, source: str, kind: str =
             return 'already_refunded'
         if order.status not in ('paid', 'completed', 'needs_refund'):
             logger.warning(
-                'PayMe %s notify ignored order_id=%s status=%s source=%s', kind, order_id, order.status, source
+                'PayMe %s notify for order_id=%s in status=%s source=%s', kind, order_id, order.status, source
             )
-            return 'ignored'
-        order.status = 'refunded'
-        order.payme_status = (kind or 'refund')[:64]
-        order.save(update_fields=['status', 'payme_status', 'updated_at'])
+            result_status = order.status
+            order = None
+        else:
+            result_status = None
+            order.status = 'refunded'
+            order.payme_status = (kind or 'refund')[:64]
+            order.save(update_fields=['status', 'payme_status', 'updated_at'])
 
-        payout = SellerPayout.objects.select_for_update().filter(order_id=order.pk).first()
-        if payout is not None:
-            payout_id = payout.pk
-            if payout.payout_status == SellerPayout.PayoutStatus.TRANSFERRED:
-                payout_note = 'PAYOUT ALREADY TRANSFERRED to seller - manual clawback required (NOT reversed)'
-            else:
-                # Raises ValidationError on an inconsistent wallet -> whole block rolls back and the
-                # webhook is retried; staff see the error log.
-                cancel_seller_payout(payout, reason=f'PayMe {kind} order #{order.pk}')
-                payout_note = 'payout cancelled and wallet credit reversed'
+            payout = SellerPayout.objects.select_for_update().filter(order_id=order.pk).first()
+            clawback = None
+            if payout is not None:
+                payout_id = payout.pk
+                if payout.payout_status == SellerPayout.PayoutStatus.TRANSFERRED:
+                    payout_note = 'PAYOUT ALREADY TRANSFERRED to seller - manual clawback required (NOT reversed)'
+                    clawback = f'{CLAWBACK_MARKER} payout={payout.pk} transferred'
+                else:
+                    try:
+                        with transaction.atomic():  # savepoint: a failed reversal must not undo the refund
+                            cancel_seller_payout(payout, reason=f'PayMe {kind} order #{order.pk}')
+                        payout_note = 'payout cancelled and wallet credit reversed'
+                        payout.refresh_from_db()
+                    except ValidationError as exc:
+                        payout_note = (
+                            f'wallet reversal FAILED ({"; ".join(exc.messages)}) - '
+                            'manual clawback required (order marked refunded)'
+                        )
+                        clawback = f'{CLAWBACK_MARKER} payout={payout.pk} reversal_failed'
+            if clawback:
+                fields = _add_order_marker(order, clawback, set_at=True)
+                order.save(update_fields=fields + ['updated_at'])
+            extra = _release_refunded_order_promos(order, payout)
 
+    if order is None:
+        # Verified refund for an order that was never paid (pending_payment / cancelled / expired ...).
+        logger.error('PayMe VERIFIED %s on order_id=%s status=%s', kind, order_id, result_status)
+        _refund_staff_alert(
+            f'החזר מאומת מ-PayMe להזמנה שאינה בסטטוס שולם (#{order_id})',
+            f'{kind} for order in status={result_status} source={source}: handle manually',
+            order_id=order_id,
+        )
+        return 'ignored'
+
+    amt = f' amount={refunded_amount}' if refunded_amount is not None else ''
     logger.error(
         'PayMe %s processed order_id=%s payout_id=%s source=%s result=%s',
         kind, order_id, payout_id, source, payout_note,
     )
-    try:
-        from users.notifications import notify_staff_payment_alert
-
-        notify_staff_payment_alert(
-            f'{"החזר" if kind == "refund" else "Chargeback"} התקבל מ-PayMe להזמנה #{order_id}',
-            f'{kind}: {payout_note}',
-            order=order,
-            payout_id=payout_id,
-        )
-    except Exception:
-        logger.error('refund staff alert failed order_id=%s', order_id, exc_info=True)
+    _refund_staff_alert(
+        f'{"החזר" if kind == "refund" else "Chargeback"} התקבל מ-PayMe להזמנה #{order_id}',
+        f'{kind}{amt}: {payout_note}. Tickets stay sold (PDF already delivered).'
+        + (f' {extra}.' if extra else ''),
+        order_id=order_id,
+        order=order,
+        payout_id=payout_id,
+    )
     return 'refunded'
 
 

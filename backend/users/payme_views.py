@@ -498,6 +498,7 @@ def payme_webhook(request):
                 order=order,
                 raw_body=raw_body,
                 signature_payload=signature_payload,
+                check_amount=norm not in ('refunded', 'partial_refunded'),
             )
         except Exception as verify_exc:
             logger.exception(
@@ -542,15 +543,44 @@ def payme_webhook(request):
             )
             return Response({'error': 'invalid webhook', 'reason': verify_reason}, status=status.HTTP_403_FORBIDDEN)
 
-        if norm == 'refunded':
-            # Signature-verified refund/chargeback: cancel the seller payout + reverse the wallet
-            # credit (idempotent). Must run before the success-only PayMe API confirm below.
-            raw_kind = str(_extract_payme_status_raw(payload) or '').lower()
-            kind = 'chargeback' if 'charge' in raw_kind else 'refund'
-            try:
-                refund_result = handle_payme_refund_or_chargeback(
-                    order_id, source='payme_webhook', kind=kind
+        if norm in ('refunded', 'partial_refunded'):
+            # The payload only binds ids/amount (no signature), so it is never trusted for a refund:
+            # act ONLY when the PayMe API itself reports the sale as refunded / charged back.
+            from .payments import handle_payme_partial_refund, verify_payme_refund_via_api
+
+            check = verify_payme_refund_via_api(order, payload)
+            if check['state'] == 'unavailable':
+                outcome['error_message'] = f'payme_api_unavailable error={check.get("error")}'[:2000]
+                logger.error('PayMe refund notify: API unavailable order_id=%s error=%s', order_id, check.get('error'))
+                return Response(
+                    {'received': True, 'finalized': False, 'reason': 'payme_api_unavailable'},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
                 )
+            if check['state'] not in ('refunded', 'partial'):
+                outcome['error_message'] = f'refund_not_confirmed_by_api state={check["state"]}'
+                logger.error(
+                    'PayMe refund notify NOT confirmed by API order_id=%s state=%s (ignored)',
+                    order_id,
+                    check['state'],
+                )
+                return Response(
+                    {'received': True, 'finalized': False, 'reason': 'refund_not_confirmed'},
+                    status=status.HTTP_200_OK,
+                )
+            kind = check['kind']
+            try:
+                if check['state'] == 'partial':
+                    refund_result = handle_payme_partial_refund(
+                        order_id, source='payme_webhook', refunded_amount=check['refunded_amount']
+                    )
+                    kind = 'partial_refund'
+                else:
+                    refund_result = handle_payme_refund_or_chargeback(
+                        order_id,
+                        source='payme_webhook',
+                        kind=kind,
+                        refunded_amount=check['refunded_amount'],
+                    )
             except Exception:
                 logger.exception('PayMe %s handling failed order_id=%s', kind, order_id)
                 outcome['error_message'] = 'refund_handling_failed'
