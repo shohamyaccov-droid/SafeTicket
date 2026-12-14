@@ -1,0 +1,88 @@
+/* Event page escrow line + disclosure. Brand: copper seal, navy ink. */
+.event-trust-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 400 0.8125rem/1.35 'Heebo', 'Assistant', system-ui, sans-serif;
+  color: #4a5572;
+  text-align: right;
+}
+
+.event-trust-line__seal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font: 500 12px/1 'Frank Ruhl Libre', 'Times New Roman', serif;
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, #e09a62, #a8592a 70%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.15);
+}
+
+.event-trust-line--dark {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.event-protect {
+  margin: 0 0 12px;
+  border: 1px solid #e3e7ee;
+  border-radius: 3px;
+  background: #fff;
+  font-family: 'Heebo', 'Assistant', system-ui, sans-serif;
+}
+
+.event-protect__summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #0a1430;
+  cursor: pointer;
+  list-style: none;
+}
+
+.event-protect__summary::-webkit-details-marker {
+  display: none;
+}
+
+.event-protect__summary::after {
+  content: '+';
+  margin-inline-start: auto;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: #1f3fa8;
+}
+
+.event-protect[open] > .event-protect__summary::after {
+  content: '\2212';
+}
+
+.event-protect__summary:focus-visible,
+.event-protect__link:focus-visible {
+  outline: 2px solid #1f3fa8;
+  outline-offset: 2px;
+}
+
+.event-protect__body {
+  padding: 0 12px 12px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #4a5572;
+}
+
+.event-protect__body p {
+  margin: 0 0 8px;
+}
+
+.event-protect__link {
+  color: #1f3fa8;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

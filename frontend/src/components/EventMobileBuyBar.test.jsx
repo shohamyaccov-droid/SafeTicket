@@ -15,8 +15,21 @@ describe('EventMobileBuyBar', () => {
     expect(screen.getByText(/₪\s*150(?!\.)/)).toBeInTheDocument();
     expect(screen.queryByText(/₪\s*161/)).not.toBeInTheDocument();
     expect(screen.queryByText(/דמי שירות/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'קנה עכשיו' }));
+    await userEvent.click(screen.getByRole('button', { name: 'לרכישה' }));
     expect(onBuy).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the fee-inclusive price with a label and the trust line when a fee percent is given', () => {
+    render(
+      <EventMobileBuyBar
+        ticket={{ asking_price: '300.00', original_price: '300.00', currency: 'ILS' }}
+        serviceFeePercent={7}
+        onBuy={() => {}}
+      />
+    );
+    expect(screen.getByText('₪321')).toBeInTheDocument();
+    expect(screen.getByText('כולל עמלה')).toBeInTheDocument();
+    expect(screen.getByText('הכסף נשמר אצלנו עד אחרי האירוע')).toBeInTheDocument();
   });
 
   it('renders nothing without a ticket', () => {

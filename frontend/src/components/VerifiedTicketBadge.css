@@ -8,7 +8,7 @@
   border-radius: 999px;
   background: #ecfdf5;
   color: #047857;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.2;
   cursor: help;
@@ -18,7 +18,7 @@
 .verified-ticket-badge--compact {
   margin-top: 0.15rem;
   padding: 0.08rem 0.32rem;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
 }
 
 .verified-ticket-badge__icon {
@@ -38,7 +38,7 @@
   border-radius: 8px;
   background: #0f172a;
   color: #f8fafc;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.45;
   text-align: right;

@@ -1,0 +1,87 @@
+.event-related {
+  margin: 2rem 0 1rem;
+  font-family: 'Heebo', 'Assistant', system-ui, sans-serif;
+}
+
+.event-related__title {
+  margin: 0 0 12px;
+  font: 500 1.375rem/1.2 'Frank Ruhl Libre', 'Times New Roman', serif;
+  color: #040b1f;
+}
+
+.event-related__scroller {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.event-related__item {
+  flex: 0 0 min(66vw, 240px);
+  scroll-snap-align: start;
+}
+
+.event-related__card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.event-related__media {
+  display: block;
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #0a1633;
+}
+
+.event-related__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.event-related__ph {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font: 500 2rem/1 'Frank Ruhl Libre', serif;
+  color: #a9c8ff;
+}
+
+.event-related__name {
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #0a1430;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.event-related__meta {
+  font-size: 0.875rem;
+  color: #66708a;
+  line-height: 1.3;
+}
+
+.event-related__card:hover .event-related__name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.event-related__card:focus-visible {
+  outline: 2px solid #1f3fa8;
+  outline-offset: 3px;
+  border-radius: 3px;
+}

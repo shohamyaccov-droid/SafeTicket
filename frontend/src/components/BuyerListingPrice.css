@@ -49,3 +49,11 @@
 .buyer-listing-price--compact .buyer-listing-price-per-ticket {
   font-size: 0.75rem;
 }
+
+.buyer-listing-price-fee {
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #66708a;
+  line-height: 1.25;
+}

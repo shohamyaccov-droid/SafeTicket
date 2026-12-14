@@ -93,6 +93,10 @@ import TakenBuyButton from '../components/TakenBuyButton';
 import SellerTicketActions from '../components/SellerTicketActions';
 import TicketLockCountdown from '../components/TicketLockCountdown';
 import EventMobileBuyBar from '../components/EventMobileBuyBar';
+import EventTrustLine, { EventProtectionDisclosure } from '../components/EventTrustLine';
+import EventRelatedRow from '../components/EventRelatedRow';
+import { usePricingSettings } from '../hooks/useBuyerServiceFeePercent';
+import { BUYER_SERVICE_FEE_PERCENT } from '../constants/pricing';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { createListFetchAbort } from '../utils/listFetch';
 import { defaultListingQuantity, listingAvailabilityLabel, listingQuantityOptions } from '../utils/listingQuantity';
@@ -104,12 +108,49 @@ const defaultOgImageUrl = () => ogShareImageUrl();
 /** Seller id from API may be a numeric PK or nested object — compare robustly to current user. */
 const isCurrentUserSellerOfTicket = isCurrentUserOwnListing;
 
+const MetaIcon = ({ children }) => (
+  <svg
+    className="event-hero-meta-ico"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    {children}
+  </svg>
+);
+
+/** Amount for "החל מ-₪X, כולל עמלה" from the event API's min_price_with_fee. Empty when unavailable. */
+function heroStartingPrice(ev) {
+  const raw = ev?.min_price_with_fee;
+  const n = Number(raw);
+  if (raw == null || raw === '' || !Number.isFinite(n) || n <= 0) return '';
+  const symbol = String(ev?.currency_symbol || '₪').trim() || '₪';
+  return `${symbol}${Math.round(n).toLocaleString('he-IL')}`;
+}
+
+/** Venue map link only when the API provides an http(s) URL. */
+function heroMapUrl(ev) {
+  const found = [ev?.map_url, ev?.maps_url, ev?.venue_detail?.map_url, ev?.venue_detail?.maps_url].find(
+    (u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim()),
+  );
+  return found ? found.trim() : '';
+}
+
 const EventDetailsPage = () => {
   const { eventSlug, eventId } = useParams();
   const eventKey = eventSlug || eventId;
   const navigate = useNavigate();
   const { user } = useAuth();
   const { openLogin } = useAuthModal();
+  const liveFees = usePricingSettings();
+  const buyerFeePercent = liveFees?.serviceFeePercent ?? BUYER_SERVICE_FEE_PERCENT;
   const [event, setEvent] = useState(null);
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1441,7 +1482,12 @@ const EventDetailsPage = () => {
             )}
           </div>
           <div className="event-hero-body">
-            <h1 className="event-hero-title">{event.name}</h1>
+            {Number(event.waitlist_count) > 0 ? (
+              <p className="event-hero-waiting" data-testid="event-hero-waiting">
+                {Number(event.waitlist_count)} ממתינים לכרטיס
+              </p>
+            ) : null}
+            <h1 id="event-hero-title" className="event-hero-title">{event.name}</h1>
             {artistDisplayName ? (
               artistHrefFromEvent(event) ? (
                 <Link className="event-hero-artist" to={artistHrefFromEvent(event)}>
@@ -1458,13 +1504,40 @@ const EventDetailsPage = () => {
                 {event.tournament ? <span className="event-hero-tournament"> · {event.tournament}</span> : null}
               </p>
             ) : null}
-            <h2 className="event-subsection-h2">פרטי האירוע</h2>
+            <h2 className="event-subsection-h2 visually-hidden">פרטי האירוע</h2>
             <div className="event-hero-meta">
-              <p className="event-hero-date">📅 {formatEventDateTimeWithLocality(event.date, event)}</p>
-              <p className="event-hero-location">
-                📍 {formatEventLocation(event)}
+              <p className="event-hero-date">
+                <MetaIcon>
+                  <rect x="3" y="4.5" width="18" height="16" rx="2" />
+                  <path d="M3 9.5h18M8 3v3M16 3v3" />
+                </MetaIcon>
+                <span>{formatEventDateTimeWithLocality(event.date, event)}</span>
               </p>
+              {formatEventLocation(event) ? (
+                <p className="event-hero-location">
+                  <MetaIcon>
+                    <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" />
+                    <circle cx="12" cy="9.5" r="2.5" />
+                  </MetaIcon>
+                  <span>{formatEventLocation(event)}</span>
+                  {heroMapUrl(event) ? (
+                    <a
+                      className="event-hero-map-link"
+                      href={heroMapUrl(event)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      מפה
+                    </a>
+                  ) : null}
+                </p>
+              ) : null}
             </div>
+            {heroStartingPrice(event) ? (
+              <p className="event-hero-from" data-testid="event-hero-from-price">
+                החל מ-<bdi>{heroStartingPrice(event)}</bdi>, כולל עמלה
+              </p>
+            ) : null}
           </div>
         </section>
       </header>
@@ -1811,35 +1884,7 @@ const EventDetailsPage = () => {
           <div className="tickets-list-container" id="event-ticket-list">
             {ticketGroups.length > 0 ? (
               <>
-                {/* TradeTix buyer-protection banner */}
-                <div className="tradetix-guarantee-banner">
-                  <svg
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M12 1L3 5V11C3 16.55 6.84 20.74 12 22C17.16 20.74 21 16.55 21 11V5L12 1Z"
-                      stroke="#16a34a"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      fill="#dcfce7"
-                    />
-                    <path
-                      d="M9 12L11 14L15 10"
-                      stroke="#16a34a"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  <span>
-                    הכסף נשמר בנאמנות ומשתחרר למוכר 36 שעות לאחר תום האירוע, בכפוף לתקינות הכרטיס.
-                  </span>
-                </div>
+                <EventProtectionDisclosure />
                 {isBloomfieldVenue ? (
                   <BloomfieldTicketListPanel
                     rows={bloomfieldRows}
@@ -2013,7 +2058,7 @@ const EventDetailsPage = () => {
                     {/* Left Side: Price */}
                     <div className="ticket-row-price">
                       <div className="ticket-price-container">
-                        <BuyerListingPrice ticket={firstTicket} />
+                        <BuyerListingPrice ticket={firstTicket} serviceFeePercent={buyerFeePercent} />
                       </div>
                     </div>
 
@@ -2059,10 +2104,13 @@ const EventDetailsPage = () => {
                               מעביר לתשלום… <span className="button-spinner" aria-hidden />
                             </>
                           ) : (
-                            'קנה עכשיו'
+                            'לרכישה'
                           )}
                         </button>
                       )}
+                      {!isOwnListing && !isTakenListing && !isCartLockedListing ? (
+                        <EventTrustLine className="ticket-row-trust" />
+                      ) : null}
                     </div>
                   </div>
                   {isTakenListing ? (
@@ -2140,7 +2188,8 @@ const EventDetailsPage = () => {
                   </>
                 ) : tickets.length === 0 ? (
                   <>
-                    <p>אין כרטיסים זמינים כרגע</p>
+                    <p className="event-empty-title">אין כרגע כרטיסים לאירוע</p>
+                    <p className="event-empty-sub">השאירו פרטים ונעדכן אתכם ברגע שיעלה כרטיס.</p>
                     <button type="button" className="event-waitlist-cta event-waitlist-cta--block" onClick={() => setWaitlistOpen(true)}>
                       הצטרף לרשימת המתנה
                     </button>
@@ -2168,6 +2217,8 @@ const EventDetailsPage = () => {
       <SellerWaitlistCta event={event} variant="page" />
       </>
       )}
+
+      <EventRelatedRow event={event} relatedEvents={relatedEvents} />
 
       {/* Checkout Modal */}
       {waitlistOpen && event ? (
@@ -2455,6 +2506,7 @@ const EventDetailsPage = () => {
         <EventMobileBuyBar
           ticket={cheapestBuyableGroup?.tickets?.[0]}
           remainingCount={cheapestBuyableGroup?.available_count}
+          serviceFeePercent={buyerFeePercent}
           busy={Boolean(buyOpeningKey)}
           onBuy={() => {
             const group = cheapestBuyableGroup;
