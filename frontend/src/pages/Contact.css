@@ -123,10 +123,11 @@
 .contact-submit-btn {
   width: 100%;
   padding: 0.875rem 1.5rem;
-  background: #a65d25;
+  background: #040b1f;
   color: white;
   border: none;
-  border-radius: 8px;
+  border-radius: 2px;
+  min-height: 46px;
   font-size: 1.1rem;
   font-weight: 600;
   cursor: pointer;
@@ -135,9 +136,9 @@
 }
 
 .contact-submit-btn:hover:not(:disabled) {
-  background: #8f4f1f;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(166, 93, 37, 0.3);
+  background: #0a1633;
+  transform: none;
+  box-shadow: none;
 }
 
 .contact-submit-btn:disabled {
@@ -227,11 +228,11 @@
 }
 .page-lux .contact-submit-btn {
   min-height: 48px;
-  background: #a65d25;
+  background: #040b1f;
   border-radius: 2px;
 }
 .page-lux .contact-submit-btn:hover:not(:disabled) {
-  background: #8f4f1f;
+  background: #0a1633;
   transform: none;
   box-shadow: none;
 }

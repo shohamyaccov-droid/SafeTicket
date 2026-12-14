@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import PageSeo from '../components/PageSeo';
 import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
 import { LAST_UPDATED_HE, SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '../config/legalConfig';
+import '../styles/page-lux.css';
 import './Terms.css';
 
 /**
@@ -10,7 +11,7 @@ import './Terms.css';
 const AccessibilityPage = () => {
   const meta = getStaticPageMeta('/accessibility');
   return (
-    <div className="terms-container">
+    <div className="terms-container page-lux page-lux--narrow">
       <PageSeo
         title={meta.title}
         description={meta.description}
