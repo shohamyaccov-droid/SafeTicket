@@ -201,14 +201,15 @@ class TicketAlertQuantityMatchingTests(TestCase):
             email='two@example.com',
             desired_quantity=2,
         )
-        Ticket.objects.create(
-            seller=self.seller,
-            event=self.event,
-            original_price=Decimal('100.00'),
-            asking_price=Decimal('100.00'),
-            available_quantity=1,
-            status='active',
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            Ticket.objects.create(
+                seller=self.seller,
+                event=self.event,
+                original_price=Decimal('100.00'),
+                asking_price=Decimal('100.00'),
+                available_quantity=1,
+                status='active',
+            )
         any_alert.refresh_from_db()
         want_two.refresh_from_db()
         self.assertTrue(any_alert.notified)
@@ -220,14 +221,15 @@ class TicketAlertQuantityMatchingTests(TestCase):
             email='two@example.com',
             desired_quantity=2,
         )
-        Ticket.objects.create(
-            seller=self.seller,
-            event=self.event,
-            original_price=Decimal('100.00'),
-            asking_price=Decimal('100.00'),
-            available_quantity=2,
-            status='active',
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            Ticket.objects.create(
+                seller=self.seller,
+                event=self.event,
+                original_price=Decimal('100.00'),
+                asking_price=Decimal('100.00'),
+                available_quantity=2,
+                status='active',
+            )
         want_two.refresh_from_db()
         self.assertTrue(want_two.notified)
 
@@ -248,14 +250,15 @@ class TicketAlertQuantityMatchingTests(TestCase):
             desired_quantity=None,
         )
         alert.watched_events.set([self.event.id, other.id])
-        Ticket.objects.create(
-            seller=self.seller,
-            event=self.event,
-            original_price=Decimal('100.00'),
-            asking_price=Decimal('100.00'),
-            available_quantity=1,
-            status='active',
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            Ticket.objects.create(
+                seller=self.seller,
+                event=self.event,
+                original_price=Decimal('100.00'),
+                asking_price=Decimal('100.00'),
+                available_quantity=1,
+                status='active',
+            )
         alert.refresh_from_db()
         self.assertTrue(alert.notified)
 
@@ -285,15 +288,16 @@ class TicketAlertQuantityMatchingTests(TestCase):
             status='active',
             listing_group_id=group,
         )
-        Ticket.objects.create(
-            seller=self.seller,
-            event=self.event,
-            original_price=Decimal('100.00'),
-            asking_price=Decimal('100.00'),
-            available_quantity=1,
-            status='active',
-            listing_group_id=group,
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            Ticket.objects.create(
+                seller=self.seller,
+                event=self.event,
+                original_price=Decimal('100.00'),
+                asking_price=Decimal('100.00'),
+                available_quantity=1,
+                status='active',
+                listing_group_id=group,
+            )
         self.assertEqual(listing_available_quantity(t1), 2)
 
 
