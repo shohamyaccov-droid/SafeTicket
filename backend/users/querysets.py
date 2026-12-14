@@ -1,5 +1,5 @@
 """Shared select_related / prefetch / annotate helpers for catalog querysets."""
-from django.db.models import Count, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum, Value
+from django.db.models import Count, DecimalField, IntegerField, Min, OuterRef, Prefetch, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 
 from users.models import Ticket, TicketAlert, VenueSection
@@ -65,11 +65,23 @@ def annotate_active_tickets_total(qs):
         .annotate(s=Sum('available_quantity'))
         .values('s')[:1]
     )
+    cheapest = (
+        Ticket.objects.filter(
+            event_id=OuterRef('pk'),
+            status='active',
+            available_quantity__gt=0,
+        )
+        .order_by()
+        .values('event_id')
+        .annotate(m=Min('asking_price'))
+        .values('m')[:1]
+    )
     qs = qs.annotate(
         _active_tickets_total=Coalesce(
             Subquery(stock, output_field=_INT),
             _zero(),
             output_field=_INT,
-        )
+        ),
+        _min_price=Subquery(cheapest, output_field=DecimalField(max_digits=10, decimal_places=2)),
     )
     return annotate_waitlist_count(qs)

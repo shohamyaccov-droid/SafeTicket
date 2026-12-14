@@ -5,7 +5,7 @@ from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
 from django.utils import timezone
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from django.db.models import Sum, Q
+from django.db.models import Min, Sum, Q
 from .models import (
     User,
     Order,
@@ -782,11 +782,36 @@ class EventWaitlistCountMixin:
         return int(qs.filter(notified=False).count())
 
 
-class EventSerializer(EventWaitlistCountMixin, EventVenueApiNormalizeMixin, serializers.ModelSerializer):
+class EventMinPriceMixin:
+    """min_price / min_price_with_fee from the `_min_price` queryset annotation (fallback: one query)."""
+
+    def _min_price_value(self, obj):
+        if hasattr(obj, '_min_price'):
+            return obj._min_price
+        return obj.tickets.filter(status='active', available_quantity__gt=0).aggregate(
+            m=Min('asking_price')
+        )['m']
+
+    def get_min_price(self, obj):
+        value = self._min_price_value(obj)
+        return None if value is None else str(Decimal(str(value)).quantize(Decimal('0.01')))
+
+    def get_min_price_with_fee(self, obj):
+        from .pricing import buyer_charge_from_base_amount
+
+        value = self._min_price_value(obj)
+        if value is None:
+            return None
+        return str(buyer_charge_from_base_amount(value)[2])
+
+
+class EventSerializer(EventMinPriceMixin, EventWaitlistCountMixin, EventVenueApiNormalizeMixin, serializers.ModelSerializer):
     """Serializer for Event model"""
     image_url = serializers.SerializerMethodField()
     tickets_count = serializers.SerializerMethodField()
     waitlist_count = serializers.SerializerMethodField()
+    min_price = serializers.SerializerMethodField()
+    min_price_with_fee = serializers.SerializerMethodField()
     currency = serializers.SerializerMethodField()
     currency_symbol = serializers.SerializerMethodField()
     high_demand = serializers.SerializerMethodField()
@@ -807,7 +832,7 @@ class EventSerializer(EventWaitlistCountMixin, EventVenueApiNormalizeMixin, seri
             'id', 'slug', 'artist', 'artist_id', 'name', 'date', 'ends_at', 'venue', 'venue_detail', 'city', 'country',
             'currency', 'currency_symbol',
             'image', 'image_url',
-            'tickets_count', 'waitlist_count', 'view_count', 'category', 'home_team', 'away_team', 'tournament', 'high_demand', 'is_hot',
+            'tickets_count', 'waitlist_count', 'min_price', 'min_price_with_fee', 'view_count', 'category', 'home_team', 'away_team', 'tournament', 'high_demand', 'is_hot',
             'ordering_priority',
             'seo_title', 'seo_description', 'canonical_url', 'canonical_path', 'og_image', 'json_ld',
             'created_at', 'updated_at',
@@ -870,11 +895,13 @@ class EventSerializer(EventWaitlistCountMixin, EventVenueApiNormalizeMixin, seri
         return self._seo(obj)['json_ld']
 
 
-class EventListSerializer(EventWaitlistCountMixin, EventVenueApiNormalizeMixin, serializers.ModelSerializer):
+class EventListSerializer(EventMinPriceMixin, EventWaitlistCountMixin, EventVenueApiNormalizeMixin, serializers.ModelSerializer):
     """Simplified serializer for Event list view"""
     image_url = serializers.SerializerMethodField()
     tickets_count = serializers.SerializerMethodField()
     waitlist_count = serializers.SerializerMethodField()
+    min_price = serializers.SerializerMethodField()
+    min_price_with_fee = serializers.SerializerMethodField()
     currency = serializers.SerializerMethodField()
     currency_symbol = serializers.SerializerMethodField()
     high_demand = serializers.SerializerMethodField()
@@ -893,6 +920,7 @@ class EventListSerializer(EventWaitlistCountMixin, EventVenueApiNormalizeMixin, 
             'image_url',
             'tickets_count',
             'waitlist_count',
+            'min_price', 'min_price_with_fee',
             'category', 'home_team', 'away_team', 'tournament', 'high_demand', 'is_hot',
             'ordering_priority',
             'seo_title', 'canonical_path',
