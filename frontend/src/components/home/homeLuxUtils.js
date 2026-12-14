@@ -16,7 +16,7 @@ export const HOME_CATEGORIES = [
 export function eventMatchesHomeCategory(ev, categoryId) {
   if (!categoryId || categoryId === 'all') return true;
   const cat = HOME_CATEGORIES.find((c) => c.id === categoryId);
-  if (!cat) return true;
+  if (!cat) return eventCategoryKey(ev) === categoryId;
   return cat.keys.includes(eventCategoryKey(ev));
 }
 

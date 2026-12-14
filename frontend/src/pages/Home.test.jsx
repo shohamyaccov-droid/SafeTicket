@@ -234,4 +234,36 @@ describe('Home (luxury redesign)', () => {
     expect(texts.some((t) => t.includes('החל מ-₪112, כולל עמלה'))).toBe(true);
     expect(texts.filter((t) => t.includes('החל מ-')).length).toBe(1);
   });
+
+  it('hides rows without data and shows only populated category rows', async () => {
+    mockApi([ev(1, { category: 'theater', name: 'מחזה' }), ev(2, { category: 'football', name: 'משחק' })]);
+    const { container } = renderHome();
+    await screen.findAllByTestId('hl-stub');
+    const rows = [...container.querySelectorAll('[data-home-row]')].map((r) => r.getAttribute('data-home-row'));
+    expect(rows).toContain('theater');
+    expect(rows).toContain('football');
+    expect(rows).toContain('categories');
+    expect(rows).not.toContain('basketball');
+    expect(rows).not.toContain('festival');
+    expect(rows).not.toContain('standup');
+  });
+
+  it('last-minute row title, badge and fee-inclusive price', async () => {
+    const soon = new Date();
+    soon.setDate(soon.getDate() + 1);
+    soon.setHours(21, 0, 0, 0);
+    const lm = ev(5, { date: soon.toISOString(), min_price: '90', min_price_with_fee: '100' });
+    eventAPI.getEvents.mockImplementation(async ({ params } = {}) => ({
+      data: params?.last_minute ? [lm] : params ? [] : { results: [lm] },
+    }));
+    artistAPI.getArtists.mockResolvedValue({ data: [] });
+    const { container } = renderHome();
+    await screen.findAllByTestId('hl-stub');
+    const row = container.querySelector('[data-home-row="last-minute"]');
+    expect(row).toBeTruthy();
+    expect(row.textContent).toContain('דקה 90: כרטיסים לימים הקרובים');
+    expect(row.textContent).toContain('מחר');
+    expect(row.textContent).toContain('החל מ-₪100, כולל עמלה');
+    expect(row.querySelector('a[data-testid="home-row-card"]').getAttribute('href')).toBe('/event/ev-5');
+  });
 });

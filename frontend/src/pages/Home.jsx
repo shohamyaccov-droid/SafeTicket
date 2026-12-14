@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { eventHref } from '../utils/eventSeo';
+import { useSearchParams } from 'react-router-dom';
 import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from '../utils/siteSeo';
 import { PUBLIC_SITE_ORIGIN } from '../utils/publicSite';
 import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '../config/geoConfig';
@@ -10,17 +9,15 @@ import { createListFetchAbort } from '../utils/listFetch';
 import { prefetchEventDetailsPage } from '../utils/routePrefetch';
 import EventsPageSkeleton from '../components/skeletons/EventsPageSkeleton';
 import EmptyState from '../components/EmptyState';
-import EventCard from '../components/EventCard';
-import PerformerCard from '../components/PerformerCard';
 import {
   groupEventsByPerformer,
+  eventCategoryKey,
   sortPerformersByDemand,
-  performerNavigateTarget,
   applySportEventPlaceholder,
   filterSeasonSportsEvents,
 } from '../utils/homeDiscover';
-import { formatEventLocation } from '../utils/eventLocalTime';
-import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import HomeRow from '../components/home/HomeRow';
+import { eventRowItem, isWithinDays, performerRowItem } from '../components/home/homeRowUtils';
 import HomeHero, { scrollToId } from '../components/home/HomeHero';
 import HomeLuxStub from '../components/home/HomeLuxStub';
 import HomeRibbon from '../components/home/HomeRibbon';
@@ -38,39 +35,10 @@ import './Home.css';
 import '../components/home/HomeLux.css';
 
 /* eslint-disable react/prop-types */
-function sharedEventCity(events) {
-  let city = '';
-  for (const ev of events || []) {
-    const next = String(ev?.city || '').trim();
-    if (!next) continue;
-    if (!city) city = next;
-    else if (city !== next) return '';
-  }
-  return city;
-}
-
-const HOME_ROW_ACCENT_OFFSET = {
-  'last-minute': 0,
-  recommended: 2,
-  music: 4,
-  'sports-season': 1,
-  standup: 3,
-  sports: 5,
-};
-
-const RECOMMENDED_ROW_SUBTITLE = 'נשלח לכם מייל כשיעלה כרטיס מתאים לאירוע.';
-
-function formatEventDateHe(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('he-IL', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const EXTRA_CATEGORY_IDS = ['football', 'basketball'];
+function validHomeCategory(id) {
+  if (!id) return 'all';
+  return HOME_CATEGORIES.some((c) => c.id === id) || EXTRA_CATEGORY_IDS.includes(id) ? id : 'all';
 }
 
 const HOME_PAGE_TITLE = DEFAULT_SITE_TITLE;
@@ -111,7 +79,6 @@ function HomeSeo() {
 }
 
 const Home = () => {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [events, setEvents] = useState([]);
   const [lastMinuteEvents, setLastMinuteEvents] = useState([]);
@@ -123,9 +90,12 @@ const Home = () => {
   const [retryKey, setRetryKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') ?? '');
   const rootRef = useRef(null);
-  const [category, setCategory] = useState('all');
-  const [datePickGroup, setDatePickGroup] = useState(null);
+  const [category, setCategory] = useState(() => validHomeCategory(searchParams.get('category')));
   const qFromUrl = searchParams.get('q') ?? '';
+  const catFromUrl = searchParams.get('category');
+  useEffect(() => {
+    if (catFromUrl) setCategory(validHomeCategory(catFromUrl));
+  }, [catFromUrl]);
 
   useEffect(() => {
     setSearchQuery(qFromUrl);
@@ -391,37 +361,78 @@ const Home = () => {
 
   const musicPerformers = useMemo(() => performersByArtistCategory('music'), [performersByArtistCategory]);
   const standupPerformers = useMemo(() => performersByArtistCategory('standup'), [performersByArtistCategory]);
-  const sportsPerformers = useMemo(() => performersByArtistCategory('sports'), [performersByArtistCategory]);
 
-  const handlePerformerNavigate = useCallback(
-    (group) => {
-      const target = performerNavigateTarget(group);
-      if (target.type === 'event' || target.type === 'artist') {
-        navigate(target.href);
-        return;
-      }
-      if (target.type === 'picker' && group?.events?.length) {
-        setDatePickGroup({
-          displayEvent: group.events[0],
-          events: group.events,
-          count: group.eventCount,
-        });
-      }
-    },
-    [navigate]
+  const popularItems = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    for (const g of [...recommendedPerformers, ...allPerformers]) {
+      if (!g?.key || seen.has(g.key)) continue;
+      seen.add(g.key);
+      if (!(g.events?.length > 0 || g.imageUrl)) continue;
+      out.push(performerRowItem(g));
+      if (out.length >= 10) break;
+    }
+    return out.filter((it) => it.href);
+  }, [recommendedPerformers, allPerformers]);
+
+  const lastMinuteItems = useMemo(
+    () =>
+      lastMinuteDisplayEvents
+        .filter((e) => isWithinDays(e?.date, 7) && (Number(e?.tickets_count) || 0) > 0)
+        .sort((a, b) => new Date(a.date) - new Date(b.date))
+        .slice(0, 12)
+        .map((e) => eventRowItem(e, { badgeMode: 'lastMinute' })),
+    [lastMinuteDisplayEvents]
   );
 
+  const openCategory = useCallback((e, id) => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    setCategory(id);
+    scrollToId('tickets');
+  }, []);
 
-  useEffect(() => {
-    if (!datePickGroup) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'Escape') setDatePickGroup(null);
+  const categoryTiles = useMemo(
+    () =>
+      [
+        ['concert', 'הופעות'],
+        ['football', 'כדורגל'],
+        ['basketball', 'כדורסל'],
+        ['standup', 'סטנדאפ'],
+        ['theater', 'תיאטרון'],
+        ['festival', 'פסטיבלים'],
+      ].map(([id, label]) => ({
+        key: `cat-${id}`,
+        label,
+        href: `/?category=${id}`,
+        onClick: (e) => openCategory(e, id),
+      })),
+    [openCategory]
+  );
+
+  const categoryRows = useMemo(() => {
+    const byCat = (key) => {
+      const seen = new Set();
+      return [...inventoryEvents, ...(Array.isArray(seasonSportsDisplayEvents) ? seasonSportsDisplayEvents : [])]
+        .filter((e) => {
+          if (eventCategoryKey(e) !== key || seen.has(e.id)) return false;
+          seen.add(e.id);
+          return true;
+        })
+        .sort((a, b) => new Date(a.date) - new Date(b.date))
+        .slice(0, 12)
+        .map((e) => eventRowItem(e));
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [datePickGroup]);
-
-  useBodyScrollLock(Boolean(datePickGroup));
+    const perf = (list) => list.slice(0, 12).map(performerRowItem).filter((it) => it.href);
+    return [
+      { id: 'concert', filter: 'concert', title: 'הופעות', moreLabel: 'לכל ההופעות', items: perf(musicPerformers) },
+      { id: 'football', filter: 'football', title: 'כדורגל', moreLabel: 'לכל משחקי הכדורגל', items: byCat('football') },
+      { id: 'basketball', filter: 'basketball', title: 'כדורסל', moreLabel: 'לכל משחקי הכדורסל', items: byCat('basketball') },
+      { id: 'standup', filter: 'standup', title: 'סטנדאפ', moreLabel: 'לכל הסטנדאפ', items: perf(standupPerformers) },
+      { id: 'theater', filter: 'theater', title: 'תיאטרון', moreLabel: 'לכל התיאטרון', items: byCat('theater') },
+      { id: 'festival', filter: 'festival', title: 'פסטיבלים', moreLabel: 'לכל הפסטיבלים', items: byCat('festival') },
+    ];
+  }, [inventoryEvents, seasonSportsDisplayEvents, musicPerformers, standupPerformers]);
 
   const featuredEvent = useMemo(() => pickFeaturedEvent(upcomingEvents), [upcomingEvents]);
   const mostWantedEvents = useMemo(
@@ -459,154 +470,6 @@ const Home = () => {
     },
     []
   );
-
-  /** @typedef {'performer'|'event'|'lastMinute'} CarouselKind */
-
-  /**
-   * Horizontal discovery row (Viagogo-style structure, TradeTix styling).
-   * @param {{ title: string, slug?: string, kind: CarouselKind, performers?: object[], events?: object[] }} props
-   */
-  const CarouselSection = ({ title, slug, kind, performers = [], events = [] }) => {
-    const id = slug || String(title).replace(/\s+/g, '-');
-    const scrollRef = useRef(null);
-    const dragRef = useRef(null);
-    const accentOffset = HOME_ROW_ACCENT_OFFSET[id] || 0;
-    const subtitle = id === 'recommended' ? RECOMMENDED_ROW_SUBTITLE : '';
-
-    const items = useMemo(
-      () => (kind === 'performer' ? performers : kind === 'lastMinute' || kind === 'event' ? events : []),
-      [events, kind, performers]
-    );
-
-    const scrollRail = (left) => {
-      scrollRef.current?.scrollBy({ left, behavior: 'smooth' });
-    };
-
-    const onRailPointerDown = (e) => {
-      if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      if (e.target.closest('button, a.btn')) return;
-      const el = scrollRef.current;
-      if (!el) return;
-      // Do not capture the pointer until the user actually drags. Capture
-      // retargets the click to the rail, so the card link never receives it.
-      dragRef.current = { id: e.pointerId, x: e.clientX, left: el.scrollLeft, moved: false, captured: false };
-    };
-
-    const onRailPointerMove = (e) => {
-      const drag = dragRef.current;
-      if (!drag || drag.id !== e.pointerId) return;
-      const dx = e.clientX - drag.x;
-      if (Math.abs(dx) > 5) drag.moved = true;
-      if (!drag.moved) return;
-      const el = scrollRef.current;
-      if (!el) return;
-      if (!drag.captured) {
-        el.setPointerCapture?.(e.pointerId);
-        drag.captured = true;
-        el.classList.add('is-dragging');
-      }
-      el.scrollLeft = drag.left - dx;
-    };
-
-    const endRailDrag = (e) => {
-      const drag = dragRef.current;
-      if (!drag || drag.id !== e.pointerId) return;
-      dragRef.current = null;
-      const el = scrollRef.current;
-      el?.classList.remove('is-dragging');
-      if (drag.moved && el) {
-        const blockClick = (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          el.removeEventListener('click', blockClick, true);
-        };
-        el.addEventListener('click', blockClick, true);
-      }
-    };
-
-    if (!items?.length) return null;
-
-    return (
-      <section
-        className={`home-ticket-section${items.length <= 3 ? ' home-ticket-section--few' : ''}${
-          items.length === 1 ? ' home-ticket-section--single' : ''
-        }`}
-        aria-labelledby={`row-${id}`}
-        data-home-row={id}
-      >
-        <div className="home-ticket-head">
-          <div className="home-ticket-heading">
-            <h2 id={`row-${id}`} className="h2">
-              {title}
-            </h2>
-            {subtitle ? <p className="home-ticket-sub">{subtitle}</p> : null}
-          </div>
-          <div className="home-ticket-arrows">
-            <button
-              type="button"
-              className="arw"
-              onClick={() => scrollRail(-366)}
-              aria-label="גלילה קדימה ברשימה"
-            >
-              <span aria-hidden="true">←</span>
-            </button>
-            <button
-              type="button"
-              className="arw"
-              onClick={() => scrollRail(366)}
-              aria-label="גלילה אחורה ברשימה"
-            >
-              <span aria-hidden="true">→</span>
-            </button>
-          </div>
-        </div>
-        <div
-          ref={scrollRef}
-          className="rail"
-          role="list"
-          onPointerDown={onRailPointerDown}
-          onPointerMove={onRailPointerMove}
-          onPointerUp={endRailDrag}
-          onPointerCancel={endRailDrag}
-        >
-          {kind === 'performer'
-            ? performers.map((group, index) => {
-                const target = performerNavigateTarget(group);
-                const singleEv =
-                  group.eventCount === 1 && group.events?.length >= 1 ? group.events[0] : null;
-                return (
-                  <PerformerCard
-                    key={group.key}
-                    performerName={group.performerName}
-                    eventCount={group.eventCount}
-                    totalTickets={group.totalTickets}
-                    href={target.href || ''}
-                    singleEvent={singleEv}
-                    city={sharedEventCity(group.events)}
-                    gradientIndex={index + accentOffset}
-                    imageUrl={group.imageUrl}
-                    waitlistOnly={Boolean(group.waitlistOnly)}
-                    waitlistCount={Number(group.waitlistCount) || 0}
-                    onNavigate={() => handlePerformerNavigate(group)}
-                    onNotify={() => handlePerformerNavigate(group)}
-                  />
-                );
-              })
-            : events.map((ev, index) => (
-                <EventCard
-                  key={`ev-${ev.id}`}
-                  event={ev}
-                  formatEventDateHe={formatEventDateHe}
-                  variant={kind === 'lastMinute' ? 'lastMinute' : 'default'}
-                  hasListings={(Number(ev.tickets_count) || 0) > 0}
-                  gradientIndex={index + accentOffset}
-                  onNavigate={() => navigate(eventHref(ev))}
-                />
-              ))}
-        </div>
-      </section>
-    );
-  };
 
   return (
     <div className="home-container home-lux" ref={rootRef}>
@@ -715,29 +578,26 @@ const Home = () => {
 
       {!loading && !loadError && hasAnyContent ? (
         <section id="discover" className="home-layout" aria-label="אירועים ואמנים">
-          <div className="home-viagogo-rows viagogo-home-discover home-layout__rows">
-            <CarouselSection
-              slug="last-minute"
-              title="כרטיסים של הדקה ה-90"
-              kind="lastMinute"
-              events={lastMinuteDisplayEvents}
+          <HomeRow id="popular" title="פופולרי עכשיו" variant="feature" items={popularItems} />
+          <HomeRow
+            id="last-minute"
+            title="דקה 90: כרטיסים לימים הקרובים"
+            items={lastMinuteItems}
+            moreHref="/last-minute"
+            moreLabel="לכל כרטיסי הדקה ה-90"
+          />
+          <HomeRow id="categories" title="קטגוריות" variant="tiles" items={categoryTiles} />
+          {categoryRows.map((r) => (
+            <HomeRow
+              key={r.id}
+              id={r.id}
+              title={r.title}
+              items={r.items}
+              moreHref={`/?category=${r.filter}`}
+              moreLabel={r.moreLabel}
+              onMoreClick={(e) => openCategory(e, r.filter)}
             />
-            <CarouselSection
-              slug="recommended"
-              title="מומלצים"
-              kind="performer"
-              performers={recommendedPerformers}
-            />
-            <CarouselSection slug="music" title="הופעות" kind="performer" performers={musicPerformers} />
-            <CarouselSection
-              slug="sports-season"
-              title="משחקי העונה - כדורגל וכדורסל"
-              kind="event"
-              events={seasonSportsDisplayEvents}
-            />
-            <CarouselSection slug="standup" title="סטנדאפ" kind="performer" performers={standupPerformers} />
-            <CarouselSection slug="sports" title="כדורגל וספורט" kind="performer" performers={sportsPerformers} />
-          </div>
+          ))}
         </section>
       ) : null}
 
@@ -745,46 +605,6 @@ const Home = () => {
       <HomeSellBand />
       <HomeClose />
 
-      {datePickGroup ? (
-        <div
-          className="home-date-modal-overlay"
-          role="presentation"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDatePickGroup(null);
-          }}
-        >
-          <div
-            className="home-date-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="home-date-modal-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="home-date-modal-title">{datePickGroup.displayEvent?.name || 'בחרו תאריך'}</h2>
-            <p className="home-date-modal-sub">
-              {formatEventLocation(datePickGroup.displayEvent) || 'בחרו מועד להמשך לרכישה'}
-            </p>
-            <ul className="home-date-modal-list">
-              {datePickGroup.events.map((ev) => (
-                <li key={ev.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigate(eventHref(ev));
-                      setDatePickGroup(null);
-                    }}
-                  >
-                    {formatEventDateHe(ev.date)}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <button type="button" className="home-date-modal-close" onClick={() => setDatePickGroup(null)}>
-              סגור
-            </button>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 };
