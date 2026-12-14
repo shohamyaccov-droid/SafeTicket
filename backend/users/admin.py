@@ -9,7 +9,7 @@ from django.db.models import Sum
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 from .models import (
     AnnouncementBanner,
@@ -128,7 +128,7 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(Ticket)
 class TicketAdmin(admin.ModelAdmin):
-    APPROVABLE_TICKET_STATUSES = ('pending_approval', 'rejected', 'active')
+    APPROVABLE_TICKET_STATUSES = ('pending_approval', 'active')
 
     list_display = [
         'id',
@@ -1055,6 +1055,10 @@ class SellerPayoutAdmin(admin.ModelAdmin):
         'net_payout',
         'seller_bonus_amount',
         'total_seller_payout',
+        # Status changes go through the mark_transferred / mark_cancelled actions only, so the
+        # wallet ledger (debit / credit reversal) always stays in sync with the payout row.
+        'payout_status',
+        'transferred_at',
     ]
     list_select_related = ['seller', 'order']
     ordering = ['-created_at']
@@ -1105,7 +1109,7 @@ class SellerPayoutAdmin(admin.ModelAdmin):
                 (
                     f'Ledger summary — Total owed to sellers: ₪{extra_context["ledger_total_owed"]} '
                     f'({extra_context["ledger_pending_count"]} pending) · '
-                    f'Platform revenue (5% fees): ₪{extra_context["ledger_platform_revenue"]}'
+                    f'Platform revenue (fees): ₪{extra_context["ledger_platform_revenue"]}'
                 ),
                 level=messages.INFO,
             )
@@ -1210,14 +1214,16 @@ class SellerPayoutAdmin(admin.ModelAdmin):
             ('Email', (s.email or '').strip() or '—'),
             ('Phone', (s.phone_number or '').strip() or '—'),
         ]
-        lines = ''.join(
-            f'<tr><th style="text-align:right;padding:6px 12px 6px 0;color:#475569;">{label}</th>'
-            f'<td style="padding:6px 0;font-weight:600;">{value}</td></tr>'
-            for label, value in rows
+        # Seller-controlled values: escape them (format_html_join), never mark_safe.
+        lines = format_html_join(
+            '',
+            '<tr><th style="text-align:right;padding:6px 12px 6px 0;color:#475569;">{}</th>'
+            '<td style="padding:6px 0;font-weight:600;">{}</td></tr>',
+            rows,
         )
         return format_html(
             '<table style="border-collapse:collapse;direction:rtl;">{}</table>',
-            mark_safe(lines),
+            lines,
         )
 
 

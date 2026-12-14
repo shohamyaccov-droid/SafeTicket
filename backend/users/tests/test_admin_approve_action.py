@@ -48,13 +48,13 @@ class AdminApproveActionTests(TestCase):
         self.model_admin.approve_and_activate_selected(request, Ticket.objects.all())
         return [str(m) for m in request._messages]
 
-    def test_only_pending_and_rejected_are_activated(self):
+    def test_only_pending_listings_are_activated(self):
         msgs = self._run()
-        for t in (self.pending, self.rejected):
+        for t in (self.pending,):
             t.refresh_from_db()
             self.assertEqual(t.status, 'active')
             self.assertEqual(t.verification_status, 'מאומת')
-        for t, expected in ((self.sold, 'sold'), (self.reserved, 'reserved'), (self.paid_out, 'paid_out')):
+        for t, expected in ((self.rejected, 'rejected'), (self.sold, 'sold'), (self.reserved, 'reserved'), (self.paid_out, 'paid_out')):
             t.refresh_from_db()
             self.assertEqual(t.status, expected)
-        self.assertTrue(any('3' in m and 'Skipped' in m for m in msgs), msgs)
+        self.assertTrue(any('4' in m and 'Skipped' in m for m in msgs), msgs)

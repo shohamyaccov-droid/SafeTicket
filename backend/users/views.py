@@ -3585,12 +3585,14 @@ def guest_checkout(request):
                     ).first()
 
                     if not reference_ticket:
+                        transaction.set_rollback(True)  # undo any stock hold made in this block
                         return Response(
                             {'error': 'Ticket group not found'},
                             status=status.HTTP_404_NOT_FOUND
                         )
 
                     if _is_event_past(reference_ticket):
+                        transaction.set_rollback(True)  # undo any stock hold made in this block
                         return Response(
                             {'error': 'This event has already passed.'},
                             status=status.HTTP_400_BAD_REQUEST
@@ -3633,16 +3635,19 @@ def guest_checkout(request):
                     else:
                         split_key = 'any'
                     if split_key == 'all' and order_quantity != available_count:
+                        transaction.set_rollback(True)  # undo any stock hold made in this block
                         return Response(
                             {'error': 'You must buy all tickets together'},
                             status=status.HTTP_400_BAD_REQUEST
                         )
                     if split_key == 'pairs' and order_quantity % 2 != 0:
+                        transaction.set_rollback(True)  # undo any stock hold made in this block
                         return Response(
                             {'error': 'Tickets can only be bought in pairs'},
                             status=status.HTTP_400_BAD_REQUEST
                         )
                     if available_count < order_quantity:
+                        transaction.set_rollback(True)  # undo any stock hold made in this block
                         return Response(
                             {'error': f'Not enough tickets available in this listing. Available: {available_count}, Requested: {order_quantity}'},
                             status=status.HTTP_400_BAD_REQUEST
@@ -3667,12 +3672,14 @@ def guest_checkout(request):
                     else:
                         available_tickets = active_tickets
                     if len(available_tickets) < order_quantity:
+                        transaction.set_rollback(True)  # undo any stock hold made in this block
                         return Response(
                             {'error': f'Not enough tickets available. Found {len(available_tickets)}, Requested: {order_quantity}'},
                             status=status.HTTP_400_BAD_REQUEST
                         )
                     for t in available_tickets:
                         if t.status not in ['active', 'reserved']:
+                            transaction.set_rollback(True)  # undo any stock hold made in this block
                             return Response(
                                 {'error': 'This ticket was just sold to someone else.'},
                                 status=status.HTTP_400_BAD_REQUEST
@@ -3697,12 +3704,14 @@ def guest_checkout(request):
                         )
                     ticket = available_tickets[0]
                 except Ticket.DoesNotExist:
+                    transaction.set_rollback(True)  # undo any stock hold made in this block
                     return Response(
                         {'error': 'Ticket group not found'},
                         status=status.HTTP_404_NOT_FOUND
                     )
                 except Exception:
                     logger.exception("guest_checkout: group purchase processing failed")
+                    transaction.set_rollback(True)  # undo any stock hold made in this block
                     return Response(
                         {'error': 'לא ניתן להשלים את הרכישה כרגע. נסו שוב בעוד רגע.'},
                         status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -3712,6 +3721,7 @@ def guest_checkout(request):
                 try:
                     ticket = Ticket.objects.select_for_update().get(id=ticket_id)
                 except Ticket.DoesNotExist:
+                    transaction.set_rollback(True)  # undo any stock hold made in this block
                     return Response(
                         {'error': 'Ticket not found'},
                         status=status.HTTP_404_NOT_FOUND
@@ -3726,12 +3736,14 @@ def guest_checkout(request):
                         guest_email=ge,
                         cart_token=cart_token,
                     ):
+                        transaction.set_rollback(True)  # undo any stock hold made in this block
                         return Response(
                             {'error': 'This ticket is reserved for another checkout session.'},
                             status=status.HTTP_400_BAD_REQUEST,
                         )
 
                 if _is_event_past(ticket):
+                    transaction.set_rollback(True)  # undo any stock hold made in this block
                     return Response(
                         {'error': 'This event has already passed.'},
                         status=status.HTTP_400_BAD_REQUEST
@@ -3751,12 +3763,14 @@ def guest_checkout(request):
                     split_key = 'any'
 
                 if split_key == 'all' and order_quantity != (ticket.available_quantity or 1):
+                    transaction.set_rollback(True)  # undo any stock hold made in this block
                     return Response(
                         {'error': 'You must buy all tickets together'},
                         status=status.HTTP_400_BAD_REQUEST
                     )
 
                 if split_key == 'pairs' and order_quantity % 2 != 0:
+                    transaction.set_rollback(True)  # undo any stock hold made in this block
                     return Response(
                         {'error': 'Tickets can only be bought in pairs'},
                         status=status.HTTP_400_BAD_REQUEST
@@ -3768,12 +3782,14 @@ def guest_checkout(request):
 
                 # Check if ticket is still available (only for single ticket purchases)
                 if ticket.status not in ['active', 'reserved']:
+                    transaction.set_rollback(True)  # undo any stock hold made in this block
                     return Response(
                         {'error': 'Ticket is no longer available'},
                         status=status.HTTP_400_BAD_REQUEST
                     )
 
                 if order_quantity > (ticket.available_quantity or 1):
+                    transaction.set_rollback(True)  # undo any stock hold made in this block
                     return Response(
                         {'error': f'Not enough tickets available. Available: {ticket.available_quantity or 1}, Requested: {order_quantity}'},
                         status=status.HTTP_400_BAD_REQUEST
@@ -3787,11 +3803,13 @@ def guest_checkout(request):
                             [ticket], user=None, guest_email=ge, cart_token=cart_token
                         )
                     except PermissionDenied as e:
+                        transaction.set_rollback(True)  # undo any stock hold made in this block
                         return Response(
                             {'error': getattr(e, 'detail', str(e))},
                             status=status.HTTP_403_FORBIDDEN,
                         )
                     except ValueError:
+                        transaction.set_rollback(True)  # undo any stock hold made in this block
                         return Response(
                             {'error': 'Ticket is no longer available.'},
                             status=status.HTTP_400_BAD_REQUEST,
@@ -3814,6 +3832,7 @@ def guest_checkout(request):
 
             if negotiated_offer:
                 if int(negotiated_offer.quantity or 1) != int(order_quantity):
+                    transaction.set_rollback(True)  # undo any stock hold made in this block
                     return Response(
                         {'error': 'Order quantity must match the accepted offer.'},
                         status=status.HTTP_400_BAD_REQUEST,
@@ -3821,12 +3840,14 @@ def guest_checkout(request):
                 if listing_group_id:
                     og = negotiated_offer.ticket.listing_group_id
                     if str(og or '') != str(listing_group_id):
+                        transaction.set_rollback(True)  # undo any stock hold made in this block
                         return Response(
                             {'error': 'Offer does not apply to this listing.'},
                             status=status.HTTP_400_BAD_REQUEST,
                         )
                 else:
                     if int(negotiated_offer.ticket_id) != int(ticket_id):
+                        transaction.set_rollback(True)  # undo any stock hold made in this block
                         return Response(
                             {'error': 'Offer does not apply to this ticket.'},
                             status=status.HTTP_400_BAD_REQUEST,
@@ -3844,6 +3865,7 @@ def guest_checkout(request):
                 )
                 server_total = breakdown['total_to_pay']
             except CouponError as ce:
+                transaction.set_rollback(True)  # undo any stock hold made in this block
                 return Response(
                     {'error': ce.message, 'code': ce.code},
                     status=status.HTTP_400_BAD_REQUEST,
@@ -3851,6 +3873,7 @@ def guest_checkout(request):
             if not negotiated_offer:
                 sent_total = decimal_money(order_data.get('total_amount', 0))
                 if not payment_amounts_match(sent_total, server_total):
+                    transaction.set_rollback(True)  # undo any stock hold made in this block
                     return _checkout_amount_mismatch_response(sent_total, breakdown)
 
             event_name = order_data.get('event_name', ticket.event_name)
@@ -4852,7 +4875,33 @@ class TicketViewSet(viewsets.ModelViewSet):
                 {'error': 'You can only delete your own tickets.'},
                 status=status.HTTP_403_FORBIDDEN
             )
-        return super().destroy(request, *args, **kwargs)
+        with transaction.atomic():
+            locked = Ticket.objects.select_for_update().get(pk=ticket.pk)
+            # A sold / reserved / payout-stage listing belongs to a buyer's order: deleting it
+            # would orphan the order, the PDF and the seller payout ledger.
+            live = Order.objects.filter(
+                status__in=('pending_payment', 'pending', 'paid', 'completed', 'needs_refund'),
+            )
+            has_live_order = live.filter(Q(ticket_id=locked.pk) | Q(held_ticket_id=locked.pk)).exists()
+            if not has_live_order:
+                from django.db import connection
+
+                if connection.vendor == 'postgresql':
+                    has_live_order = live.filter(ticket_ids__contains=[locked.pk]).exists()
+                else:  # SQLite (tests): JSON containment lookup unsupported
+                    has_live_order = any(
+                        locked.pk in (ids or []) for ids in live.values_list('ticket_ids', flat=True)
+                    )
+            if locked.status not in ('pending_approval', 'active', 'rejected') or has_live_order:
+                return Response(
+                    {
+                        'error': 'לא ניתן למחוק מודעה שנמכרה או שיש עליה הזמנה פעילה. לעזרה פנו לתמיכה.',
+                        'code': 'listing_not_deletable',
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
+            locked.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
     
     def update(self, request, *args, **kwargs):
         """
