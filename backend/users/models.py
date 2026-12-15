@@ -455,6 +455,8 @@ class Event(models.Model):
             models.Index(fields=['-date', 'name']),
             models.Index(fields=['city']),
             models.Index(fields=['-ordering_priority', '-date']),
+            models.Index(fields=['status', 'date'], name='evt_status_date'),
+            models.Index(fields=['category', 'date'], name='evt_category_date'),
         ]
 
 
@@ -736,6 +738,8 @@ class Ticket(models.Model):
         indexes = [
             models.Index(fields=['status', '-created_at']),
             models.Index(fields=['seller', 'status']),
+            models.Index(fields=['listing_group_id', 'status'], name='tkt_group_status'),
+            models.Index(fields=['event', 'status', 'available_quantity'], name='tkt_event_status_qty'),
         ]
 
 
@@ -1002,6 +1006,11 @@ class Order(models.Model):
                 condition=models.Q(payme_transaction_id__isnull=False) & ~models.Q(payme_transaction_id=''),
                 name='uniq_order_payme_transaction_id_nonempty',
             ),
+        ]
+        indexes = [
+            models.Index(fields=['user', '-created_at'], name='ord_user_created'),
+            models.Index(fields=['guest_email'], name='ord_guest_email'),
+            models.Index(fields=['status', 'payout_status', 'payout_eligible_date'], name='ord_status_payout'),
         ]
 
 
