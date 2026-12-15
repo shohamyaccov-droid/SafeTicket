@@ -25,7 +25,7 @@ describe('CheckoutLegalAcceptance', () => {
     expect(terms[0]).toHaveAttribute('target', '_blank');
     expect(refunds[0]).toHaveAttribute('href', '/refunds');
     expect(privacy[0]).toHaveAttribute('href', '/privacy');
-    expect(screen.getByText(/נגבים בנפרד ואינם מוחזרים/)).toBeInTheDocument();
+    expect(screen.getByText(/מוחזר 100% מהסכום ששולם, כולל דמי הניהול/)).toBeInTheDocument();
     expect(screen.getByText(/דחיית תאריך \(לא שינוי שעה באותו יום\)/)).toBeInTheDocument();
     expect(screen.getByText(/לא חלה חובה חוקית/)).toBeInTheDocument();
     expect(screen.getByText(/מסירת הכרטיס/)).toBeInTheDocument();

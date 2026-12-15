@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useRef, useState } from 'react';
-import { DISPUTE_WINDOW_HOURS } from '../../config/legalConfig';
+import { DISPUTE_WINDOW_LABEL } from '../../config/legalConfig';
 
 const IconSearch = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -35,7 +35,7 @@ export const BUY_STEPS = [
     n: '04',
     Icon: IconCheck,
     t: 'אחרי האירוע, המוכר מקבל',
-    d: `הכרטיס לא עבד? פונים אלינו עד ${DISPUTE_WINDOW_HOURS} שעות מסיום האירוע, לפני שהכסף משתחרר.`,
+    d: `הכרטיס לא עבד? פונים אלינו עד ${DISPUTE_WINDOW_LABEL} מסיום האירוע, לפני שהכסף משתחרר.`,
   },
 ];
 

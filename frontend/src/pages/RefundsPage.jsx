@@ -3,7 +3,7 @@ import PageSeo from '../components/PageSeo';
 import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
 import {
   BUYER_FEE_LABEL,
-  DISPUTE_WINDOW_HOURS,
+  DISPUTE_WINDOW_LABEL,
   ESCROW_RELEASE_HOURS,
   LAST_UPDATED_HE,
   SELLER_FEE_PERCENT,
@@ -23,27 +23,26 @@ export default function RefundsPage() {
         <h1 className="terms-title">ביטולים והחזרים</h1>
         <p style={{ textAlign: 'center', color: '#6b7280' }}>עודכן לאחרונה: {LAST_UPDATED_HE}</p>
         <section className="terms-section">
-          <h2>1. נאמנות — {ESCROW_RELEASE_HOURS} שעות</h2>
+          <h2>1. החזקת הכסף — {ESCROW_RELEASE_HOURS} שעות</h2>
           <p>
-            כספי הכרטיס נשמרים בנאמנות ומשתחררים למוכר {ESCROW_RELEASE_HOURS} שעות לאחר תום האירוע, אם לא נפתחה מחלוקת מבוססת.
+            כספי הכרטיס מוחזקים אצלנו עד לשחרורם, ומשתחררים למוכר {ESCROW_RELEASE_HOURS} שעות לאחר תום האירוע, אם לא נפתחה מחלוקת מבוססת.{' '}
             {BUYER_FEE_LABEL} נגבים בנפרד בעד תפעול האתר ואינם חלק ממחיר הכרטיס.
           </p>
         </section>
         <section className="terms-section">
-          <h2>2. מתי מוחזר 100% ממחיר הכרטיס</h2>
+          <h2>2. מתי מוחזר 100% מהסכום ששולם</h2>
           <p>
-            בביטול אירוע או בדחיית תאריך (לא כולל שינוי שעה באותו יום) יוחזר 100% ממחיר הכרטיס בתוך עד 10 ימי עסקים.
-            אם נמנעה כניסה והדיווח הגיע עד {DISPUTE_WINDOW_HOURS} שעות מסיום האירוע עם ראיה סבירה מהמקום, יוחזר 100% ממחיר הכרטיס והמוכר לא יקבל תמורה.
-            {BUYER_FEE_LABEL} אינם מוחזרים.
+            בביטול אירוע או בדחיית תאריך (לא כולל שינוי שעה באותו יום) יוחזר 100% מהסכום ששולם, כולל {BUYER_FEE_LABEL}, בתוך עד 10 ימי עסקים.
+            אם נמנעה כניסה והדיווח הגיע עד {DISPUTE_WINDOW_LABEL} מסיום האירוע עם ראיה סבירה מהמקום, יוחזר 100% מהסכום ששולם, כולל {BUYER_FEE_LABEL}, והמוכר לא יקבל תמורה.
           </p>
           <p>
-            אחרי מסירה דיגיטלית אין ביטול בשל שינוי דעת או אי-הגעה, מבלי לגרוע מזכויות קוגנטיות לפי חוק הגנת הצרכן. אפשר לפרסם את הכרטיס מחדש בעמלת מוכר {SELLER_FEE_PERCENT}%.
+            אחרי מסירה דיגיטלית אין ביטול בשל חרטה, שינוי תוכניות או אי-הגעה. זכות הביטול בחוק הגנת הצרכן חלה על עסקה עם &quot;עוסק&quot;, והמוכרים כאן הם ככלל אנשים פרטיים; בנוסף, בכרטיס לאירוע היא אינה חלה בתוך 7 ימים (שאינם ימי מנוחה) לפני האירוע. זכות שהדין מקנה ואי אפשר לוותר עליה תכובד. אפשר לפרסם את הכרטיס מחדש בעמלת מוכר {SELLER_FEE_PERCENT}%.
           </p>
         </section>
         <section className="terms-section">
           <h2>3. איך פותחים מחלוקת בשער האירוע?</h2>
           <ol>
-            <li>פנו מיד, ולא יאוחר מ-{DISPUTE_WINDOW_HOURS} שעות מסיום האירוע.</li>
+            <li>פנו מיד, ולא יאוחר מ{DISPUTE_WINDOW_LABEL} אחרי סיום האירוע.</li>
             <li>צרפו ראיה סבירה: סרטון קצר, צילום שגיאה, או אישור מצוות הקופה. אין חובה שזו יהיה סרטון בלבד.</li>
             <li>
               וואטסאפ <a href={SUPPORT_WHATSAPP_URL}>{SUPPORT_WHATSAPP_DISPLAY}</a> או{' '}

@@ -331,7 +331,7 @@ export function getStaticPageSeo(pathname, origin) {
           `<p>${escapeHtml(guarantee.description)}</p>` +
           quotableFactsHtml('תנאי ההגנה בקצרה') +
           `<section><h2>איך פותחים מחלוקת בשער האירוע?</h2>` +
-          `<ol><li>דווחו בהקדם, ולא יאוחר מ-12 שעות מסיום האירוע.</li>` +
+          `<ol><li>דווחו בהקדם, ולא יאוחר משעה אחת אחרי סיום האירוע.</li>` +
           `<li>צרפו ראיה סבירה מהמקום: סרטון, צילום שגיאה, או אישור בכתב או בהקלטה.</li>` +
           `<li>וואטסאפ 055-7214170 או tradetix.support@gmail.com.</li></ol></section>` +
           `</article>`,

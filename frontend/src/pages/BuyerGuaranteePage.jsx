@@ -5,7 +5,7 @@ import Bidi from '../components/Bidi';
 import QuotableFacts from '../components/QuotableFacts';
 import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
 import {
-  DISPUTE_WINDOW_HOURS,
+  DISPUTE_WINDOW_LABEL,
   LAST_UPDATED_HE,
   SUPPORT_EMAIL,
   SUPPORT_WHATSAPP_DISPLAY,
@@ -27,7 +27,7 @@ const BuyerGuaranteePage = () => {
         <section className="terms-section">
           <h2>איך פותחים מחלוקת בשער האירוע?</h2>
           <ol>
-            <li>דווחו בהקדם, ולא יאוחר מ-{DISPUTE_WINDOW_HOURS} שעות מסיום האירוע.</li>
+            <li>דווחו בהקדם, ולא יאוחר מ{DISPUTE_WINDOW_LABEL} אחרי סיום האירוע.</li>
             <li>צרפו ראיה סבירה מהמקום: סרטון, צילום שגיאה, או אישור בכתב או בהקלטה.</li>
             <li>
               וואטסאפ <a href={SUPPORT_WHATSAPP_URL}><bdi>{SUPPORT_WHATSAPP_DISPLAY}</bdi></a> או{' '}

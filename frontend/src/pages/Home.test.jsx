@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Home from './Home';
 import { eventAPI, artistAPI } from '../services/api';
 import { waitlistBadgeLabel, pickFeaturedEvent, eventStartingPrice, startingPriceLabel } from '../components/home/homeLuxUtils';
-import { DISPUTE_WINDOW_HOURS } from '../config/legalConfig';
+import { DISPUTE_WINDOW_LABEL } from '../config/legalConfig';
 
 vi.mock('../services/api', () => ({
   eventAPI: { getEvents: vi.fn() },
@@ -141,7 +141,7 @@ describe('Home (luxury redesign)', () => {
     expect(how).toBeTruthy();
     const heads = [...how.querySelectorAll('#how-flow-buy h3')].map((h) => h.textContent);
     expect(heads).toEqual(['בוחרים כרטיס', 'משלמים. הכסף נשמר אצלנו', 'הכרטיס אצלכם', 'אחרי האירוע, המוכר מקבל']);
-    expect(how.textContent).toContain(`עד ${DISPUTE_WINDOW_HOURS} שעות מסיום האירוע`);
+    expect(how.textContent).toContain(`עד ${DISPUTE_WINDOW_LABEL} מסיום האירוע`);
     fireEvent.click(pill);
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });

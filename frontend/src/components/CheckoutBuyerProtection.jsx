@@ -28,7 +28,7 @@ export default function CheckoutBuyerProtection() {
         </li>
         <li>
           <strong>החזר בביטול אירוע:</strong> בביטול אירוע, בדחיית תאריך או בכרטיס לא תקף מוחזר 100%
-          ממחיר הכרטיס. דמי ניהול ותפעול האתר נגבים בנפרד ואינם מוחזרים.
+          מהסכום ששולם, כולל דמי ניהול ותפעול האתר.
         </li>
       </ul>
       <p className="checkout-buyer-protection__more">

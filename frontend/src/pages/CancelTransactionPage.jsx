@@ -6,7 +6,7 @@ import PageSeo from '../components/PageSeo';
 import PrivacyNoticeSnippet from '../components/PrivacyNoticeSnippet';
 import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
 import {
-  DISPUTE_WINDOW_HOURS,
+  DISPUTE_WINDOW_LABEL,
   ESCROW_RELEASE_HOURS,
   LAST_UPDATED_HE,
   SUPPORT_WHATSAPP_DISPLAY,
@@ -101,7 +101,7 @@ export default function CancelTransactionPage() {
           <p className="contact-error" role="note">
             בעיה בכניסה לאירוע עכשיו? פנו מיד בוואטסאפ{' '}
             <a href={SUPPORT_WHATSAPP_URL}>{SUPPORT_WHATSAPP_DISPLAY}</a> כדי להקפיא את שחרור התשלום ({ESCROW_RELEASE_HOURS} שעות).
-            שליחת הטופס פותחת פניית תמיכה, לא ביטול אוטומטי. נחזור בתוך יום עסקים אחד. יש לדווח על כרטיס שנדחה בשער עד {DISPUTE_WINDOW_HOURS} שעות מסיום האירוע.
+            שליחת הטופס פותחת פניית תמיכה, לא ביטול אוטומטי. נחזור בתוך יום עסקים אחד. יש לדווח על כרטיס שנדחה בשער עד {DISPUTE_WINDOW_LABEL} מסיום האירוע.
           </p>
 
           {success ? (

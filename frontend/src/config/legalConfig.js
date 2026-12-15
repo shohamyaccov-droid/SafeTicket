@@ -6,7 +6,8 @@ export const SUPPORT_EMAIL = 'tradetix.support@gmail.com';
 export const SUPPORT_WHATSAPP_DISPLAY = '055-7214170';
 export const SUPPORT_WHATSAPP_URL = 'https://wa.me/972557214170';
 export const ESCROW_RELEASE_HOURS = 36;
-export const DISPUTE_WINDOW_HOURS = 12;
+export const DISPUTE_WINDOW_HOURS = 1;
+export const DISPUTE_WINDOW_LABEL = 'שעה אחת';
 export const DEFAULT_BUYER_FEE_PERCENT = 7;
 export const BUYER_FEE_LABEL = 'דמי ניהול ותפעול האתר';
 export const SELLER_FEE_PERCENT = 0;
@@ -19,6 +20,6 @@ export const COOKIE_CONSENT_KEY = 'tradetix_cookie_consent_v1';
 export const GA4_MEASUREMENT_ID = 'G-D0P22V9YLH';
 
 export const CHECKOUT_FEE_DISCLOSURE =
-  'דמי ניהול ותפעול האתר נגבים בנפרד ממחיר הכרטיס ואינם ניתנים להחזר; במקרה של ביטול אירוע, דחיית תאריך או כרטיס לא תקף יוחזר 100% ממחיר הכרטיס. עסקת כרטיס דיגיטלי סופית לאחר המסירה, בכפוף לדין.';
+  'במקרה של ביטול אירוע, דחיית תאריך או כרטיס לא תקף יוחזר 100% מהסכום ששולם, כולל דמי ניהול ותפעול האתר. עסקת כרטיס דיגיטלי סופית לאחר המסירה ואינה ניתנת לביטול בשל חרטה, בכפוף לדין.';
 
 export const OPERATOR_LINE = `${BUSINESS_NAME} (${BUSINESS_STATUS} · ע.פ. ${BUSINESS_ID}) · ${BUSINESS_LOCATION} · ${SUPPORT_EMAIL}`;
