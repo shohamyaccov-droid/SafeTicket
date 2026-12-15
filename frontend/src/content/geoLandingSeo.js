@@ -1,7 +1,7 @@
-import { GEO_VENUES, venueBySlug } from '../data/venuesGeo';
+import { GEO_VENUES, venueBySlug } from '../data/venuesGeo.js';
 import { ogShareImageUrl } from '../utils/publicSite.js';
-import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '../config/geoConfig';
-import { eventHref } from '../utils/eventSeo';
+import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '../config/geoConfig.js';
+import { eventHref } from '../utils/eventSeo.js';
 
 export const TODAY_PAGE = {
   path: '/today',

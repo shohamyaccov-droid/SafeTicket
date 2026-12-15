@@ -316,7 +316,7 @@ const TicketSelectionPage = () => {
             <div className="price-row price-row--unit">
               <span className="price-label">מחיר לכרטיס:</span>
               <div className="price-value price-value--block">
-                <BuyerListingPrice ticket={ticket} />
+                <BuyerListingPrice ticket={ticket} serviceFeePercent={buyerFeePercent} />
               </div>
             </div>
             <div className="price-row">

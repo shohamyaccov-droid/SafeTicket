@@ -3,8 +3,8 @@ import {
   BUSINESS_ID,
   SUPPORT_EMAIL,
   SUPPORT_WHATSAPP_URL,
-} from './legalConfig';
-import { buildAggregateRatingJsonLd } from '../utils/aggregateRatingJsonLd';
+} from './legalConfig.js';
+import { buildAggregateRatingJsonLd } from '../utils/aggregateRatingJsonLd.js';
 
 export const SITE_URL = 'https://www.tradetix.co.il';
 export const TRUSTPILOT_PROFILE_URL = 'https://www.trustpilot.com/review/tradetix.co.il';

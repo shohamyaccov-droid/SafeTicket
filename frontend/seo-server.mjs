@@ -43,7 +43,10 @@ function esc(value) {
 function injectSeo(html, seo) {
   const title = esc(seo.seo_title || 'TradeTix');
   const description = esc(seo.seo_description || '');
-  const canonical = esc(seo.canonical_url || '');
+  // Always the public www origin, even if the backend is configured with another host.
+  const canonical = esc(
+    seo.canonical_url ? seo.canonical_url.replace(/^https?:\/\/[^/]+/i, PUBLIC_ORIGIN) : ''
+  );
   const ogImage = esc(seo.og_image || `${PUBLIC_ORIGIN}/og-share.png?v=2`);
   const scripts = [];
   const pushLd = (data, id) => {
@@ -152,6 +155,7 @@ function sitemapLoc(pathname) {
 
 function withStaticSitemapUrls(xml) {
   const lastmod = new Date().toISOString().slice(0, 10);
+  xml = xml.replace(/<loc>\s*https?:\/\/[^/<\s]+/gi, `<loc>${PUBLIC_ORIGIN}`);
   return mergeSitemapUrls(xml, SITEMAP_STATIC_PATHS, PUBLIC_ORIGIN, lastmod, esc);
 }
 

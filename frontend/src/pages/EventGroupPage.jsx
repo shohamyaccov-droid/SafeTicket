@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ticketAPI } from '../services/api';
 import { currencySymbol, formatListingAmountForCurrency, getTicketPrice, resolveTicketCurrency } from '../utils/priceFormat';
 import BuyerListingPrice from '../components/BuyerListingPrice';
+import useBuyerServiceFeePercent from '../hooks/useBuyerServiceFeePercent';
 import { translateSectionDisplay } from '../utils/venueMaps';
 import { createListFetchAbort } from '../utils/listFetch';
 import EventsPageSkeleton from '../components/skeletons/EventsPageSkeleton';
@@ -18,6 +19,7 @@ import TicketLockCountdown from '../components/TicketLockCountdown';
 import './EventGroupPage.css';
 
 const EventGroupPage = () => {
+  const buyerFeePercent = useBuyerServiceFeePercent();
   const { eventName } = useParams();
   const navigate = useNavigate();
   const [tickets, setTickets] = useState([]);
@@ -287,7 +289,7 @@ const EventGroupPage = () => {
                             <div className="ticket-detail-row ticket-detail-row--price">
                               <span className="ticket-label">מחיר מוכר (לפני עמלה):</span>
                               <div className="ticket-value ticket-price-buyer">
-                                <BuyerListingPrice ticket={ticket} compact />
+                                <BuyerListingPrice ticket={ticket} compact serviceFeePercent={buyerFeePercent} />
                               </div>
                             </div>
                             {/* Display seating information - prefer section/row format */}
