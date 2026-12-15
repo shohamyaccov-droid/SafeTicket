@@ -98,7 +98,7 @@ function crawlerArticle(title, intro, faqs = []) {
 
 export function geoLandingSeo(pathname, origin) {
   const path = pathname === '' ? '/' : pathname.startsWith('/') ? pathname : `/${pathname}`;
-  const base = String(origin || 'https://tradetix.co.il').replace(/\/$/, '');
+  const base = String(origin || 'https://www.tradetix.co.il').replace(/\/$/, '');
   if (path === '/today') {
     return {
       seo_title: TODAY_PAGE.title,

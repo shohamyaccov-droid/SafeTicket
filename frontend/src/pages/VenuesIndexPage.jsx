@@ -18,7 +18,7 @@ export default function VenuesIndexPage() {
       '@type': 'ListItem',
       position: index + 1,
       name: venue.name,
-      url: `https://tradetix.co.il${venuePath(venue.slug)}`,
+      url: `https://www.tradetix.co.il${venuePath(venue.slug)}`,
     })),
   };
   return (

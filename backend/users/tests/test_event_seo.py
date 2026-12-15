@@ -362,9 +362,9 @@ class EventSlugAndSeoTests(TestCase):
             FRONTEND_ORIGIN='https://safeticket-web.onrender.com',
             PUBLIC_SITE_ORIGIN='',
         ):
-            self.assertEqual(frontend_origin(), 'https://tradetix.co.il')
+            self.assertEqual(frontend_origin(), 'https://www.tradetix.co.il')
             self.assertTrue(
-                event_canonical_url(self.event).startswith('https://tradetix.co.il/event/')
+                event_canonical_url(self.event).startswith('https://www.tradetix.co.il/event/')
             )
 
     def test_api_retrieve_by_slug_and_seo_action(self):

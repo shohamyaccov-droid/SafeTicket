@@ -24,7 +24,7 @@ export const ROBOTS_DISALLOW_PATHS = [
   '/dashboard',
 ];
 
-export function buildRobotsTxt(origin = 'https://tradetix.co.il') {
+export function buildRobotsTxt(origin = 'https://www.tradetix.co.il') {
   void origin;
   const groups = AI_CRAWLER_AGENTS.map((agent) =>
     [`User-agent: ${agent}`, 'Allow: /', ...ROBOTS_DISALLOW_PATHS.map((path) => `Disallow: ${path}`)].join(

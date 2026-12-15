@@ -26,7 +26,7 @@ from django.utils.text import slugify
 
 
 _STAGING_WEB_HOST = 'safeticket-web.onrender.com'
-_PUBLIC_SITE_DEFAULT = 'https://tradetix.co.il'
+_PUBLIC_SITE_DEFAULT = 'https://www.tradetix.co.il'
 DEFAULT_SITE_TITLE = 'TradeTix - זירת מסחר בטוחה למכירת כרטיסים יד שנייה'
 DEFAULT_SITE_DESCRIPTION = (
     'טריידטיקס (TradeTix) — זירת מסחר בטוחה בישראל לקנייה ומכירת כרטיסים יד שנייה. '
@@ -41,7 +41,7 @@ def frontend_origin() -> str:
     Public site origin for canonical URLs, Open Graph, JSON-LD, and sitemaps.
 
     Never emit the Render staging hostname — Google Search Console must see
-    https://tradetix.co.il even if FRONTEND_ORIGIN is still set to onrender.com.
+    https://www.tradetix.co.il even if FRONTEND_ORIGIN is still set to onrender.com.
     """
     for raw in (
         getattr(settings, 'PUBLIC_SITE_ORIGIN', None),

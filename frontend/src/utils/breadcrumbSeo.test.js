@@ -12,8 +12,8 @@ describe('buildBreadcrumbJsonLd', () => {
       '@type': 'ListItem',
       position: 1,
       name: 'דף הבית',
-      item: 'https://tradetix.co.il/',
+      item: 'https://www.tradetix.co.il/',
     });
-    expect(data.itemListElement[2].item).toBe('https://tradetix.co.il/event/eyal-golan-2026-08-29');
+    expect(data.itemListElement[2].item).toBe('https://www.tradetix.co.il/event/eyal-golan-2026-08-29');
   });
 });

@@ -763,7 +763,7 @@ PUBLIC_API_ORIGIN = (
 _PUBLIC_FROM_ENV = os.environ.get('PUBLIC_SITE_ORIGIN', '').strip().rstrip('/')
 PUBLIC_SITE_ORIGIN = (
     _PUBLIC_FROM_ENV
-    or ('' if DEBUG else _PROD_WEB_ORIGIN)
+    or ('' if DEBUG else _PROD_WEB_WWW_ORIGIN)
 ).rstrip('/')
 
 # IndexNow (Bing / ChatGPT Search). The key is public verification text, not a secret.
