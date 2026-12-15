@@ -1,0 +1,71 @@
+{% extends "admin/index.html" %}
+{% block extrastyle %}{{ block.super }}
+<style>
+  .od { direction: rtl; text-align: right; font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; margin: 0 0 24px; }
+  .od h2.od-title { font-size: 1.25rem; margin: 0 0 4px; color: var(--body-fg); background: none; padding: 0; text-transform: none; letter-spacing: 0; }
+  .od .od-sub { color: var(--body-quiet-color); font-size: .8rem; margin: 0 0 14px; }
+  .od-alerts { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+  .od-alerts li { list-style: none; margin: 0; padding: 0; }
+  .od-alerts a { display: block; padding: 10px 14px; border-radius: 8px; font-weight: 600; font-size: .95rem; text-decoration: none; border: 1px solid transparent; }
+  .od-alerts .bad a { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+  .od-alerts .warn a { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+  .od-alerts .info a { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+  .od-ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; padding: 10px 14px; border-radius: 8px; font-weight: 600; margin: 0 0 16px; }
+  .od-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 0 0 16px; }
+  .od-card { background: var(--body-bg); border: 1px solid var(--hairline-color); border-radius: 10px; padding: 14px 16px; }
+  .od-card .k { font-size: .8rem; color: var(--body-quiet-color); margin-bottom: 6px; }
+  .od-card .v { font-size: 1.5rem; font-weight: 700; color: var(--body-fg); line-height: 1.1; }
+  .od-card .s { font-size: .8rem; color: var(--body-quiet-color); margin-top: 4px; }
+  .od-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+  .od-links a { display: inline-block; padding: 8px 12px; border-radius: 999px; background: var(--button-bg); color: var(--button-fg); font-weight: 600; font-size: .85rem; text-decoration: none; min-height: 20px; }
+  .od-links a:hover, .od-links a:focus-visible { background: var(--button-hover-bg); }
+  .od-empty { font-size: .9rem; }
+  .od-empty ul { margin: 6px 0 0; padding-inline-start: 18px; }
+  .od-empty li { list-style: disc; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if owner_dashboard %}
+<section class="od" aria-labelledby="od-title">
+  <h2 class="od-title" id="od-title">לוח בקרה — TradeTix</h2>
+  <p class="od-sub">מעודכן ל־{{ owner_dashboard.generated_at|date:"d/m/Y H:i" }} · כל מספר הוא קישור לרשימה המסוננת</p>
+
+  {% if owner_dashboard.alerts %}
+  <ul class="od-alerts" aria-label="דורש טיפול">
+    {% for a in owner_dashboard.alerts %}
+    <li class="{{ a.level }}"><a href="{{ a.url }}">{{ a.text }} ←</a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="od-ok">✓ אין כרגע משהו שדורש טיפול</p>
+  {% endif %}
+
+  <nav class="od-links" aria-label="פעולות מהירות">
+    {% for q in owner_dashboard.quick_links %}<a href="{{ q.url }}">{{ q.label }}</a>{% endfor %}
+  </nav>
+
+  <div class="od-grid">
+    <div class="od-card"><div class="k">מכירות היום</div><div class="v">{{ owner_dashboard.sales.today.count }}</div><div class="s">₪{{ owner_dashboard.sales.today.gmv }} מחזור · ₪{{ owner_dashboard.sales.today.fees }} עמלות</div></div>
+    <div class="od-card"><div class="k">7 ימים אחרונים</div><div class="v">{{ owner_dashboard.sales.week.count }}</div><div class="s">₪{{ owner_dashboard.sales.week.gmv }} מחזור · ₪{{ owner_dashboard.sales.week.fees }} עמלות</div></div>
+    <div class="od-card"><div class="k">30 ימים אחרונים</div><div class="v">{{ owner_dashboard.sales.month.count }}</div><div class="s">₪{{ owner_dashboard.sales.month.gmv }} מחזור · ₪{{ owner_dashboard.sales.month.fees }} עמלות</div></div>
+    <div class="od-card"><div class="k">תשלומים למוכרים (ממתינים)</div><div class="v">{{ owner_dashboard.pending_payouts_count }}</div><div class="s">₪{{ owner_dashboard.pending_payouts_total }} · מתוכם {{ owner_dashboard.eligible_payouts_count }} שהגיע זמנם (₪{{ owner_dashboard.eligible_payouts_total }})</div></div>
+    <div class="od-card"><div class="k">אירועים עתידיים</div><div class="v">{{ owner_dashboard.upcoming_count }}</div><div class="s">{{ owner_dashboard.tickets_active }} כרטיסים פעילים למכירה</div></div>
+  </div>
+
+  {% if owner_dashboard.upcoming_without_tickets %}
+  <div class="od-card od-empty">
+    <div class="k">אירועים קרובים בלי כרטיסים למכירה (כדאי לגייס מוכרים)</div>
+    <ul>
+      {% for e in owner_dashboard.upcoming_without_tickets %}
+      <li>{% if e.url %}<a href="{{ e.url }}">{{ e.name }}</a>{% else %}{{ e.name }}{% endif %} · {{ e.date|date:"d/m/Y" }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</section>
+{% elif owner_dashboard_error %}
+<p class="errornote">לוח הבקרה לא נטען (השגיאה נרשמה בלוג). שאר הניהול עובד כרגיל.</p>
+{% endif %}
+{{ block.super }}
+{% endblock %}

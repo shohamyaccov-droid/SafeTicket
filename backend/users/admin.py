@@ -1496,3 +1496,25 @@ class AnalyticsEventAdmin(admin.ModelAdmin):
             'has_permission': True,
         }
         return render(request, 'admin/reset_test_data_confirm.html', context)
+
+
+# ---------------------------------------------------------------------------
+# Owner dashboard on the admin home page (read-only aggregates + quick links).
+# ---------------------------------------------------------------------------
+admin.site.site_header = 'TradeTix — ניהול'
+admin.site.site_title = 'TradeTix ניהול'
+admin.site.index_title = 'לוח בקרה'
+admin.site.index_template = 'admin/owner_index.html'
+
+_original_admin_index = admin.site.index
+
+
+def _owner_admin_index(request, extra_context=None):
+    from .admin_dashboard import build_owner_dashboard
+
+    context = build_owner_dashboard() if request.user.is_staff else {}
+    context.update(extra_context or {})
+    return _original_admin_index(request, extra_context=context)
+
+
+admin.site.index = _owner_admin_index
