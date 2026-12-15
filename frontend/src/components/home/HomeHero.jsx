@@ -80,6 +80,10 @@ export default function HomeHero({
         <div className="hl-sh__copy">
           <div className="hl-sh__in">
             <div className="hl-sh__box">
+              <p className="hl-sh__faith">
+                <span className="hl-sh__shabbat">אתר שומר שבת</span>
+                <span className="hl-sh__bless">הכל בחסדי השם יתברך</span>
+              </p>
               <p className="hl-eb">כרטיסים מיד שנייה, בתשלום מוגן</p>
               <h1 className="hl-sh__h1">
                 <span className="hl-sh__l hl-sh__l1">

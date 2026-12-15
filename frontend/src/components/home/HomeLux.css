@@ -1285,3 +1285,63 @@ html.a11y-no-animations .home-lux .hl-how__steps::after { transition: none; }
     padding-top: 16px;
   }
 }
+
+/* ---------- compact hero, all widths: height follows the content, so nothing hides under the
+   header on short desktop windows; plus the Shabbat / faith line above the headline ---------- */
+.home-lux .hl-sh__stage {
+  height: auto;
+  min-height: 0;
+}
+.home-lux .hl-sh__photo {
+  top: 0;
+  bottom: 0;
+}
+.home-lux .hl-sh__copy {
+  position: relative;
+  inset: auto;
+  padding-top: 48px;
+}
+.home-lux .hl-sh__in {
+  padding-bottom: 40px;
+}
+.home-lux .hl-sh__faith {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 14px;
+}
+.home-lux .hl-sh__shabbat {
+  display: inline-block;
+  padding: 5px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  background: rgba(4, 11, 31, 0.35);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.home-lux .hl-sh__bless {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 15px;
+  font-weight: 600;
+}
+@media (max-width: 899px) {
+  .home-lux .hl-sh__copy {
+    padding-top: 26px;
+  }
+  .home-lux .hl-sh__in {
+    padding-bottom: 22px;
+  }
+  .home-lux .hl-sh__faith {
+    margin-bottom: 10px;
+  }
+  .home-lux .hl-sh__shabbat {
+    font-size: 13px;
+    padding: 4px 12px;
+  }
+  .home-lux .hl-sh__bless {
+    font-size: 14px;
+  }
+}
