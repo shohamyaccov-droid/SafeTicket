@@ -76,3 +76,37 @@ class OwnerDashboardTests(TestCase):
         resp = self.client.get(reverse('admin:index'))
         self.assertIn(resp.status_code, (302, 404))
         self.assertNotIn('לוח בקרה — TradeTix', resp.content.decode(errors='ignore'))
+
+
+@override_settings(STORAGES=_TEST_STORAGES)
+class EventAdminUxTests(TestCase):
+    def setUp(self):
+        self.admin_user = User.objects.create_superuser(username='boss2', email='boss2@example.com', password='x')
+        self.client.force_login(self.admin_user)
+        artist = Artist.objects.create(name='Dup Artist')
+        self.event = Event.objects.create(
+            artist=artist, name='Dup Show', date=timezone.now() + timedelta(days=5),
+            venue='Arena', city='TLV', country='IL',
+        )
+
+    def test_changelist_renders_with_filters_and_counts(self):
+        url = reverse('admin:users_event_changelist')
+        for q in ('', '?when=upcoming', '?when=past'):
+            resp = self.client.get(url + q)
+            self.assertEqual(resp.status_code, 200, q)
+        body = self.client.get(url).content.decode()
+        self.assertIn('כרטיסים למכירה', body)
+        self.assertIn('צפייה', body)
+
+    def test_duplicate_action_creates_copy_with_new_slug(self):
+        url = reverse('admin:users_event_changelist')
+        before = set(Event.objects.values_list('pk', flat=True))
+        resp = self.client.post(url, {'action': 'duplicate_events', '_selected_action': [self.event.pk]})
+        self.assertEqual(resp.status_code, 302)
+        new_ids = set(Event.objects.values_list('pk', flat=True)) - before
+        self.assertEqual(len(new_ids), 1)
+        copy = Event.objects.get(pk=new_ids.pop())
+        self.assertIn(str(copy.pk), resp['Location'])
+        self.assertTrue(copy.name.endswith('(עותק)'))
+        self.assertNotEqual(copy.slug, self.event.slug)
+        self.assertEqual(copy.date, self.event.date)

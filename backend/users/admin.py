@@ -562,15 +562,60 @@ class VenueAdmin(admin.ModelAdmin):
     inlines = [VenueSectionInline]
 
 
+class EventWhenFilter(admin.SimpleListFilter):
+    title = 'מתי'
+    parameter_name = 'when'
+
+    def lookups(self, request, model_admin):
+        return [('upcoming', 'אירועים עתידיים'), ('past', 'אירועים שעברו')]
+
+    def queryset(self, request, queryset):
+        now = timezone.now()
+        if self.value() == 'upcoming':
+            return queryset.filter(date__gte=now)
+        if self.value() == 'past':
+            return queryset.filter(date__lt=now)
+        return queryset
+
+
 @admin.register(Event)
 class EventAdmin(admin.ModelAdmin):
     list_display = [
-        'name', 'ordering_priority', 'slug', 'artist', 'category', 'high_demand', 'home_team', 'away_team', 'status', 'date',
-        'venue', 'city', 'country_display', 'created_at',
+        'name', 'ordering_priority', 'tickets_on_sale', 'site_link', 'artist', 'category', 'high_demand',
+        'status', 'date', 'venue', 'city', 'home_team', 'away_team', 'country_display', 'created_at',
     ]
     list_display_links = ['name']
     list_editable = ['ordering_priority']
-    list_filter = ['artist', 'category', 'high_demand', 'status', 'venue', 'city', 'country', 'age_restriction', 'date', 'created_at']
+    list_filter = [EventWhenFilter, 'status', 'category', 'high_demand', 'artist', 'venue', 'city', 'country', 'age_restriction', 'date', 'created_at']
+    date_hierarchy = 'date'
+    autocomplete_fields = ['artist']
+    list_per_page = 50
+
+    def get_queryset(self, request):
+        from django.db.models import Count, Q
+
+        return (
+            super()
+            .get_queryset(request)
+            .select_related('artist')
+            .annotate(
+                _tickets_on_sale=Count(
+                    'tickets', filter=Q(tickets__status='active', tickets__available_quantity__gt=0)
+                )
+            )
+        )
+
+    @admin.display(description='כרטיסים למכירה', ordering='_tickets_on_sale')
+    def tickets_on_sale(self, obj):
+        return getattr(obj, '_tickets_on_sale', None)
+
+    @admin.display(description='באתר')
+    def site_link(self, obj):
+        from .seo import event_canonical_url
+
+        if not obj or not obj.pk:
+            return '—'
+        return format_html('<a href="{}" target="_blank" rel="noopener">צפייה ↗</a>', event_canonical_url(obj))
     search_fields = ['name', 'slug', 'legacy_slug', 'venue', 'city', 'artist__name', 'home_team', 'away_team', 'tournament']
     readonly_fields = ['created_at', 'updated_at', 'view_count', 'image_delivery_preview', 'slug', 'legacy_slug']
     fieldsets = (
@@ -603,7 +648,26 @@ class EventAdmin(admin.ModelAdmin):
 
     image_delivery_preview.short_description = 'Image preview (delivery check)'
 
-    actions = ['cancel_event_and_freeze_payouts']
+    actions = ['duplicate_events', 'cancel_event_and_freeze_payouts']
+
+    @admin.action(description='שכפל אירוע (למועד נוסף)')
+    def duplicate_events(self, request, queryset):
+        created = []
+        for ev in queryset:
+            ev.pk = None
+            ev.id = None
+            ev._state.adding = True
+            ev.slug = None
+            ev.legacy_slug = None
+            ev.view_count = 0
+            ev.name = f'{ev.name} (עותק)'
+            ev.save()
+            created.append(ev)
+        if len(created) == 1:
+            self.message_user(request, 'האירוע שוכפל. עדכנו תאריך ושם ושמרו.', level=messages.SUCCESS)
+            return redirect(reverse('admin:users_event_change', args=[created[0].pk]))
+        self.message_user(request, f'שוכפלו {len(created)} אירועים. עדכנו את התאריכים שלהם.', level=messages.SUCCESS)
+        return None
 
     @admin.action(description='בטל אירוע והקפא תשלומים למוכרים')
     def cancel_event_and_freeze_payouts(self, request, queryset):
