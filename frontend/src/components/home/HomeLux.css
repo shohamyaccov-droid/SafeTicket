@@ -1157,7 +1157,7 @@
 .home-lux .hl-ribbon__row, .home-lux .hl-ribbon__row + .hl-ribbon__row { transform: none; }
 .home-lux .hl-stub { transition: none; }
 .home-lux .hl-sh { height: auto; }
-.home-lux .hl-sh__stage { position: relative; top: auto; height: 88vh; }
+.home-lux .hl-sh__stage { position: relative; top: auto; }
 .home-lux .hl-sh__img { transform: none; filter: none; }
 .home-lux .hl-sh__l1 { opacity: 1; transform: none; }
 .home-lux .hl-sh__l2 { display: none; }
@@ -1172,7 +1172,7 @@ html.a11y-no-animations .home-lux .hl-stage { position: relative; top: auto; hei
 html.a11y-no-animations .home-lux .hl-ribbon__row, html.a11y-no-animations .home-lux .hl-ribbon__row + .hl-ribbon__row { transform: none; }
 html.a11y-no-animations .home-lux .hl-stub { transition: none; }
 html.a11y-no-animations .home-lux .hl-sh { height: auto; }
-html.a11y-no-animations .home-lux .hl-sh__stage { position: relative; top: auto; height: 88vh; }
+html.a11y-no-animations .home-lux .hl-sh__stage { position: relative; top: auto; }
 html.a11y-no-animations .home-lux .hl-sh__img { transform: none; filter: none; }
 html.a11y-no-animations .home-lux .hl-sh__l1 { opacity: 1; transform: none; }
 html.a11y-no-animations .home-lux .hl-sh__l2 { display: none; }
@@ -1216,4 +1216,72 @@ html.a11y-no-animations .home-lux .hl-how__steps::after { transition: none; }
 /* A query set: the pinned runway collapses to one screen so the results sit right under the search box. */
 .hl-sh.hl-sh--q {
   height: var(--sh);
+}
+
+/* ---------- compact hero: tickets above the fold (replaces the pinned scroll scene) ----------
+   The pinned scene was ~1.6 screens tall on phones (2.25 on desktop), so visitors scrolled two
+   screens before the first ticket. Now: one short static block (headline + search), and the
+   "most wanted" ticket row starts inside the first screen. */
+.home-lux .hl-sh,
+.home-lux .hl-sh.hl-sh--q {
+  height: auto;
+}
+.home-lux .hl-sh__stage {
+  position: relative;
+  top: auto;
+  height: clamp(340px, 46vh, 440px);
+}
+.home-lux .hl-sh__img {
+  transform: none;
+  filter: none;
+}
+.home-lux .hl-sh__glint,
+.home-lux .hl-sh__cue,
+.home-lux .hl-sh__l2 {
+  display: none;
+}
+.home-lux .hl-sh__l1,
+.home-lux .hl-sh__sub {
+  opacity: 1;
+  transform: none;
+}
+.home-lux #tickets.hl-sec {
+  padding-top: 22px;
+}
+@media (max-width: 899px) {
+  .home-lux .hl-sh__stage {
+    height: auto;
+    min-height: 0;
+  }
+  .home-lux .hl-sh__photo {
+    top: 0;
+    bottom: 0;
+  }
+  .home-lux .hl-sh__copy {
+    position: relative;
+    inset: auto;
+    padding-top: 34px;
+  }
+  .home-lux .hl-sh__in {
+    padding: 0 18px 22px;
+  }
+  .home-lux .hl-sh__h1 {
+    font-size: 30px;
+  }
+  .home-lux .hl-sh__sub {
+    display: none;
+  }
+  .home-lux .hl-sh .hl-eb {
+    margin-bottom: 8px;
+  }
+  .home-lux .hl-sh__search {
+    margin-top: 14px;
+  }
+  /* the how section is a few scrolls down anyway; on phones the space goes to tickets */
+  .home-lux .hl-sh__how {
+    display: none;
+  }
+  .home-lux #tickets.hl-sec {
+    padding-top: 16px;
+  }
 }
