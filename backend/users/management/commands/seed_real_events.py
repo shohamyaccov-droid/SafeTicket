@@ -82,17 +82,17 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        from django.core.exceptions import ImproperlyConfigured
+        from django.core.management.base import CommandError
+
+        from users.production_safety import refuse_destructive
+
+        try:
+            refuse_destructive('seed_real_events')
+        except ImproperlyConfigured as exc:
+            raise CommandError(str(exc)) from exc
         do_wipe = options["wipe"]
         if do_wipe:
-            from django.core.exceptions import ImproperlyConfigured
-            from django.core.management.base import CommandError
-
-            from users.production_safety import refuse_destructive
-
-            try:
-                refuse_destructive('seed_real_events --wipe')
-            except ImproperlyConfigured as exc:
-                raise CommandError(str(exc)) from exc
             self._wipe_catalog()
         with transaction.atomic():
             seller = self._get_seller()

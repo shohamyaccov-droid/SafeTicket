@@ -492,6 +492,7 @@ REST_FRAMEWORK = {
         'password_reset_email': '5/hour',
         'password_reset_confirm': '20/hour',
         'seller_bank_change': '5/hour',
+        'payme_webhook': '120/minute',
     },
 }
 

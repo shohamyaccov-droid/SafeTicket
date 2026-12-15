@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.admin.sites import AdminSite
@@ -23,6 +24,16 @@ _TEST_STORAGES = {
     **settings.STORAGES,
     'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
 }
+
+
+PAYME_API = 'services.payme_service.confirm_payme_sale_status'
+
+
+def _payme_ok(price_agorot=10700, status='success'):
+    return {
+        'ok': True, 'found': True, 'status': status,
+        'raw': {'sale_status': 'completed', 'sale_price': price_agorot}, 'error': None,
+    }
 
 
 def _attach_messages(request):
@@ -107,7 +118,8 @@ class FinalizeStuckPaymeOrdersAdminTests(TestCase):
         self.assertEqual(self.order.status, 'pending_payment')
         self.assertFalse(SellerPayout.objects.filter(order=self.order).exists())
 
-    def test_apply_finalizes_eligible_order(self):
+    @patch(PAYME_API, return_value=_payme_ok())
+    def test_apply_finalizes_eligible_order(self, _api):
         request = self.factory.post(
             '/admin/users/order/',
             {
@@ -128,7 +140,8 @@ class FinalizeStuckPaymeOrdersAdminTests(TestCase):
         self.assertEqual(self.ticket.available_quantity, 0)
         self.assertTrue(SellerPayout.objects.filter(order=self.order).exists())
 
-    def test_apply_finalizes_cancelled_order_and_reclaims_ticket(self):
+    @patch(PAYME_API, return_value=_payme_ok())
+    def test_apply_finalizes_cancelled_order_and_reclaims_ticket(self, _api):
         """Apple Pay paid in PayMe, then TradeTix abandoned cleanup set cancelled + released inventory."""
         self.ticket.status = 'active'
         self.ticket.available_quantity = 1
@@ -199,3 +212,36 @@ class FinalizeStuckPaymeOrdersAdminTests(TestCase):
         self.assertIsNone(response)
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, 'pending_payment')
+
+    def _apply(self):
+        request = self.factory.post(
+            '/admin/users/order/',
+            {'_selected_action': [str(self.order.pk)], 'apply': '1', 'action': 'finalize_stuck_payme_orders'},
+        )
+        request.user = self.staff
+        _attach_messages(request)
+        return self.admin.finalize_stuck_payme_orders(request, Order.objects.filter(pk=self.order.pk))
+
+    def _assert_refused(self):
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, 'pending_payment')
+        self.assertFalse(SellerPayout.objects.filter(order=self.order).exists())
+
+    def test_apply_refuses_when_payme_not_completed(self):
+        with patch(PAYME_API, return_value=_payme_ok(status='failed')):
+            self._apply()
+        self._assert_refused()
+
+    def test_apply_refuses_on_amount_mismatch(self):
+        with patch(PAYME_API, return_value=_payme_ok(price_agorot=5000)):
+            self._apply()
+        self._assert_refused()
+
+    def test_apply_refuses_when_payme_api_unavailable(self):
+        down = {'ok': False, 'found': False, 'status': None, 'raw': {}, 'error': 'timeout'}
+        with patch(PAYME_API, return_value=down):
+            self._apply()
+        self._assert_refused()
+        with patch(PAYME_API, side_effect=RuntimeError('boom')):
+            self._apply()
+        self._assert_refused()

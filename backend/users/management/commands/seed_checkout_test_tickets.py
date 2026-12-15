@@ -61,6 +61,9 @@ class Command(BaseCommand):
         parser.add_argument('--count', type=int, default=5, help='Number of tickets to create/update, max 5.')
 
     def handle(self, *args, **options):
+        from users.production_safety import refuse_destructive
+
+        refuse_destructive('seed_checkout_test_tickets')
         dry_run = bool(options['dry_run'])
         count = max(1, min(5, int(options['count'] or 5)))
         now = timezone.now()

@@ -1180,7 +1180,14 @@ class TicketSerializer(serializers.ModelSerializer):
         cur = iso4217_for_country(country)
 
         original_price = attrs.get('original_price')
-        if original_price is None and listing_price is None:
+        # Seller edits of an existing listing never carry a price (price edits use update-price).
+        price_untouched = (
+            self.instance is not None
+            and original_price is None
+            and listing_price is None
+            and 'asking_price' not in (getattr(self, 'initial_data', None) or {})
+        )
+        if original_price is None and listing_price is None and not price_untouched:
             raise serializers.ValidationError({
                 'listing_price': 'מחיר מכירה נדרש.'
             })
@@ -1205,7 +1212,7 @@ class TicketSerializer(serializers.ModelSerializer):
             attrs['asking_price'] = sell_price
             original_price = sell_price
             listing_price = sell_price
-        else:
+        elif not price_untouched:
             # Dual-price API (face vs ask): keep legacy IL/abroad rules.
             attrs['original_price'] = original_price
             if listing_price is None:
@@ -1217,7 +1224,9 @@ class TicketSerializer(serializers.ModelSerializer):
             legal_raw = request.data.get('il_legal_declaration')
         legal_ok = legal_raw in (True, 'true', 'True', '1', 'on', 'yes')
 
-        if country == 'IL':
+        if price_untouched:
+            pass
+        elif country == 'IL':
             if not legal_ok:
                 raise serializers.ValidationError({
                     'il_legal_declaration': 'יש לאשר את תנאי ההצהרה.'

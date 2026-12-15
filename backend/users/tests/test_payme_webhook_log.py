@@ -278,6 +278,10 @@ class ReplayPayMeWebhookAdminActionTests(MockPayMeSaleConfirmMixin, TestCase):
         stored = [str(m.message) for m in messages.get_messages(request)]
         blob = ' '.join(stored)
         self.assertIn('payme_api_unavailable', blob)
-        self.assertIn('401', blob)
+        # Upstream details must not leak in the (unauthenticated) response; they live in the log row.
+        self.assertNotIn('401', blob)
+        self.assertTrue(
+            PayMeWebhookLog.objects.filter(error_message__contains='http=401').exists()
+        )
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, 'pending_payment')

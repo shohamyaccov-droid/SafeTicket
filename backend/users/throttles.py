@@ -118,6 +118,12 @@ class SellerBankChangeScopedThrottle(FixedScopeThrottle):
         return self.cache_format % {'scope': self.scope, 'ident': ident}
 
 
+class PaymeWebhookScopedThrottle(FixedScopeThrottle):
+    """Unauthenticated PayMe webhook — per-IP budget (blunts log-flooding / PSP-lookup abuse)."""
+
+    scope = 'payme_webhook'
+
+
 class PasswordResetConfirmScopedThrottle(FixedScopeThrottle):
     """POST password-reset confirm — token guessing budget per IP."""
 

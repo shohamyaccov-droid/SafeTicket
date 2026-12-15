@@ -228,6 +228,13 @@ def _payme_still_completed(payout) -> bool:
     return False
 
 
+def _payout_event_blocks_release(order) -> bool:
+    """True when the order's event is not active ('פעיל'): cancelled/rejected events never release escrow."""
+    ticket = getattr(order, 'ticket', None) if order is not None else None
+    event = getattr(ticket, 'event', None) if ticket is not None else None
+    return event is not None and event.status != 'פעיל'
+
+
 def release_eligible_wallet_payouts(*, seller=None) -> int:
     """
     Move seller payout credits from locked_balance to available_balance once escrow is eligible.
@@ -269,6 +276,12 @@ def release_eligible_wallet_payouts(*, seller=None) -> int:
                 if order_row.status not in ('paid', 'completed') or order_row.dispute_open:
                     continue
                 if order_row.payout_status != 'eligible':
+                    continue
+                if _payout_event_blocks_release(order_row):
+                    logger.warning(
+                        'Payout release skipped: event not active payout_id=%s order_id=%s',
+                        payout.pk, order_row.pk,
+                    )
                     continue
                 payout.order = order_row
                 tx = (
@@ -416,6 +429,8 @@ def mark_seller_payout_paid(payout, *, acting_user=None):
                 raise ValidationError('Payout is blocked: an open dispute exists for this order.')
             if fresh.get('status') not in ('paid', 'completed'):
                 raise ValidationError('Payout is blocked: order is not in a paid state.')
+            if _payout_event_blocks_release(order):
+                raise ValidationError('Payout is blocked: the event is not active (cancelled or rejected).')
         if bypass_escrow:
             logger.warning(
                 'Superuser escrow bypass payout_id=%s order_id=%s admin_user_id=%s',

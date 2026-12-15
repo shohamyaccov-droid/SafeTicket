@@ -1143,15 +1143,53 @@ def _restore_order_held_inventory(order):
     hq = getattr(order, 'held_quantity', None) or 0
     if hid and hq:
         pk = hid if isinstance(hid, int) else hid.pk
-        t = Ticket.objects.filter(pk=pk).first()
-        if t:
-            t.available_quantity = (t.available_quantity or 0) + int(hq)
-            if t.status == 'reserved' and (t.available_quantity or 0) > 0:
-                t.status = 'active'
-            clear_cart_hold_fields(t)
-            t.save(
+        with transaction.atomic():
+            t = Ticket.objects.select_for_update().filter(pk=pk).first()
+            if t:
+                # Atomic increment: never overwrite a concurrent quantity change.
+                Ticket.objects.filter(pk=pk).update(
+                    available_quantity=F('available_quantity') + int(hq),
+                    updated_at=timezone.now(),
+                )
+                t.refresh_from_db(fields=['available_quantity', 'status'])
+                if t.status == 'reserved' and (t.available_quantity or 0) > 0:
+                    t.status = 'active'
+                clear_cart_hold_fields(t)
+                t.save(
+                    update_fields=[
+                        'status',
+                        'reserved_at',
+                        'locked_until',
+                        'reserved_by',
+                        'reservation_email',
+                        'updated_at',
+                    ]
+                )
+
+
+def _release_pending_payment_group_reservations(ticket_ids, order=None):
+    """
+    Release cart reservations for a pending_payment group order. When `order` is given, skip rows
+    whose live (unexpired) hold now belongs to a different buyer.
+    """
+    now = timezone.now()
+    order_user_id = getattr(order, 'user_id', None)
+    order_email = (getattr(order, 'guest_email', None) or '').strip().lower()
+    if not order_email and order is not None and getattr(order, 'user', None):
+        order_email = (getattr(order.user, 'email', '') or '').strip().lower()
+    with transaction.atomic():
+        for ticket in Ticket.objects.select_for_update().filter(pk__in=list(ticket_ids or []), status='reserved'):
+            if order is not None and ticket.locked_until and ticket.locked_until > now:
+                holder_email = (ticket.reservation_email or '').strip().lower()
+                if ticket.reserved_by_id or holder_email:
+                    same_user = bool(ticket.reserved_by_id) and ticket.reserved_by_id == order_user_id
+                    same_email = bool(holder_email) and holder_email == order_email
+                    if not (same_user or same_email):
+                        continue
+            ticket.status = 'active'
+            clear_cart_hold_fields(ticket)
+            ticket.save(
                 update_fields=[
-                    'available_quantity',
                     'status',
                     'reserved_at',
                     'locked_until',
@@ -1160,17 +1198,6 @@ def _restore_order_held_inventory(order):
                     'updated_at',
                 ]
             )
-
-
-def _release_pending_payment_group_reservations(ticket_ids):
-    for tid in ticket_ids or []:
-        Ticket.objects.filter(pk=tid, status='reserved').update(
-            status='active',
-            reserved_at=None,
-            locked_until=None,
-            reserved_by=None,
-            reservation_email=None,
-        )
 
 
 def _guest_offer_email_matches(negotiated_offer, guest_email: str) -> bool:
@@ -1553,8 +1580,21 @@ def csrf_token_view(request):
 @permission_classes([AllowAny])
 def logout_view(request):
     """
-    Logout: clear JWT HttpOnly cookies.
+    Logout: blacklist the refresh token (cookie or body) and clear JWT HttpOnly cookies.
     """
+    from rest_framework_simplejwt.tokens import RefreshToken
+    from .authentication import REFRESH_TOKEN_COOKIE
+
+    raw_refresh = (
+        request.COOKIES.get(REFRESH_TOKEN_COOKIE)
+        or request.data.get('refresh')
+        or request.data.get('refresh_token')
+    )
+    if raw_refresh:
+        try:
+            RefreshToken(raw_refresh).blacklist()
+        except Exception:
+            pass  # invalid / expired / already blacklisted — still clear cookies
     response = Response({'detail': 'Logged out successfully.'}, status=status.HTTP_200_OK)
     from .authentication import clear_jwt_cookies
     clear_jwt_cookies(response)
@@ -3961,6 +4001,64 @@ def guest_checkout(request):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+def _validate_ticket_upload_files(files, relax_pdf=False):
+    """
+    SECURITY: size, MIME / magic bytes and extension checks for ticket / receipt uploads.
+    Returns a 400 Response on the first invalid file, else None.
+    """
+    MAX_PDF_SIZE = 5 * 1024 * 1024  # 5MB
+    for pdf_file in files:
+        # Size limit
+        pdf_file.seek(0, 2)
+        file_size = pdf_file.tell()
+        pdf_file.seek(0)
+        if file_size > MAX_PDF_SIZE:
+            return Response(
+                {'error': f'קובץ גדול מדי. הגודל המקסימלי הוא 5MB. הקובץ שלך: {file_size // (1024*1024)}MB.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        # MIME + %PDF header (no keyword/text scanning — structure only)
+        content_type = getattr(pdf_file, 'content_type', '') or ''
+        if not _upload_mime_allowed(pdf_file, relax_pdf):
+            return Response(
+                {
+                    'error': (
+                        f'סוג קובץ לא חוקי (נדרש PDF, JPG או PNG תקף). התקבל: {content_type or "לא ידוע"}'
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        # Extension
+        name = getattr(pdf_file, 'name', '') or ''
+        lower = name.lower()
+        allowed_ext = ('.pdf', '.jpg', '.jpeg', '.png')
+        if not any(lower.endswith(ext) for ext in allowed_ext):
+            return Response(
+                {
+                    'error': (
+                        f'סיומת לא נתמכת. השתמש ב-.pdf, .jpg, .jpeg או .png. התקבל: {name or "ללא שם"}'
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+    return None
+
+
+def _ticket_has_live_order(ticket):
+    """True when a pending / paid / completed order references this ticket row."""
+    live = Order.objects.filter(
+        status__in=('pending_payment', 'pending', 'paid', 'completed', 'needs_refund'),
+    )
+    if live.filter(Q(ticket_id=ticket.pk) | Q(held_ticket_id=ticket.pk)).exists():
+        return True
+    from django.db import connection
+
+    if connection.vendor == 'postgresql':
+        return live.filter(ticket_ids__contains=[ticket.pk]).exists()
+    # SQLite (tests): JSON containment lookup unsupported
+    return any(ticket.pk in (ids or []) for ids in live.values_list('ticket_ids', flat=True))
+
+
 class TicketViewSet(viewsets.ModelViewSet):
     """
     ViewSet for Ticket model.
@@ -4129,42 +4227,10 @@ class TicketViewSet(viewsets.ModelViewSet):
                 pass  # Serializer will validate event exists
         
         # SECURITY: File validation - size, MIME type, magic bytes, and extension
-        MAX_PDF_SIZE = 5 * 1024 * 1024  # 5MB
-        for pdf_file in pdf_files:
-            # Size limit
-            pdf_file.seek(0, 2)
-            file_size = pdf_file.tell()
-            pdf_file.seek(0)
-            if file_size > MAX_PDF_SIZE:
-                return Response(
-                    {'error': f'קובץ גדול מדי. הגודל המקסימלי הוא 5MB. הקובץ שלך: {file_size // (1024*1024)}MB.'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            # MIME + %PDF header (no keyword/text scanning — structure only)
-            content_type = getattr(pdf_file, 'content_type', '') or ''
-            if not _upload_mime_allowed(pdf_file, relax_pdf):
-                return Response(
-                    {
-                        'error': (
-                            f'סוג קובץ לא חוקי (נדרש PDF, JPG או PNG תקף). התקבל: {content_type or "לא ידוע"}'
-                        )
-                    },
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            # Extension
-            name = getattr(pdf_file, 'name', '') or ''
-            lower = name.lower()
-            allowed_ext = ('.pdf', '.jpg', '.jpeg', '.png')
-            if not any(lower.endswith(ext) for ext in allowed_ext):
-                return Response(
-                    {
-                        'error': (
-                            f'סיומת לא נתמכת. השתמש ב-.pdf, .jpg, .jpeg או .png. התקבל: {name or "ללא שם"}'
-                        )
-                    },
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-        
+        upload_error = _validate_ticket_upload_files(pdf_files, relax_pdf)
+        if upload_error is not None:
+            return upload_error
+
         # Validate all PDFs are unique (no duplicate filenames)
         pdf_filenames = [f.name for f in pdf_files]
         if len(pdf_filenames) != len(set(pdf_filenames)):
@@ -4879,19 +4945,7 @@ class TicketViewSet(viewsets.ModelViewSet):
             locked = Ticket.objects.select_for_update().get(pk=ticket.pk)
             # A sold / reserved / payout-stage listing belongs to a buyer's order: deleting it
             # would orphan the order, the PDF and the seller payout ledger.
-            live = Order.objects.filter(
-                status__in=('pending_payment', 'pending', 'paid', 'completed', 'needs_refund'),
-            )
-            has_live_order = live.filter(Q(ticket_id=locked.pk) | Q(held_ticket_id=locked.pk)).exists()
-            if not has_live_order:
-                from django.db import connection
-
-                if connection.vendor == 'postgresql':
-                    has_live_order = live.filter(ticket_ids__contains=[locked.pk]).exists()
-                else:  # SQLite (tests): JSON containment lookup unsupported
-                    has_live_order = any(
-                        locked.pk in (ids or []) for ids in live.values_list('ticket_ids', flat=True)
-                    )
+            has_live_order = _ticket_has_live_order(locked)
             if locked.status not in ('pending_approval', 'active', 'rejected') or has_live_order:
                 return Response(
                     {
@@ -4913,7 +4967,33 @@ class TicketViewSet(viewsets.ModelViewSet):
                 {'error': 'You can only update your own tickets.'},
                 status=status.HTTP_403_FORBIDDEN
             )
-        return super().update(request, *args, **kwargs)
+        # Sellers must never self-set admin verification state.
+        if 'verification_status' in request.data:
+            return Response(
+                {'error': 'לא ניתן לעדכן סטטוס אימות בעריכה.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        uploads = [request.FILES[k] for k in ('pdf_file', 'receipt_file') if k in request.FILES]
+        relax_pdf = bool(getattr(settings, 'RELAX_PDF_UPLOAD_VALIDATION', False)) and bool(settings.DEBUG)
+        upload_error = _validate_ticket_upload_files(uploads, relax_pdf)
+        if upload_error is not None:
+            return upload_error
+        with transaction.atomic():
+            locked = Ticket.objects.select_for_update().get(pk=ticket.pk)
+            lock_active = (
+                locked.status == 'reserved'
+                or (locked.locked_until and locked.locked_until > timezone.now())
+            )
+            if (
+                locked.status not in ('pending_approval', 'active', 'rejected')
+                or lock_active
+                or _ticket_has_live_order(locked)
+            ):
+                return Response(
+                    {'error': 'לא ניתן לערוך מודעה שנמכרה, שמורה או שיש עליה הזמנה פעילה.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            return super().update(request, *args, **kwargs)
 
 
 @method_decorator(csrf_required, name='dispatch')
@@ -4937,8 +5017,11 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
         return EventSerializer
     
     def get_queryset(self):
-        # Lazy cart abandonment cleanup when browsing events
-        release_abandoned_carts()
+        # Lazy cart abandonment cleanup when browsing events (at most once per 30s)
+        from django.core.cache import cache
+
+        if cache.add('release_abandoned_carts_lock', 1, 30):
+            release_abandoned_carts()
         now = timezone.now()
         qp = self.request.query_params
 
@@ -5757,6 +5840,8 @@ def admin_cancel_order(request, order_id):
         'yes',
     )
 
+    was_paid = False
+    extra_message = ''
     try:
         with transaction.atomic():
             order = Order.objects.select_for_update().filter(pk=order_id).first()
@@ -5784,7 +5869,7 @@ def admin_cancel_order(request, order_id):
                         ]
                     )
                 else:
-                    _release_pending_payment_group_reservations(order.ticket_ids)
+                    _release_pending_payment_group_reservations(order.ticket_ids, order=order)
 
             elif order.status in ('paid', 'completed'):
                 ids = [int(x) for x in (order.ticket_ids or []) if x is not None]
@@ -5823,6 +5908,31 @@ def admin_cancel_order(request, order_id):
                     Offer.objects.filter(pk=order.related_offer_id, status='accepted').update(
                         status='rejected'
                     )
+                was_paid = True
+                # Money was captured: cancel the seller payout (reverses the wallet credit);
+                # a transferred / non-reversible payout becomes a manual clawback.
+                from django.core.exceptions import ValidationError as DjangoValidationError
+                from users.models import SellerPayout
+                from users.payments import CLAWBACK_MARKER, _add_order_marker, _refund_staff_alert
+                from wallets.services import cancel_seller_payout
+
+                payout = SellerPayout.objects.select_for_update().filter(order_id=order.pk).first()
+                clawback = None
+                if payout is not None:
+                    if payout.payout_status == SellerPayout.PayoutStatus.TRANSFERRED:
+                        clawback = f'{CLAWBACK_MARKER} payout={payout.pk} transferred'
+                        extra_message = ' Seller payout was already transferred: manual clawback required.'
+                    else:
+                        try:
+                            with transaction.atomic():
+                                cancel_seller_payout(
+                                    payout,
+                                    reason=f'admin cancel order #{order.pk}',
+                                    acting_user=request.user,
+                                )
+                        except DjangoValidationError:
+                            clawback = f'{CLAWBACK_MARKER} payout={payout.pk} reversal_failed'
+                            extra_message = ' Seller wallet reversal failed: manual clawback required.'
 
             elif order.status == 'pending':
                 pass
@@ -5832,28 +5942,42 @@ def admin_cancel_order(request, order_id):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            order.status = 'cancelled'
+            order.status = 'needs_refund' if was_paid else 'cancelled'
             order.payout_status = 'locked'
             from users.coupons import release_coupon_redemption
 
             release_coupon_redemption(order)
             order.payout_eligible_date = None
             order.payment_confirm_token = None
-            order.save(
-                update_fields=[
-                    'status',
-                    'payout_status',
-                    'payout_eligible_date',
-                    'payment_confirm_token',
-                    'updated_at',
-                ]
-            )
+            save_fields = [
+                'status',
+                'payout_status',
+                'payout_eligible_date',
+                'payment_confirm_token',
+                'updated_at',
+            ]
+            if was_paid:
+                save_fields += _add_order_marker(order, 'admin_cancel', set_at=True)
+                if clawback:
+                    save_fields += _add_order_marker(order, clawback)
+            order.save(update_fields=sorted(set(save_fields)))
+            if was_paid:
+                _refund_staff_alert(
+                    f'הזמנה #{order.pk} בוטלה על ידי מנהל - נדרש החזר PayMe',
+                    'admin_cancel: refund the buyer in PayMe (full amount incl. fee '
+                    f'{order.total_paid_by_buyer or order.total_amount}).'
+                    + (' ' + extra_message.strip() if extra_message else ''),
+                    order_id=order.pk,
+                    order=order,
+                )
 
         order.refresh_from_db()
         return Response(
             {
                 'success': True,
-                'message': 'Order cancelled.',
+                'message': 'Order cancelled.'
+                + (' Buyer refund required in PayMe.' if was_paid else '')
+                + extra_message,
                 'order': OrderSerializer(order, context={'request': request}).data,
             }
         )

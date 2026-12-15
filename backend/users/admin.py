@@ -603,6 +603,68 @@ class EventAdmin(admin.ModelAdmin):
 
     image_delivery_preview.short_description = 'Image preview (delivery check)'
 
+    actions = ['cancel_event_and_freeze_payouts']
+
+    @admin.action(description='בטל אירוע והקפא תשלומים למוכרים')
+    def cancel_event_and_freeze_payouts(self, request, queryset):
+        """
+        Cancel the event, move its paid orders to needs_refund (buyers must be refunded in PayMe),
+        open a dispute so nothing is released, and cancel pending seller payouts. Transferred
+        payouts get a clawback marker for manual recovery.
+        """
+        from django.core.exceptions import ValidationError
+        from django.db import transaction
+
+        from users.models import SellerPayout
+        from users.payments import CLAWBACK_MARKER, _add_order_marker
+        from wallets.services import cancel_seller_payout
+
+        events = 0
+        orders_count = 0
+        payouts_cancelled = 0
+        clawbacks = 0
+        for event_pk in list(queryset.values_list('pk', flat=True)):
+            with transaction.atomic():
+                event = Event.objects.select_for_update().get(pk=event_pk)
+                event.status = 'בוטל'
+                event.save(update_fields=['status', 'updated_at'])
+                events += 1
+                orders = Order.objects.select_for_update().filter(
+                    ticket__event=event, status__in=('paid', 'completed')
+                )
+                for order in list(orders):
+                    order.status = 'needs_refund'
+                    order.dispute_open = True
+                    fields = ['status', 'dispute_open', 'updated_at']
+                    fields += _add_order_marker(order, 'event_cancelled', set_at=True)
+                    orders_count += 1
+                    payout = SellerPayout.objects.select_for_update().filter(order_id=order.pk).first()
+                    if payout is not None:
+                        clawback = None
+                        if payout.payout_status == SellerPayout.PayoutStatus.TRANSFERRED:
+                            clawback = f'{CLAWBACK_MARKER} payout={payout.pk} transferred'
+                        elif payout.payout_status != SellerPayout.PayoutStatus.CANCELLED:
+                            try:
+                                with transaction.atomic():
+                                    cancel_seller_payout(
+                                        payout,
+                                        reason=f'event #{event.pk} cancelled',
+                                        acting_user=request.user,
+                                    )
+                                payouts_cancelled += 1
+                            except ValidationError:
+                                clawback = f'{CLAWBACK_MARKER} payout={payout.pk} reversal_failed'
+                        if clawback:
+                            fields += _add_order_marker(order, clawback)
+                            clawbacks += 1
+                    order.save(update_fields=sorted(set(fields)))
+        self.message_user(
+            request,
+            f'בוטלו {events} אירועים; {orders_count} הזמנות סומנו להחזר כספי; '
+            f'{payouts_cancelled} תשלומי מוכר בוטלו; {clawbacks} דורשים השבה ידנית מהמוכר.',
+            level=messages.SUCCESS if not clawbacks else messages.WARNING,
+        )
+
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
@@ -769,6 +831,32 @@ class OrderAdmin(admin.ModelAdmin):
             return tid
         return f'{tid[:10]}…{tid[-8:]}'
 
+    @staticmethod
+    def _payme_verify_before_force_finalize(order) -> str | None:
+        """Ask PayMe whether the stored sale is really completed for this amount. None = OK to finalize."""
+        from services.payme_service import confirm_payme_sale_status
+        from users.payments import payme_api_amount_matches_order
+
+        sale_id = (order.payme_transaction_id or '').strip()
+        if not sale_id:
+            return None
+        try:
+            result = confirm_payme_sale_status(payme_sale_id=sale_id, order_id=order.pk)
+        except Exception as exc:
+            return f'PayMe API unavailable ({exc}); retry later'
+        if not isinstance(result, dict) or not result.get('ok'):
+            err = result.get('error') if isinstance(result, dict) else None
+            return f'PayMe API unavailable ({err or "unknown"}); retry later'
+        if not result.get('found'):
+            return 'PayMe sale not found; refusing to finalize'
+        if result.get('status') != 'success':
+            return f'PayMe sale is not completed (status={result.get("status")!r}); refusing to finalize'
+        raw = result.get('raw') if isinstance(result.get('raw'), dict) else {}
+        amount_ok, reason = payme_api_amount_matches_order(order, raw)
+        if not amount_ok:
+            return f'PayMe amount mismatch ({reason}); refusing to finalize'
+        return None
+
     @admin.action(description='Finalize stuck PayMe orders (mark paid)')
     def finalize_stuck_payme_orders(self, request, queryset):
         """
@@ -830,6 +918,16 @@ class OrderAdmin(admin.ModelAdmin):
             .order_by('id')[: self._FINALIZE_MAX_ORDERS]
         ):
             prior_status = order.status
+            verify_err = self._payme_verify_before_force_finalize(order)
+            if verify_err:
+                fail_details.append(f'#{order.pk}: {verify_err}')
+                _admin_log.warning(
+                    'admin finalize_stuck_payme_orders refused order_id=%s admin_user_id=%s reason=%s',
+                    order.pk,
+                    request.user.pk,
+                    verify_err,
+                )
+                continue
             ok, err = finalize_pending_order_to_paid(
                 order.pk,
                 source=f'admin_manual_finalize:user={request.user.pk}',

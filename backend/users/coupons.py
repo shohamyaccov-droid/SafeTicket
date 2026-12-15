@@ -138,6 +138,13 @@ class CouponPreview:
 
 def checkout_amounts_for_coupon(coupon: Coupon, base: Any) -> dict[str, Decimal]:
     """Return authoritative checkout amounts for percentage or fixed coupons."""
+    amounts = _checkout_amounts_for_coupon_unchecked(coupon, base)
+    if Decimal(str(amounts['total'])) <= 0:
+        raise CouponError('zero_total', 'הקופון מכסה את כל הסכום ולכן לא ניתן להחילו על הזמנה זו.')
+    return amounts
+
+
+def _checkout_amounts_for_coupon_unchecked(coupon: Coupon, base: Any) -> dict[str, Decimal]:
     b = decimal_money(base)
     fixed = decimal_money(coupon.discount_amount or 0)
     if fixed > 0:

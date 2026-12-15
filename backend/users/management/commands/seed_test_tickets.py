@@ -62,6 +62,9 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        from users.production_safety import refuse_destructive
+
+        refuse_destructive('seed_test_tickets')
         dry_run = bool(options['dry_run'])
         seller_email = (options.get('seller_email') or '').strip().lower()
         event_id = options.get('event_id')

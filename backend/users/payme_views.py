@@ -14,7 +14,7 @@ from django.db.utils import OperationalError
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework import status
-from rest_framework.decorators import api_view, parser_classes, permission_classes
+from rest_framework.decorators import api_view, parser_classes, permission_classes, throttle_classes
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -48,6 +48,7 @@ from .payments import (
     webhook_success_requires_reclaim,
 )
 from .shabbat import shabbat_forbidden_response
+from .throttles import PaymeWebhookScopedThrottle
 
 logger = logging.getLogger(__name__)
 
@@ -318,10 +319,14 @@ def _log_payme_webhook_rejection(reason: str, *, order_id: int | None = None, pa
     log_payme('webhook_rejected', order_id=order_id, payload={'reason': reason, 'payload': payload or {}})
 
 
+_PAYME_WEBHOOK_MAX_BODY_BYTES = 256 * 1024
+
+
 @csrf_exempt
 @api_view(['POST'])
 @parser_classes(_PAYME_WEBHOOK_PARSERS)
 @permission_classes([AllowAny])
+@throttle_classes([PaymeWebhookScopedThrottle])
 def payme_webhook(request):
     """
     Payme → TradeTix status updates. Configure Payme dashboard to POST here.
@@ -334,7 +339,24 @@ def payme_webhook(request):
     so unpaid / fake callbacks can be replayed offline. Fulfillment is gated on a
     direct PayMe get-sales / get-transactions lookup — not the webhook body.
     """
-    # Absolute first side-effect: capture exact wire bytes before any business logic.
+    # Body size cap BEFORE anything is persisted / logged (unauthenticated endpoint).
+    try:
+        declared_len = int(request.META.get('CONTENT_LENGTH') or 0)
+    except (TypeError, ValueError):
+        declared_len = 0
+    too_big = declared_len > _PAYME_WEBHOOK_MAX_BODY_BYTES
+    if not too_big:
+        try:
+            too_big = len(request.body or b'') > _PAYME_WEBHOOK_MAX_BODY_BYTES
+        except Exception:  # RequestDataTooBig / broken stream
+            too_big = True
+    if too_big:
+        logger.warning(
+            'PayMe webhook rejected: body too large remote_addr=%s', request.META.get('REMOTE_ADDR')
+        )
+        return Response({'error': 'payload too large'}, status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+
+    # First side-effect after the size cap: capture exact wire bytes before any business logic.
     webhook_log = _capture_payme_webhook_log(request)
     outcome: dict[str, Any] = {'is_valid': False, 'error_message': 'unprocessed'}
 
@@ -649,8 +671,6 @@ def payme_webhook(request):
                     'received': True,
                     'finalized': False,
                     'reason': 'payme_api_unavailable',
-                    'error': confirm_error,
-                    'http_status': confirm_http,
                 },
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
@@ -930,8 +950,7 @@ def payme_webhook(request):
             payload={'error': str(exc), 'payload': payload or {}},
         )
         outcome['error_message'] = str(exc) if settings.DEBUG else 'internal_error'
-        reason = str(exc) if settings.DEBUG else 'internal_error'
-        return Response({'error': 'webhook failed', 'reason': reason}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'error': 'webhook failed', 'reason': 'internal_error'}, status=status.HTTP_400_BAD_REQUEST)
     finally:
         _finalize_payme_webhook_log(
             webhook_log,

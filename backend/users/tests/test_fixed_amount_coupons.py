@@ -142,13 +142,21 @@ class FixedAmountCouponTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.data['code'], 'inactive')
 
-    def test_discount_is_clamped_at_zero(self):
+    def test_coupon_that_zeroes_total_is_rejected(self):
         response = self.client.post(
             '/api/users/coupons/validate/',
             {'code': 'SAFE20', 'base_amount': '5.00'},
             format='json',
         )
 
-        self.assertEqual(response.status_code, 200, response.data)
-        self.assertEqual(Decimal(response.data['total_amount']), Decimal('0.00'))
-        self.assertEqual(Decimal(response.data['discount_amount']), Decimal('5.35'))
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertEqual(response.data['code'], 'zero_total')
+
+    def test_checkout_amounts_raise_when_total_not_positive(self):
+        from users.coupons import CouponError, checkout_amounts_for_coupon
+
+        with self.assertRaises(CouponError) as cm:
+            checkout_amounts_for_coupon(self.coupon, Decimal('5.00'))
+        self.assertEqual(cm.exception.code, 'zero_total')
+        # Boundary: still positive total is allowed.
+        self.assertGreater(checkout_amounts_for_coupon(self.coupon, Decimal('100.00'))['total'], 0)

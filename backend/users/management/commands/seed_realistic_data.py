@@ -296,14 +296,14 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        if options['reset']:
-            from django.core.exceptions import ImproperlyConfigured
-            from users.production_safety import refuse_destructive
+        from django.core.exceptions import ImproperlyConfigured
+        from users.production_safety import refuse_destructive
 
-            try:
-                refuse_destructive('seed_realistic_data --reset')
-            except ImproperlyConfigured as exc:
-                raise SystemExit(str(exc)) from exc
+        try:
+            refuse_destructive('seed_realistic_data')
+        except ImproperlyConfigured as exc:
+            raise SystemExit(str(exc)) from exc
+        if options['reset']:
             u = User.objects.filter(email=SELLER_EMAIL).first()
             if u:
                 n = Ticket.objects.filter(seller=u).delete()[0]
