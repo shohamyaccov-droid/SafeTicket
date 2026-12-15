@@ -109,8 +109,9 @@ class PayMeWebhookConcurrentIdempotencyTests(TransactionTestCase):
         connections.close_all()
         from django.db import connection
 
-        with connection.cursor() as cursor:
-            cursor.execute('PRAGMA busy_timeout=8000;')
+        if connection.vendor == 'sqlite':
+            with connection.cursor() as cursor:
+                cursor.execute('PRAGMA busy_timeout=8000;')
         request, _signed, _body = payme_ipn_json_request(self.payload)
         try:
             response = payme_webhook(request)

@@ -223,7 +223,7 @@ class Command(BaseCommand):
                 # PostgreSQL forbids SELECT FOR UPDATE with GROUP BY (Count annotate).
                 # Lock the event row first, then count tickets in a separate query.
                 locked = (
-                    Event.objects.select_for_update()
+                    Event.objects.select_for_update(of=('self',))
                     .select_related('venue_place', 'artist')
                     .filter(pk=ev.pk)
                     .first()

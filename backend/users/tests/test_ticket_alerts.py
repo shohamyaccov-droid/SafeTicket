@@ -321,9 +321,13 @@ class BloomfieldMapLegendLayoutTests(TestCase):
         jsx_path = repo_root / 'frontend' / 'src' / 'components' / 'BloomfieldStadiumMap.jsx'
         jsx = jsx_path.read_text(encoding='utf-8')
         self.assertIn('bloomfield-map-shell', jsx)
-        legend_idx = jsx.index('bloomfield-map-legend')
+        # The legend now lives in the shared MapFooter (VenueMapChrome), rendered after the map root.
+        legend_idx = jsx.index('<MapFooter')
         root_close = jsx.rindex('bloomfield-map-root')
         self.assertGreater(legend_idx, root_close, 'Legend must render after map root closes')
+        chrome = (repo_root / 'frontend' / 'src' / 'components' / 'VenueMapChrome.jsx').read_text(encoding='utf-8')
+        footer_src = chrome.split('export function MapFooter', 1)[1]
+        self.assertIn('MapLegend', footer_src.split('\nexport ', 1)[0])
 
 
 @override_settings(
