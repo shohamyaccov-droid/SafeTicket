@@ -3663,3 +3663,65 @@ html.a11y-no-animations .event-details-container--map-sheet .venue-map-recede-ov
   user-select: none;
   pointer-events: none;
 }
+
+/* ---- Event page, phones with a venue map: tickets sooner ----
+   The sticky strip above already shows the name, date and venue, and the bottom buy bar shows the
+   "from" price, so the full hero only repeated them and pushed the map and first listing ~2 screens
+   down. On phones the hero is kept for screen readers and search engines (the h1 stays in the page)
+   but takes no space. */
+@media (max-width: 767px) {
+  .event-details-container--map-sheet .event-header {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+  /* map + tickets first; "more dates" and everything else follow them */
+  .event-details-container--map-sheet {
+    display: flex;
+    flex-direction: column;
+  }
+  .event-details-container--map-sheet > .event-mobile-sticky-header,
+  .event-details-container--map-sheet > .event-header {
+    order: -2;
+  }
+  .event-details-container--map-sheet > .tickets-section,
+  .event-details-container--map-sheet > .event-tickets-loading,
+  .event-details-container--map-sheet > .event-passed-banner {
+    order: -1;
+    margin-top: 0;
+  }
+  /* slimmer sheet cap: it stays pinned while scrolling, so every pixel here hides a listing */
+  .event-details-container--map-sheet .event-sheet-cap {
+    padding-bottom: 10px;
+  }
+  .event-details-container--map-sheet .event-sheet-cap .event-sheet-handle {
+    min-height: 28px;
+    padding: 0.3rem 0 0.2rem;
+  }
+  .event-details-container--map-sheet .event-sheet-cap .mobile-filter-toggle {
+    min-height: 44px;
+    margin-bottom: 0;
+    padding-block: 10px;
+  }
+  .event-details-container--map-sheet .event-sheet-cap .mobile-filter-toggle[aria-expanded='true'] {
+    margin-bottom: 12px;
+  }
+  /* the list slides over the pinned map: it needs a solid background or the map shows through */
+  .event-details-container--map-sheet .tickets-list-container {
+    background: #f8f9fa;
+  }
+  .event-details-container--map-sheet .event-more-dates {
+    margin: 0;
+    padding: 14px 12px;
+    border-inline: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
