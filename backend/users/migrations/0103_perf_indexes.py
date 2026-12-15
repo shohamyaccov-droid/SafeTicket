@@ -4,23 +4,43 @@ from django.db import migrations, models
 
 
 class AddIndexConcurrentlyIfPostgres(migrations.AddIndex):
-    """CREATE INDEX CONCURRENTLY on Postgres (no write lock on hot tables); plain AddIndex elsewhere."""
+    """
+    CREATE INDEX CONCURRENTLY on Postgres (no write lock on hot tables); plain AddIndex elsewhere.
+
+    Idempotent: this migration is non-atomic, so if a deploy dies half-way some indexes already
+    exist while the migration is unrecorded. On retry we drop any INVALID leftover (failed
+    concurrent build) and use IF NOT EXISTS, so the re-run succeeds instead of blocking deploys.
+    """
 
     def database_forwards(self, app_label, schema_editor, from_state, to_state):
         model = to_state.apps.get_model(app_label, self.model_name)
         if not self.allow_migrate_model(schema_editor.connection.alias, model):
             return
-        if schema_editor.connection.vendor == 'postgresql':
-            schema_editor.add_index(model, self.index, concurrently=True)
-        else:
+        if schema_editor.connection.vendor != 'postgresql':
             schema_editor.add_index(model, self.index)
+            return
+        name = self.index.name
+        with schema_editor.connection.cursor() as cur:
+            cur.execute(
+                "SELECT i.indisvalid FROM pg_class c JOIN pg_index i ON i.indexrelid = c.oid "
+                "WHERE c.relname = %s",
+                [name],
+            )
+            row = cur.fetchone()
+        if row is not None and row[0] is False:
+            schema_editor.execute(f'DROP INDEX CONCURRENTLY IF EXISTS {schema_editor.quote_name(name)}')
+        sql = str(self.index.create_sql(model, schema_editor, concurrently=True))
+        sql = sql.replace('CREATE INDEX CONCURRENTLY ', 'CREATE INDEX CONCURRENTLY IF NOT EXISTS ', 1)
+        schema_editor.execute(sql)
 
     def database_backwards(self, app_label, schema_editor, from_state, to_state):
         model = from_state.apps.get_model(app_label, self.model_name)
         if not self.allow_migrate_model(schema_editor.connection.alias, model):
             return
         if schema_editor.connection.vendor == 'postgresql':
-            schema_editor.remove_index(model, self.index, concurrently=True)
+            schema_editor.execute(
+                f'DROP INDEX CONCURRENTLY IF EXISTS {schema_editor.quote_name(self.index.name)}'
+            )
         else:
             schema_editor.remove_index(model, self.index)
 

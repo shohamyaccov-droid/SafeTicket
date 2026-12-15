@@ -100,8 +100,14 @@ class PaymeWebhookLimitTests(TestCase):
         self.assertEqual(res.status_code, 413)
 
     def test_throttled_after_limit(self):
+        from django.conf import settings as dj_settings
+        from django.test import override_settings
+
         client = APIClient()
-        codes = [client.post('/api/payments/webhook/payme/', {}, format='json').status_code for _ in range(125)]
+        rf = dict(dj_settings.REST_FRAMEWORK)
+        rf['DEFAULT_THROTTLE_RATES'] = {**rf.get('DEFAULT_THROTTLE_RATES', {}), 'payme_webhook': '5/minute'}
+        with override_settings(REST_FRAMEWORK=rf):
+            codes = [client.post('/api/payments/webhook/payme/', {}, format='json').status_code for _ in range(8)]
         self.assertIn(429, codes)
         cache.clear()
 

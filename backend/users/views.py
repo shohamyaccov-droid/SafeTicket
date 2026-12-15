@@ -1587,8 +1587,8 @@ def logout_view(request):
 
     raw_refresh = (
         request.COOKIES.get(REFRESH_TOKEN_COOKIE)
-        or request.data.get('refresh')
-        or request.data.get('refresh_token')
+        or (request.data.get('refresh') if hasattr(request.data, 'get') else None)
+        or (request.data.get('refresh_token') if hasattr(request.data, 'get') else None)
     )
     if raw_refresh:
         try:
@@ -5020,7 +5020,11 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
         # Lazy cart abandonment cleanup when browsing events (at most once per 30s)
         from django.core.cache import cache
 
-        if cache.add('release_abandoned_carts_lock', 1, 30):
+        try:
+            should_release = cache.add('release_abandoned_carts_lock', 1, 30)
+        except Exception:  # cache backend down: keep old behaviour rather than 500 the public list
+            should_release = True
+        if should_release:
             release_abandoned_carts()
         now = timezone.now()
         qp = self.request.query_params

@@ -153,6 +153,11 @@ class EventStatusBlocksPayoutTests(_Base):
         self._setup('פעיל')
         self.assertEqual(release_eligible_wallet_payouts(seller=self.seller), 1)
 
+    def test_release_works_for_sold_out_event(self):
+        # 'סולד אאוט' is a normal live status: best-selling events must still pay sellers.
+        self._setup('סולד אאוט')
+        self.assertEqual(release_eligible_wallet_payouts(seller=self.seller), 1)
+
     def test_mark_paid_refused_even_for_superuser(self):
         for status_value in ('בוטל', 'נדחה'):
             payout = self._setup(status_value)
@@ -191,6 +196,22 @@ class CancelEventAdminActionTests(_Base):
         self._run(Event.objects.filter(pk=event.pk))
         order.refresh_from_db()
         self.assertEqual(order.status, 'needs_refund')
+
+    def test_action_delists_unsold_tickets(self):
+        event = self._event()
+        listing = Ticket.objects.create(
+            seller=self.seller, event=event, original_price=Decimal('100'), asking_price=Decimal('100'),
+            status='active', available_quantity=2,
+        )
+        held = Ticket.objects.create(
+            seller=self.seller, event=event, original_price=Decimal('100'), asking_price=Decimal('100'),
+            status='reserved', available_quantity=1,
+        )
+        self._run(Event.objects.filter(pk=event.pk))
+        listing.refresh_from_db()
+        held.refresh_from_db()
+        self.assertEqual(listing.status, 'rejected')
+        self.assertEqual(held.status, 'rejected')
 
     def test_action_marks_clawback_for_transferred_payout(self):
         event = self._event(past=True)

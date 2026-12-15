@@ -687,6 +687,7 @@ class EventAdmin(admin.ModelAdmin):
         orders_count = 0
         payouts_cancelled = 0
         clawbacks = 0
+        delisted = 0
         for event_pk in list(queryset.values_list('pk', flat=True)):
             with transaction.atomic():
                 event = Event.objects.select_for_update().get(pk=event_pk)
@@ -716,15 +717,23 @@ class EventAdmin(admin.ModelAdmin):
                                         acting_user=request.user,
                                     )
                                 payouts_cancelled += 1
-                            except ValidationError:
+                            except Exception as exc:  # never abort the whole event cancel for one payout
+                                _admin_log.warning(
+                                    'cancel_event: payout reversal failed payout=%s: %s', payout.pk, exc
+                                )
                                 clawback = f'{CLAWBACK_MARKER} payout={payout.pk} reversal_failed'
                         if clawback:
                             fields += _add_order_marker(order, clawback)
                             clawbacks += 1
                     order.save(update_fields=sorted(set(fields)))
+                # Pull every unsold listing of the cancelled event off the market (incl. live holds,
+                # so an expiring hold can't bounce back to 'active' and be bought).
+                delisted += Ticket.objects.filter(
+                    event=event, status__in=('active', 'pending_approval', 'reserved')
+                ).update(status='rejected', updated_at=timezone.now())
         self.message_user(
             request,
-            f'בוטלו {events} אירועים; {orders_count} הזמנות סומנו להחזר כספי; '
+            f'בוטלו {events} אירועים; {delisted} כרטיסים הורדו מהמכירה; {orders_count} הזמנות סומנו להחזר כספי; '
             f'{payouts_cancelled} תשלומי מוכר בוטלו; {clawbacks} דורשים השבה ידנית מהמוכר.',
             level=messages.SUCCESS if not clawbacks else messages.WARNING,
         )
@@ -778,7 +787,7 @@ class OrderAdmin(admin.ModelAdmin):
     show_full_result_count = True
     ordering = ['-id']
 
-    _FINALIZE_MAX_ORDERS = 25
+    _FINALIZE_MAX_ORDERS = 10
 
     def save_model(self, request, obj, form, change):
         """
@@ -903,7 +912,7 @@ class OrderAdmin(admin.ModelAdmin):
 
         sale_id = (order.payme_transaction_id or '').strip()
         if not sale_id:
-            return None
+            return 'no PayMe sale id on this order; cannot verify payment, refusing to mark paid'
         try:
             result = confirm_payme_sale_status(payme_sale_id=sale_id, order_id=order.pk)
         except Exception as exc:

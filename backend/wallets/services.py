@@ -229,10 +229,15 @@ def _payme_still_completed(payout) -> bool:
 
 
 def _payout_event_blocks_release(order) -> bool:
-    """True when the order's event is not active ('פעיל'): cancelled/rejected events never release escrow."""
+    """True when the order's event is cancelled or postponed: escrow must not be released.
+
+    'סולד אאוט' (sold out) is a normal live status and must NOT block payouts.
+    """
+    from users.review_requests import BLOCKED_EVENT_STATUSES
+
     ticket = getattr(order, 'ticket', None) if order is not None else None
     event = getattr(ticket, 'event', None) if ticket is not None else None
-    return event is not None and event.status != 'פעיל'
+    return event is not None and event.status in BLOCKED_EVENT_STATUSES
 
 
 def release_eligible_wallet_payouts(*, seller=None) -> int:
