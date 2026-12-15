@@ -91,7 +91,7 @@
     -webkit-line-clamp: 2;
     overflow: hidden;
     margin: 0;
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     line-height: 1.4;
     color: rgba(241, 245, 249, 0.95);
     text-align: center;
@@ -139,7 +139,7 @@
 
   .buyer-guarantee__subtitle {
     margin: 0;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     line-height: 1.5;
     color: #f1f5f9;
   }
@@ -199,7 +199,7 @@
     clip: auto;
     white-space: normal;
     border: none;
-    font-size: 0.64rem;
+    font-size: 0.75rem;
     line-height: 1.42;
     font-weight: 500;
     color: #f1f5f9;
@@ -248,7 +248,7 @@
 
   .buyer-guarantee__subtitle {
     margin: 0;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     line-height: 1.5;
     color: #f1f5f9;
   }

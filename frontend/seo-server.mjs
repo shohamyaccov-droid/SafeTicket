@@ -13,6 +13,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { getStaticPageSeo } from './src/content/staticPagesSeo.js';
 import { buildRobotsTxt } from './src/content/robotsTxt.js';
+import { applySelfCanonical, isPrivatePath, withStaticSitemapUrls as mergeSitemapUrls } from './src/content/seoShell.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(__dirname, 'dist');
@@ -22,11 +23,11 @@ const API = (process.env.VITE_API_URL || process.env.API_URL || 'https://safetic
   ''
 );
 const PORT = Number(process.env.PORT || 3000);
-/** Public apex for robots/sitemap — never the Render staging hostname. */
+/** Public origin (www; apex 301s to www) for robots/sitemap — never the Render staging hostname. */
 const PUBLIC_ORIGIN = (
   process.env.PUBLIC_SITE_ORIGIN ||
   process.env.VITE_PUBLIC_SITE_ORIGIN ||
-  'https://tradetix.co.il'
+  'https://www.tradetix.co.il'
 ).replace(/\/$/, '');
 
 const INDEX_CACHE = { html: '', mtime: 0 };
@@ -151,16 +152,7 @@ function sitemapLoc(pathname) {
 
 function withStaticSitemapUrls(xml) {
   const lastmod = new Date().toISOString().slice(0, 10);
-  let body = xml;
-  for (const pathname of SITEMAP_STATIC_PATHS) {
-    const loc = sitemapLoc(pathname);
-    if (body.includes(`<loc>${loc}</loc>`)) continue;
-    body = body.replace(
-      '</urlset>',
-      `  <url>\n    <loc>${esc(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n  </url>\n</urlset>`,
-    );
-  }
-  return body;
+  return mergeSitemapUrls(xml, SITEMAP_STATIC_PATHS, PUBLIC_ORIGIN, lastmod, esc);
 }
 
 app.get('/sitemap.xml', async (_req, res) => {
@@ -211,6 +203,7 @@ app.get('/.well-known/apple-developer-merchantid-domain-association', async (_re
 
 app.get('/event/:eventKey', async (req, res) => {
   let html = readIndex();
+  let injected = false;
   try {
     const key = encodeURIComponent(req.params.eventKey);
     const response = await fetch(`${API}/api/users/events/${key}/seo/`, {
@@ -219,15 +212,18 @@ app.get('/event/:eventKey', async (req, res) => {
     if (response.ok) {
       const seo = await response.json();
       html = injectSeo(html, seo);
+      injected = true;
     }
   } catch (err) {
     console.warn('[seo-server] event SEO fetch failed:', err?.message || err);
   }
+  if (!injected) html = applySelfCanonical(html, PUBLIC_ORIGIN, req.path);
   sendHtml(res, html, 'public, max-age=60, stale-while-revalidate=300');
 });
 
 app.get('/artist/:artistKey', async (req, res) => {
   let html = readIndex();
+  let injected = false;
   try {
     const key = encodeURIComponent(req.params.artistKey);
     const response = await fetch(`${API}/api/users/artists/${key}/seo/`, {
@@ -236,10 +232,12 @@ app.get('/artist/:artistKey', async (req, res) => {
     if (response.ok) {
       const seo = await response.json();
       html = injectSeo(html, seo);
+      injected = true;
     }
   } catch (err) {
     console.warn('[seo-server] artist SEO fetch failed:', err?.message || err);
   }
+  if (!injected) html = applySelfCanonical(html, PUBLIC_ORIGIN, req.path);
   sendHtml(res, html, 'public, max-age=60, stale-while-revalidate=300');
 });
 
@@ -262,8 +260,10 @@ app.use(express.static(DIST, { index: false, maxAge: '1h' }));
 app.get('*', (req, res) => {
   const page = getStaticPageSeo(req.path, PUBLIC_ORIGIN);
   let html = readIndex();
-  if (page) {
+  if (page && !isPrivatePath(req.path)) {
     html = injectSeo(html, page);
+  } else {
+    html = applySelfCanonical(html, PUBLIC_ORIGIN, req.path);
   }
   sendHtml(res, html, 'public, max-age=60, stale-while-revalidate=300');
 });

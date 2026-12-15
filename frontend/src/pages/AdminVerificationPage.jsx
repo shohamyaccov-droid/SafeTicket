@@ -195,7 +195,7 @@ const AdminVerificationPage = () => {
     <div className="admin-verification-container">
       <div className="admin-verification-header">
         <button onClick={() => navigate('/dashboard')} className="back-button">
-          ← חזרה לדשבורד
+          <span aria-hidden="true">→</span> חזרה לדשבורד
         </button>
         <div>
           <h1>אימות כרטיסים</h1>

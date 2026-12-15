@@ -193,7 +193,7 @@ const TicketSelectionPage = () => {
         <section className="ticket-details-section">
           <div className="breadcrumb">
             <button type="button" onClick={() => navigate(-1)} className="breadcrumb-link" aria-label="חזרה לעמוד הקודם">
-              ← חזרה
+              <span aria-hidden="true">→</span> חזרה
             </button>
             {returnToEventPath ? (
               <>

@@ -2458,7 +2458,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
           <div className="checkout-stepper" role="list" aria-label="שלבי קופה">
             <span className="checkout-step checkout-step--done" role="listitem">1 · פרטים</span>
             <span className="checkout-step-sep" aria-hidden>›</span>
-            <span className="checkout-step checkout-step--active" role="listitem">2 · תשלום</span>
+            <span className="checkout-step checkout-step--active" role="listitem" aria-current="step">2 · תשלום</span>
           </div>
           <div className="secure-checkout-header">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -2752,7 +2752,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
             ) : null}
             
             {error && (
-              <div className="error-message" role="alert" aria-live="polite">
+              <div className="error-message" role="alert">
                 {error || 'שגיאה לא ידועה'}
               </div>
             )}
@@ -2878,7 +2878,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
         <button type="button" className="close-button" onClick={handleClose} aria-label="סגירה">×</button>
         <p className="checkout-modal-brand">TradeTix</p>
         <div className="checkout-stepper" role="list" aria-label="שלבי קופה">
-          <span className="checkout-step checkout-step--active" role="listitem">1 · פרטים</span>
+          <span className="checkout-step checkout-step--active" role="listitem" aria-current="step">1 · פרטים</span>
           <span className="checkout-step-sep" aria-hidden>›</span>
           <span className="checkout-step" role="listitem">2 · תשלום</span>
         </div>
@@ -3048,7 +3048,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
               onChange={setAgreedToMarketing}
             />
             {error && (
-              <div className="error-message" role="alert" aria-live="polite">
+              <div className="error-message" role="alert">
                 {error || 'שגיאה לא ידועה'}
               </div>
             )}
@@ -3169,7 +3169,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                 onChange={setAgreedToMarketing}
               />
               {error && (
-              <div className="error-message" role="alert" aria-live="polite">
+              <div className="error-message" role="alert">
                 {error || 'שגיאה לא ידועה'}
               </div>
             )}

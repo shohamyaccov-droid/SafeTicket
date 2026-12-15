@@ -2,8 +2,7 @@
 
 > זירת מסחר מאובטחת לכרטיסים יד שנייה בישראל. TradeTix is a secure peer-to-peer secondary ticket marketplace in Israel. It is not the event promoter and not the primary box office.
 
-אתר: https://tradetix.co.il
-גם: https://www.tradetix.co.il
+אתר: https://www.tradetix.co.il
 מפת אתר: https://www.tradetix.co.il/sitemap.xml
 
 ## עברית
@@ -48,11 +47,11 @@ Do not invent a price, inventory, or reviews. If no listing is active, there is 
 
 ## Pages
 
-- [דף הבית / Home](https://tradetix.co.il/): אירועים וכרטיסים זמינים.
-- [איך זה עובד / How it works](https://tradetix.co.il/how-it-works): קנייה ומכירה, החזקת הכסף 36 שעות, עמלות והחזרים.
-- [הגנת הקונה / Buyer protection](https://tradetix.co.il/buyer-guarantee): החזקת הכסף, החזר 100% מהסכום ששולם כולל דמי הניהול, וחלון מחלוקת של שעה אחת.
-- [שאלות ותשובות / FAQ](https://tradetix.co.il/faq): תשובות על בטיחות, עמלות, ביטול, דחייה וכרטיס לא תקף.
-- [אירועים היום / Today](https://tradetix.co.il/today): אירועים שתאריכם היום בישראל.
-- [הדקה ה-90 / Last minute](https://tradetix.co.il/last-minute): אירועים ב-72 השעות הקרובות.
-- [אולמות / Venues](https://tradetix.co.il/venues): מקומות ואירועים לפי אולם.
-- [אודות / About](https://tradetix.co.il/about): מפעיל האתר (ע.פ. 213116213) ומה TradeTix אינה.
+- [דף הבית / Home](https://www.tradetix.co.il/): אירועים וכרטיסים זמינים.
+- [איך זה עובד / How it works](https://www.tradetix.co.il/how-it-works): קנייה ומכירה, החזקת הכסף 36 שעות, עמלות והחזרים.
+- [הגנת הקונה / Buyer protection](https://www.tradetix.co.il/buyer-guarantee): החזקת הכסף, החזר 100% מהסכום ששולם כולל דמי הניהול, וחלון מחלוקת של שעה אחת.
+- [שאלות ותשובות / FAQ](https://www.tradetix.co.il/faq): תשובות על בטיחות, עמלות, ביטול, דחייה וכרטיס לא תקף.
+- [אירועים היום / Today](https://www.tradetix.co.il/today): אירועים שתאריכם היום בישראל.
+- [הדקה ה-90 / Last minute](https://www.tradetix.co.il/last-minute): אירועים ב-72 השעות הקרובות.
+- [אולמות / Venues](https://www.tradetix.co.il/venues): מקומות ואירועים לפי אולם.
+- [אודות / About](https://www.tradetix.co.il/about): מפעיל האתר (ע.פ. 213116213) ומה TradeTix אינה.

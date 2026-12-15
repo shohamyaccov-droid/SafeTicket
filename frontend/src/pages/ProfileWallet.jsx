@@ -77,7 +77,7 @@ export default function ProfileWalletPage({ embedded = false }) {
       <div className="wallet-header">
         {!embedded && (
           <button type="button" className="wallet-back" onClick={() => navigate('/profile')}>
-            ← חזרה לפרופיל
+            <span aria-hidden="true">→</span> חזרה לפרופיל
           </button>
         )}
         <h1>הארנק שלי</h1>

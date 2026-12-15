@@ -1,14 +1,13 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from '../utils/siteSeo';
 import { PUBLIC_SITE_ORIGIN } from '../utils/publicSite';
 import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '../config/geoConfig';
 import PageSeo from '../components/PageSeo';
 import { artistAPI, eventAPI, siteAPI } from '../services/api';
 import { createListFetchAbort } from '../utils/listFetch';
-import { prefetchEventDetailsPage } from '../utils/routePrefetch';
+import { prefetchEventDetailsPage, prefetchSellPage } from '../utils/routePrefetch';
 import EventsPageSkeleton from '../components/skeletons/EventsPageSkeleton';
-import EmptyState from '../components/EmptyState';
 import WaitlistSignupModal from '../components/WaitlistSignupModal';
 import {
   groupEventsByPerformer,
@@ -634,14 +633,23 @@ const Home = () => {
               </div>
             </div>
           ) : !hasAnyContent ? (
-            <div className="home-empty-wrap">
-              <EmptyState
-                icon="🎫"
-                title="אין אירועים להצגה"
-                description="נסו לרענן מאוחר יותר או לשנות את החיפוש."
-                actionLabel="איפוס חיפוש"
-                onAction={() => setSearchQuerySynced('')}
-              />
+            <div className="hl-noresults" data-testid="home-launch-empty" role="status">
+              <p className="hl-noresults__title">בקרוב כאן: כרטיסים לאירועים הכי מבוקשים</p>
+              <p className="hl-noresults__text">
+                התשלום מוחזק אצלנו ומשתחרר למוכר רק אחרי האירוע.
+              </p>
+              <div className="hl-noresults__actions">
+                <button
+                  type="button"
+                  className="hl-btn hl-btn--dark"
+                  onClick={() => setWaitlistQuery('אירועים מבוקשים')}
+                >
+                  עדכנו אותי כשיש כרטיסים
+                </button>
+                <Link to="/sell/new" className="hl-btn hl-btn--line" onMouseEnter={prefetchSellPage}>
+                  יש לכם כרטיס למכור? פרסמו בחינם
+                </Link>
+              </div>
             </div>
           ) : mostWantedEvents.length > 0 ? (
             <div className="hl-stubs" role="list">

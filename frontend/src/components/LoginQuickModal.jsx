@@ -4,6 +4,7 @@ import RegisterForm from './RegisterForm';
 import '../pages/Auth.css';
 import './LoginQuickModal.css';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 export default function LoginQuickModal({
   onClose,
@@ -12,6 +13,7 @@ export default function LoginQuickModal({
   onSwitchToRegister,
 }) {
   useBodyScrollLock(true);
+  const dialogRef = useDialogA11y(true, onClose);
   const isRegister = mode === 'register';
   const title = isRegister ? 'הרשמה' : 'התחברות';
   const titleId = isRegister ? 'register-quick-modal-title' : 'login-quick-modal-title';
@@ -23,6 +25,7 @@ export default function LoginQuickModal({
       role="presentation"
     >
       <div
+        ref={dialogRef}
         className="login-quick-modal"
         role="dialog"
         aria-modal="true"

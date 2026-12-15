@@ -1336,7 +1336,6 @@ const EventDetailsPage = () => {
       <div className="event-details-container">
         <Helmet>
           <title>{DEFAULT_SITE_TITLE}</title>
-          <meta name="robots" content="noindex" />
           <meta
             name="description"
             content={DEFAULT_SITE_DESCRIPTION}

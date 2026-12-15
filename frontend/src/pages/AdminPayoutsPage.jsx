@@ -95,7 +95,7 @@ export default function AdminPayoutsPage() {
           </div>
           <div className="admin-dash-header-actions">
             <Link to="/admin-panel" className="admin-dash-link-secondary">
-              ← לוח בקרה
+              <span aria-hidden="true">→</span> לוח בקרה
             </Link>
             <button type="button" className="admin-dash-refresh" onClick={load} disabled={loading}>
               {loading ? 'טוען...' : 'רענון'}

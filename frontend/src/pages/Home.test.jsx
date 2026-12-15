@@ -351,9 +351,14 @@ describe('Home search feedback and load errors', () => {
     expect(screen.queryByText('לא הצלחנו לטעון אירועים')).toBeNull();
   });
 
-  it('empty events list is not a blank page', async () => {
+  it('empty events list shows the launch block with waitlist and sell CTAs', async () => {
     mockApi([]);
     renderHome();
-    expect(await screen.findByText('אין אירועים להצגה')).toBeTruthy();
+    expect(await screen.findByText('בקרוב כאן: כרטיסים לאירועים הכי מבוקשים')).toBeTruthy();
+    expect(screen.getByText('התשלום מוחזק אצלנו ומשתחרר למוכר רק אחרי האירוע.')).toBeTruthy();
+    const sell = screen.getByRole('link', { name: 'יש לכם כרטיס למכור? פרסמו בחינם' });
+    expect(sell.getAttribute('href')).toBe('/sell/new');
+    fireEvent.click(screen.getByRole('button', { name: 'עדכנו אותי כשיש כרטיסים' }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 });

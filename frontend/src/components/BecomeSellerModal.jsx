@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { authAPI } from '../services/api';
 import { toastError } from '../utils/toast';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import './BecomeSellerModal.css';
 
 const initialBank = {
@@ -33,6 +34,7 @@ export default function BecomeSellerModal({
   const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
   useBodyScrollLock(Boolean(open));
+  const dialogRef = useDialogA11y(Boolean(open), onClose);
 
   if (!open) return null;
 
@@ -136,6 +138,7 @@ export default function BecomeSellerModal({
   return (
     <div className="become-seller-overlay" role="presentation" onClick={onClose}>
       <div
+        ref={dialogRef}
         className="become-seller-modal"
         role="dialog"
         aria-modal="true"

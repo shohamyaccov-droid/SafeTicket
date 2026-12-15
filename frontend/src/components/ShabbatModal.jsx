@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Clock } from 'lucide-react';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import './ShabbatModal.css';
 
 /**
@@ -53,6 +54,7 @@ export default function ShabbatModal({
   }, [open, havdalahTime]);
 
   useBodyScrollLock(Boolean(open));
+  const dialogRef = useDialogA11y(Boolean(open), onClose);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -80,6 +82,7 @@ export default function ShabbatModal({
       role="presentation"
     >
       <div
+        ref={dialogRef}
         className="shabbat-modal"
         onClick={(e) => e.stopPropagation()}
         role="dialog"

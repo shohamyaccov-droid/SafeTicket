@@ -1404,7 +1404,7 @@ const Dashboard = () => {
                                     )}
                                   </div>
                                 </div>
-                                <span className="row-chevron">▾</span>
+                                <span className="row-chevron" aria-hidden="true">▾</span>
                               </div>
                             </div>
                           );
@@ -1538,7 +1538,7 @@ const Dashboard = () => {
                                     זמן התשלום פג
                                   </span>
                                 )}
-                                <span className="row-chevron">▾</span>
+                                <span className="row-chevron" aria-hidden="true">▾</span>
                               </div>
                             </div>
                           );

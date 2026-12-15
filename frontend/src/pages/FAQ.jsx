@@ -11,7 +11,7 @@ import './FAQ.css';
 const FEE_QUESTION = 'מהן העמלות?';
 
 function buyerFeeAnswer(feeLabel) {
-  return `לקונים: דמי ניהול ותפעול האתר בשיעור ${feeLabel}% ממחיר הכרטיס, בנפרד ובלי החזר. למוכרים: עמלת מכירה 0%.`;
+  return `לקונים: דמי ניהול ותפעול האתר בשיעור ${feeLabel}% ממחיר הכרטיס, בנפרד ומוחזרים במלואם בביטול אירוע, בדחיית מועד או בכרטיס לא תקין. למוכרים: עמלת מכירה 0%.`;
 }
 
 function visibleFaqs(feeLabel) {
