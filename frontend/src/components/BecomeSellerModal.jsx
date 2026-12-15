@@ -21,7 +21,7 @@ export default function BecomeSellerModal({
   onClose,
   onSuccess,
   title = 'הפוך למוכר',
-  lead = 'התשלום לך ישוחרר רק לאחר קיום האירוע, בהתאם לתקנון האתר — כמו מודל נאמנות (escrow).',
+  lead = 'התשלום לך ישוחרר רק לאחר קיום האירוע, בהתאם לתקנון האתר — הכסף מוחזק אצלנו עד אז.',
 }) {
   const [phone, setPhone] = useState('');
   const [payoutMethod, setPayoutMethod] = useState('bank');
@@ -49,7 +49,7 @@ export default function BecomeSellerModal({
   const validateClientSide = () => {
     const fe = {};
     if (!acceptedEscrow) {
-      fe.acceptedEscrow = 'יש לאשר את תנאי הנאמנות כדי להמשיך.';
+      fe.acceptedEscrow = 'יש לאשר את תנאי שחרור התשלום כדי להמשיך.';
     }
     if (!currentPassword) {
       fe.current_password = 'יש להזין את הסיסמה הנוכחית.';
@@ -332,7 +332,7 @@ export default function BecomeSellerModal({
               data-e2e="escrow-terms-checkbox"
             />
             <span>
-              אני מסכים/ה שהתמורה תועבר אליי בנאמנות 36 שעות לאחר תום האירוע בכפוף לתנאי השימוש.
+              אני מסכים/ה שהתמורה תועבר אליי 36 שעות לאחר תום האירוע בכפוף לתנאי השימוש.
             </span>
           </label>
           {fieldErrors.acceptedEscrow ? (

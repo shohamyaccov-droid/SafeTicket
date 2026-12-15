@@ -103,7 +103,7 @@ class ArtistBottomSeoCopyTests(TestCase):
         self.assertIn('עומר אדם', labels)
         omer.refresh_from_db()
         self.assertIn('כרטיסים לעומר אדם מיד שנייה', omer.bottom_seo_text)
-        self.assertIn('נאמנות', omer.bottom_seo_text)
+        self.assertIn('מחזיקה את הכסף שלכם', omer.bottom_seo_text)
 
         res = APIClient().get('/api/users/artists/omer-adam/')
         self.assertEqual(res.status_code, 200, res.content)

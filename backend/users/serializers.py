@@ -437,7 +437,7 @@ class UpgradeToSellerSerializer(serializers.Serializer):
 
     def validate_accepted_escrow_terms(self, value):
         if not value:
-            raise serializers.ValidationError('יש לאשר את תנאי הנאמנות.')
+            raise serializers.ValidationError('יש לאשר את תנאי שחרור התשלום.')
         return value
 
     def validate_account_holder_name(self, value):

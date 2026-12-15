@@ -34,7 +34,7 @@ export function EventProtectionDisclosure() {
       </summary>
       <div className="event-protect__body">
         <p>
-          הכסף נשמר בנאמנות ומשתחרר למוכר 36 שעות לאחר תום האירוע, בכפוף לתקינות הכרטיס.
+          הכסף מוחזק אצלנו ומשתחרר למוכר 36 שעות לאחר תום האירוע, בכפוף לתקינות הכרטיס.
         </p>
         <a className="event-protect__link" href="/#how">לפרטים: איך זה עובד</a>
       </div>

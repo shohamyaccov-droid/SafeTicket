@@ -1,8 +1,8 @@
 {% extends "emails/base.html" %}
 {% block title %}הכרטיסים נמכרו — {{ site_name }}{% endblock %}
-{% block preheader %}התשלום עבור {{ event_name }} התקבל ונשמר בנאמנות{% endblock %}
+{% block preheader %}התשלום עבור {{ event_name }} התקבל ומוחזק אצלנו{% endblock %}
 {% block hero_title %}הכרטיסים שלכם נמכרו{% endblock %}
-{% block hero_subtitle %}התשלום התקבל ונשמר בנאמנות עד להשלמת תנאי העסקה.{% endblock %}
+{% block hero_subtitle %}התשלום התקבל ומוחזק אצלנו עד להשלמת תנאי העסקה.{% endblock %}
 {% block content %}
   <p style="margin:0 0 16px;font-size:16px;">שלום,</p>
   <p style="margin:0 0 18px;font-size:16px;">
@@ -14,6 +14,6 @@
     <tr><td style="padding:12px 14px;color:#64748b;">סכום ששולם</td><td style="padding:12px 14px;font-weight:800;">{{ buyer_paid_display }} <span style="color:#64748b;font-size:13px;">{{ currency_code }}</span></td></tr>
   </table>
   <p style="margin:0;padding:14px 16px;background:#ecfdf5;border:1px solid #bbf7d0;border-radius:14px;color:#065f46;">
-    הכסף מוחזק בנאמנות וישוחרר לפי כללי הפלטפורמה לאחר שהאירוע ותנאי העסקה יושלמו.
+    הכסף מוחזק אצלנו וישוחרר לפי כללי הפלטפורמה לאחר שהאירוע ותנאי העסקה יושלמו.
   </p>
 {% endblock %}

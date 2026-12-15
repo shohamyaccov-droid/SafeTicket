@@ -33,7 +33,7 @@ describe('HowToSellPage', () => {
     expect(container.querySelectorAll('ol li')).toHaveLength(3);
     expect(container.textContent).toContain('העלאת הכרטיס');
     expect(container.textContent).toContain('אימות טלפוני');
-    expect(container.textContent).toContain('קבלת התשלום לנאמנות');
+    expect(container.textContent).toContain('קבלת התשלום דרך האתר');
     expect(
       screen.getByRole('heading', { level: 2, name: 'איך למכור כרטיס להופעה בצורה בטוחה?' }),
     ).toBeInTheDocument();
@@ -57,7 +57,7 @@ describe('HowToSellPage', () => {
     expect(jsonLd['@type']).toBe('FAQPage');
     expect(jsonLd.mainEntity).toHaveLength(3);
     expect(jsonLd.mainEntity[0].name).toBe('איך למכור כרטיס להופעה בצורה בטוחה?');
-    expect(jsonLd.mainEntity[0].acceptedAnswer.text).toContain('שומרת את הכסף בנאמנות');
+    expect(jsonLd.mainEntity[0].acceptedAnswer.text).toContain('המחזיקה את הכסף');
     expect(jsonLd.mainEntity[1].name).toBe('מה עושים אם נתקעתי עם כרטיס וזמן הביטול עבר?');
     expect(jsonLd.mainEntity[1].acceptedAnswer.text).toContain('0% עמלה');
     expect(jsonLd.mainEntity[2].name).toBe('כמה עולה למכור כרטיס להופעה?');

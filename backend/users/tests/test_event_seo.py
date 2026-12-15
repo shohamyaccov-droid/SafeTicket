@@ -309,7 +309,7 @@ class EventSlugAndSeoTests(TestCase):
         self.assertIn('<ol>', seo['crawler_html'])
         self.assertIn('העלאת הכרטיס', seo['crawler_html'])
         self.assertIn('אימות טלפוני', seo['crawler_html'])
-        self.assertIn('קבלת התשלום לנאמנות', seo['crawler_html'])
+        self.assertIn('קבלת התשלום דרך האתר', seo['crawler_html'])
         self.assertEqual(seo['json_ld']['@type'], 'FAQPage')
         self.assertEqual(len(seo['json_ld']['mainEntity']), 3)
         self.assertEqual(
@@ -332,7 +332,7 @@ class EventSlugAndSeoTests(TestCase):
         self.assertEqual(seo['json_ld']['@type'], 'FAQPage')
         self.assertIn('<ol>', seo['crawler_html'])
         self.assertIn('0% עמלה', seo['crawler_html'])
-        self.assertIn('נאמנות', seo['crawler_html'])
+        self.assertIn('מוחזק אצלנו', seo['crawler_html'])
         self.assertNotIn('SafePay', seo['crawler_html'])
         self.assertIn('אימות טלפון', seo['crawler_html'])
 

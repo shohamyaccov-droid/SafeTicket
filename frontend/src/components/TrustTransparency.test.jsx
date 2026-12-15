@@ -62,7 +62,7 @@ describe('TrustTransparency', () => {
     siteAPI.getTrustStats.mockRejectedValue(new Error('offline'));
     render(<TrustTransparency />);
     expect(await screen.findByRole('heading', { name: 'שקיפות ונתוני אמת' })).toBeInTheDocument();
-    expect(screen.getByText('נאמנות')).toBeInTheDocument();
+    expect(screen.getByText('הכסף מוגן')).toBeInTheDocument();
     expect(screen.getByText('החזר מלא')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /וואטסאפ/ })).toHaveAttribute('href', 'https://wa.me/972557214170');
     expect(screen.queryByText('עסקאות שהושלמו')).not.toBeInTheDocument();

@@ -104,7 +104,7 @@ export default function ProfileWalletPage({ embedded = false }) {
               <div className="wallet-summary-card wallet-summary-card--pending">
                 <div className="wallet-summary-topline">
                   <span className="wallet-summary-label">יתרה בהמתנה</span>
-                  <span className="wallet-summary-pill wallet-summary-pill--pending">בנאמנות</span>
+                  <span className="wallet-summary-pill wallet-summary-pill--pending">ממתין לשחרור</span>
                 </div>
                 <span className="wallet-summary-value" dir="ltr">
                   ₪{formatAmountForCurrency(
@@ -115,7 +115,7 @@ export default function ProfileWalletPage({ embedded = false }) {
                   )}
                 </span>
                 <span className="wallet-summary-hint">
-                  כספים מוחזקים בנאמנות וישוחררו אוטומטית 36 שעות לאחר קיום האירוע, בכפוף לתקינות הכרטיסים.
+                  כספים מוחזקים אצלנו וישוחררו אוטומטית 36 שעות לאחר קיום האירוע, בכפוף לתקינות הכרטיסים.
                 </span>
               </div>
               <div className="wallet-summary-card wallet-summary-card--available">

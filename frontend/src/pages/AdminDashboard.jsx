@@ -282,7 +282,7 @@ export default function AdminDashboard() {
       return;
     }
     const ok = window.confirm(
-      'לבטל הזמנה ולשחרר מלאי / נאמנות? פעולה זו מיועדת לצוות TradeTix בלבד.'
+      'לבטל הזמנה ולשחרר מלאי / כספים מוחזקים? פעולה זו מיועדת לצוות TradeTix בלבד.'
     );
     if (!ok) return;
     setCancellingId(orderId);

@@ -33,7 +33,7 @@ ARTIST_DESCRIPTION = (
 ARTIST_BOTTOM_SEO = (
     f'{ARTIST_NAME} בבריכת הסולטן בירושלים מביאים יחד את {LINEUP} '
     'לארבעה ערבי סליחות באלול. מחפשים כרטיסים למאירים בסליחות? ב-TradeTix קונים ומוכרים '
-    'כרטיסים יד שנייה עם תשלום בנאמנות והגנה מלאה על הכסף עד אחרי האירוע.'
+    'כרטיסים יד שנייה עם תשלום מוגן והגנה מלאה על הכסף עד אחרי האירוע.'
 )
 
 # Israel local time — poster lists dates only; evening start matches other concert seeds.

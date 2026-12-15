@@ -18,8 +18,8 @@ const STEPS = [
   {
     id: 'escrow',
     numeral: '03',
-    title: 'הגנת נאמנות',
-    body: `הגנת נאמנות: הכסף עובר למוכר רק ${ESCROW_RELEASE_HOURS} שעות אחרי תום האירוע`,
+    title: 'הכסף מוגן',
+    body: `הכסף מוגן: עובר למוכר רק ${ESCROW_RELEASE_HOURS} שעות אחרי תום האירוע`,
   },
 ];
 

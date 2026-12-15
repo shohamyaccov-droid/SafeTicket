@@ -20,7 +20,7 @@ const HOW_IT_WORKS = [
   },
   {
     title: 'מקבלים את הכסף',
-    text: 'הזיכוי מועבר אליכם בהתאם לתנאי הנאמנות.',
+    text: 'הזיכוי מועבר אליכם בהתאם לתנאי שחרור התשלום.',
     Icon: Check,
   },
 ];
@@ -44,7 +44,7 @@ export default function SellLandingPage() {
               <Clock3 size={17} aria-hidden="true" />
               העלאה פשוטה בכ־2 דקות
             </div>
-            <h1>מוכרים כרטיס בבטחה.<br />התשלום מוגן בנאמנות.</h1>
+            <h1>מוכרים כרטיס בבטחה.<br />התשלום מוגן עד אחרי האירוע.</h1>
             <p className="sell-landing__lead">
               בלי להתווכח בקבוצות, בלי עשרות הודעות ובלי לנחש אם הקונה באמת ישלם.
               מעלים פעם אחת — TradeTix מטפלת בעסקה המאובטחת.
@@ -70,7 +70,7 @@ export default function SellLandingPage() {
             <div className="sell-landing__payment-card">
               <span className="sell-landing__payment-icon"><LockKeyhole size={25} /></span>
               <span>תשלום קונה</span>
-              <strong>מוגן בנאמנות</strong>
+              <strong>מוגן עד אחרי האירוע</strong>
               <small>אנחנו מחזיקים את התשלום באופן מאובטח עד להשלמת העסקה</small>
             </div>
           </aside>

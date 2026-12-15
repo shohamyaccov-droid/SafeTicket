@@ -8,7 +8,7 @@ const GUARANTEES = [
   {
     id: 'escrow',
     value: `${ESCROW_RELEASE_HOURS} שע׳`,
-    label: 'נאמנות',
+    label: 'הכסף מוגן',
     detail: `הכסף משתחרר למוכר רק ${ESCROW_RELEASE_HOURS} שעות אחרי האירוע`,
   },
   {
@@ -70,7 +70,7 @@ export function buildTrustCards(stats) {
       kind: 'metric',
       value: entryValue,
       label: 'שיעור כניסה ללא החזר',
-      detail: `מתוך ${new Intl.NumberFormat('he-IL').format(sample)} עסקאות אחרי חלון הנאמנות`,
+      detail: `מתוך ${new Intl.NumberFormat('he-IL').format(sample)} עסקאות אחרי חלון החזקת הכסף`,
     });
   }
   const reviews = formatReviewAverage(stats?.verified_reviews);

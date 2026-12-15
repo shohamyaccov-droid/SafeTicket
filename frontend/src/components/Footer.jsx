@@ -57,7 +57,7 @@ const Footer = () => {
           <div className="footer-section">
             <h3><bdi>{BUSINESS_NAME}</bdi></h3>
             <p>
-              <bdi>{BUSINESS_NAME}</bdi> — זירת תיווך מאובטחת לכרטיסים יד שנייה בישראל (שוק משני בין אנשים פרטיים; האתר אינו הקופה הראשית ואינו מפיק האירועים). הכסף נשמר בנאמנות ומשתחרר למוכר {ESCROW_RELEASE_HOURS} שעות לאחר תום האירוע.
+              <bdi>{BUSINESS_NAME}</bdi> — זירת תיווך מאובטחת לכרטיסים יד שנייה בישראל (שוק משני בין אנשים פרטיים; האתר אינו הקופה הראשית ואינו מפיק האירועים). הכסף מוחזק אצלנו ומשתחרר למוכר {ESCROW_RELEASE_HOURS} שעות לאחר תום האירוע.
             </p>
             <p className="footer-entity">
               מפעיל האתר: <bdi>{BUSINESS_NAME}</bdi> ({BUSINESS_STATUS}, ע.פ. <bdi dir="ltr">{BUSINESS_ID}</bdi>) · {BUSINESS_LOCATION} · <bdi dir="ltr">{SUPPORT_EMAIL}</bdi> · וואטסאפ:{' '}

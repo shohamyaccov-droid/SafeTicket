@@ -1557,7 +1557,7 @@ const Dashboard = () => {
             <div className="seller-escrow-onboarding-banner" role="region" aria-label="מידע למוכרים">
               <span className="seller-escrow-onboarding-icon" aria-hidden="true">🔒</span>
               <div className="seller-escrow-onboarding-text">
-                <strong>נאמנות — בקצרה:</strong> כספי הקונה נשמרים בנאמנות עד לאחר האירוע; רק אז (בכפוף לתנאים) מתבצע שחרור לתשלום. כך קונים ומוכרים מקבלים הגנה הדדית.
+                <strong>החזקת הכסף — בקצרה:</strong> כספי הקונה מוחזקים אצלנו עד לאחר האירוע; רק אז (בכפוף לתנאים) מתבצע שחרור לתשלום. כך קונים ומוכרים מקבלים הגנה הדדית.
               </div>
               <button
                 type="button"
@@ -1604,7 +1604,7 @@ const Dashboard = () => {
                               )}
                             </div>
                           </div>
-                          <p className="payout-note">הכספים נשמרים בנאמנות ואינם משוחררים למוכר מיד עם המכירה. שחרור תמורה למוכר מתבצע 36 שעות לאחר קיום האירוע, בכפוף לתקינות הכרטיסים וסטטוס העסקה.</p>
+                          <p className="payout-note">הכספים מוחזקים אצלנו ואינם משוחררים למוכר מיד עם המכירה. שחרור תמורה למוכר מתבצע 36 שעות לאחר קיום האירוע, בכפוף לתקינות הכרטיסים וסטטוס העסקה.</p>
                         </div>
                       </div>
                     )}
@@ -1689,11 +1689,11 @@ const Dashboard = () => {
                                 {isSoldLike && listing.escrow_payout_status && (
                                   <div className="escrow-seller-note" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.35rem', lineHeight: 1.45 }}>
                                     {listing.escrow_payout_status === 'paid' && 'התשלום שוחרר למוכר.'}
-                                    {listing.escrow_payout_status === 'eligible' && 'הכסף בנאמנות — זכאי לשחרור תשלום (לאחר האירוע).'}
+                                    {listing.escrow_payout_status === 'eligible' && 'הכסף מוחזק אצלנו — זכאי לשחרור תשלום (לאחר האירוע).'}
                                     {listing.escrow_payout_status === 'locked' && listing.escrow_payout_eligible_date &&
-                                      `הכסף בנאמנות. ישוחרר ב-${formatDate(listing.escrow_payout_eligible_date)} (36 שעות לאחר האירוע)`}
+                                      `הכסף מוחזק אצלנו. ישוחרר ב-${formatDate(listing.escrow_payout_eligible_date)} (36 שעות לאחר האירוע)`}
                                     {listing.escrow_payout_status === 'locked' && !listing.escrow_payout_eligible_date &&
-                                      'הכסף בנאמנות עד לאחר האירוע ולפי תנאי הפלטפורמה.'}
+                                      'הכסף מוחזק אצלנו עד לאחר האירוע ולפי תנאי הפלטפורמה.'}
                                   </div>
                                 )}
                                 <div className="sales-listing-row-actions">
