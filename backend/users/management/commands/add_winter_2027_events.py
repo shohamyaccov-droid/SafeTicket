@@ -24,7 +24,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from django.core.management.base import BaseCommand
-from django.db import transaction
+from django.db import connection, transaction
 
 from users.models import Artist, Event, Venue
 
@@ -118,20 +118,25 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         apply = options['apply']
         if not apply:
-            self.stdout.write(self.style.WARNING('DRY RUN: nothing is written. Pass --apply to save.'))
+            self.stdout.write(self.style.WARNING('תצוגה מקדימה (DRY RUN): לא נשמר כלום. להוספה: --apply'))
 
         created = skipped = 0
         new_artists: set[str] = set()
         new_venues: set[tuple[str, str]] = set()
 
         with transaction.atomic():
+            if apply and connection.vendor == 'postgresql':
+                # Serialize concurrent runs (double click, two admins): the second waits,
+                # then sees the first run's rows and skips them.
+                with connection.cursor() as cur:
+                    cur.execute('SELECT pg_advisory_xact_lock(%s)', [742027])
             for show in SHOWS:
                 artist = Artist.objects.filter(name=show.artist).order_by('pk').first()
                 if artist is not None:
                     window = (show.when - timedelta(hours=3), show.when + timedelta(hours=3))
                     if Event.objects.filter(artist=artist, date__range=window).exists():
                         skipped += 1
-                        self.stdout.write(f'  exists, skipped: {show.name} {show.when:%d.%m.%Y %H:%M}')
+                        self.stdout.write(f'  כבר קיים, מדלג: {show.name} {show.when:%d.%m.%Y %H:%M}')
                         continue
                 elif apply:
                     artist = Artist.objects.create(
@@ -163,11 +168,13 @@ class Command(BaseCommand):
                         high_demand=show.hot,
                     )
                 created += 1
-                flag = ' [hot]' if show.hot else ''
-                self.stdout.write(f'  add: {show.name} {show.when:%d.%m.%Y %H:%M}, {show.city}{flag}')
+                flag = ' [מבוקש]' if show.hot else ''
+                self.stdout.write(f'  חדש: {show.name} {show.when:%d.%m.%Y %H:%M}, {show.city}{flag}')
 
-        verb = 'Added' if apply else 'Would add'
+        verb = 'נוספו' if apply else 'יתווספו'
         self.stdout.write(self.style.SUCCESS(
-            f'{verb} {created} events, skipped {skipped} existing. '
-            f'New artists: {len(new_artists)}. New venues: {len(new_venues)}.'
+            f'{verb} {created} הופעות, {skipped} כבר קיימות. '
+            f'אמנים חדשים: {len(new_artists)}. אולמות חדשים: {len(new_venues)}.'
         ))
+        if new_artists:
+            self.stdout.write('אמנים חדשים: ' + ', '.join(sorted(new_artists)))

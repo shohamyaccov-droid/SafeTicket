@@ -591,6 +591,56 @@ class EventAdmin(admin.ModelAdmin):
     autocomplete_fields = ['artist']
     list_per_page = 50
 
+    def get_urls(self):
+        from django.urls import path as dj_path
+
+        custom = [
+            dj_path(
+                'import-winter-2027/',
+                self.admin_site.admin_view(self.import_winter_2027_view),
+                name='users_event_import_winter_2027',
+            ),
+        ]
+        return custom + super().get_urls()
+
+    def import_winter_2027_view(self, request):
+        """
+        Superuser-only button for ``add_winter_2027_events`` (no paid Render Shell needed).
+        GET shows the dry-run preview; POST adds the events. Additive and idempotent:
+        existing artists, venues and events are never edited.
+        """
+        from io import StringIO
+
+        from django.core.management import call_command
+        from django.shortcuts import render
+
+        if not request.user.is_superuser:
+            self.message_user(request, 'רק מנהל-על יכול להוסיף אירועים בכמות.', level=messages.ERROR)
+            return redirect('admin:index')
+
+        if request.method == 'POST':
+            out = StringIO()
+            try:
+                call_command('add_winter_2027_events', '--apply', stdout=out)
+            except Exception:
+                logging.getLogger(__name__).exception('add_winter_2027_events failed from admin')
+                self.message_user(request, 'ההוספה נכשלה ולא נשמר דבר. בדקו את הלוגים.', level=messages.ERROR)
+                return redirect('admin:users_event_import_winter_2027')
+            lines = [ln for ln in out.getvalue().strip().splitlines() if ln.startswith('נוספו')]
+            summary = lines[-1] if lines else ''
+            self.message_user(request, f'בוצע. {summary}', level=messages.SUCCESS)
+            return redirect('admin:users_event_changelist')
+
+        out = StringIO()
+        call_command('add_winter_2027_events', stdout=out)
+        context = {
+            **self.admin_site.each_context(request),
+            'title': 'הוספת הופעות חורף 2026-27',
+            'preview': out.getvalue(),
+            'opts': self.model._meta,
+        }
+        return render(request, 'admin/import_winter_2027_confirm.html', context)
+
     def get_queryset(self, request):
         from django.db.models import Count, Q
 

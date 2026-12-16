@@ -1,0 +1,28 @@
+{% extends "admin/base_site.html" %}
+{% block title %}הוספת הופעות חורף 2026-27{% endblock %}
+
+{% block content %}
+<div dir="rtl" style="max-width:820px;">
+  <p style="line-height:1.6;color:#334155;">
+    זו תצוגה מקדימה בלבד, עדיין לא נשמר כלום. הלחיצה על הכפתור מוסיפה את ההופעות שמסומנות "חדש".
+    שום אמן, אולם או אירוע קיים לא משתנה. הופעה שכבר קיימת לאותו אמן (בהפרש של עד 3 שעות) מדולגת,
+    ולכן לחיצה חוזרת לא יוצרת כפילויות.
+  </p>
+  <div style="background:#fefce8;border:1px solid #eab308;border-radius:8px;padding:12px 16px;margin:16px 0;line-height:1.6;">
+    לפני שמאשרים: בסוף הרשימה בדקו את <strong>אמנים חדשים</strong>. אם אמן שכבר קיים אצלכם מופיע שם,
+    יש הבדל בכתיב ותיווצר כפילות.
+  </div>
+  <p style="line-height:1.6;color:#334155;">
+    ההוספה יכולה לקחת עד דקה או שתיים. אם מופיע דף שגיאה או שהדף נתקע, ייתכן שההוספה בכל זאת הצליחה:
+    בדקו את רשימת האירועים לפני שלוחצים שוב. לחיצה חוזרת ממילא לא יוצרת כפילויות.
+  </p>
+  <pre dir="auto" style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:8px;max-height:420px;overflow:auto;white-space:pre-wrap;font-size:13px;line-height:1.5;">{{ preview }}</pre>
+  <form method="post" action="" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='מוסיף... נא להמתין';">
+    {% csrf_token %}
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:20px;">
+      <button type="submit" class="default" style="font-weight:600;padding:10px 18px;">אישור: הוסף את ההופעות</button>
+      <a href="{% url 'admin:users_event_changelist' %}" class="button cancel-link">ביטול</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

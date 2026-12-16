@@ -148,6 +148,7 @@ def _build():
     quick_links = [
         {'label': '➕ הוספת אירוע', 'url': _url('admin:users_event_add')},
         {'label': '🎤 הוספת אמן', 'url': _url('admin:users_artist_add')},
+        {'label': '🗓️ הוספת הופעות חורף', 'url': _url('admin:users_event_import_winter_2027')},
         {'label': '🧾 הזמנות אחרונות', 'url': _url('admin:users_order_changelist')},
         {'label': '💸 תשלומים למוכרים', 'url': _url('admin:users_sellerpayout_changelist', 'payout_status__exact=pending')},
         {'label': '🎟️ כרטיסים לאישור', 'url': _url('admin:users_ticket_changelist', 'status__exact=pending_approval')},

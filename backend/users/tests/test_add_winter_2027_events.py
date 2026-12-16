@@ -2,7 +2,8 @@ from datetime import timedelta
 from io import StringIO
 
 from django.core.management import call_command
-from django.test import TestCase
+from django.conf import settings
+from django.test import TestCase, override_settings
 
 from users.management.commands.add_winter_2027_events import SHOWS
 from users.models import Artist, Event
@@ -46,3 +47,65 @@ class AddWinter2027EventsTests(TestCase):
             self.assertTrue(
                 (2026, 12, 22) <= (show.year, show.month, show.day) <= (2027, 2, 24), show
             )
+
+
+_TEST_STORAGES = {
+    **settings.STORAGES,
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
+
+
+@override_settings(STORAGES=_TEST_STORAGES)
+class ImportWinter2027AdminViewTests(TestCase):
+    url = '/admin/users/event/import-winter-2027/'
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+
+        self.url = reverse('admin:users_event_import_winter_2027')
+        User = get_user_model()
+        self.su = User.objects.create_superuser('boss', 'boss@example.com', 'x-Pass-12345')
+        self.staff = User.objects.create_user('staffer', 'st@example.com', 'x-Pass-12345', is_staff=True)
+
+    def test_get_is_preview_only(self):
+        self.client.force_login(self.su)
+        before = Event.objects.count()
+        res = self.client.get(self.url)
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'DRY RUN')
+        self.assertEqual(Event.objects.count(), before)
+
+    def test_post_adds_events_once(self):
+        self.client.force_login(self.su)
+        before = Event.objects.count()
+        res = self.client.post(self.url)
+        self.assertEqual(res.status_code, 302)
+        self.assertEqual(Event.objects.count(), before + len(SHOWS))
+        self.client.post(self.url)
+        self.assertEqual(Event.objects.count(), before + len(SHOWS))
+
+    def test_non_superuser_staff_cannot_import(self):
+        self.client.force_login(self.staff)
+        before = Event.objects.count()
+        res = self.client.post(self.url)
+        self.assertEqual(res.status_code, 302)
+        self.assertNotIn('import-winter', res['Location'])
+        self.assertEqual(Event.objects.count(), before)
+
+    def test_anonymous_redirected_to_login(self):
+        before = Event.objects.count()
+        res = self.client.post(self.url)
+        self.assertEqual(res.status_code, 302)
+        self.assertIn('login', res['Location'])
+        self.assertEqual(Event.objects.count(), before)
+
+    def test_csrf_required(self):
+        from django.test import Client
+
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.su)
+        before = Event.objects.count()
+        res = client.post(self.url)
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(Event.objects.count(), before)
