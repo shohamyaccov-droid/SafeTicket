@@ -124,6 +124,12 @@ class PaymeWebhookScopedThrottle(FixedScopeThrottle):
     scope = 'payme_webhook'
 
 
+class AnalyticsTrackScopedThrottle(FixedScopeThrottle):
+    """Anonymous analytics beacon — per-IP budget so the table cannot be flooded."""
+
+    scope = 'analytics_track'
+
+
 class PasswordResetConfirmScopedThrottle(FixedScopeThrottle):
     """POST password-reset confirm — token guessing budget per IP."""
 

@@ -493,6 +493,7 @@ REST_FRAMEWORK = {
         'password_reset_confirm': '20/hour',
         'seller_bank_change': '5/hour',
         'payme_webhook': '600/minute',
+        'analytics_track': '120/minute',
     },
 }
 

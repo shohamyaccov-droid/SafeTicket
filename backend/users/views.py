@@ -7,6 +7,7 @@ from rest_framework import generics, status, viewsets
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.throttling import ScopedRateThrottle
 from .throttles import (
+    AnalyticsTrackScopedThrottle,
     AlertSubscribeScopedThrottle,
     AlertUnsubscribeScopedThrottle,
     AuthLoginScopedThrottle,
@@ -25,7 +26,7 @@ from .querysets import (
     annotate_waitlist_count,
     event_venue_sections_prefetch,
 )
-from rest_framework.decorators import api_view, permission_classes, action, throttle_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes, action, throttle_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.exceptions import APIException, AuthenticationFailed, PermissionDenied
@@ -6814,15 +6815,23 @@ _VALID_ANALYTICS_TYPES = frozenset(
 
 
 @api_view(['POST'])
+@authentication_classes([])
 @permission_classes([AllowAny])
+@throttle_classes([AnalyticsTrackScopedThrottle])
 def track_analytics_event(request):
     """
     Log a single analytics event from the frontend.
+
+    No authentication: the SPA posts via navigator.sendBeacon, which carries the
+    JWT cookie but cannot add an X-CSRFToken header, so cookie auth rejected every
+    event from logged-in visitors with 403. Events are stored anonymously
+    (session_id + hashed IP); the endpoint only writes an analytics row.
     Intentionally lenient: unknown/missing fields are silently coerced so a bad
     payload from the client never causes an unhandled error.
     Returns 204 No Content on success.
     """
     import hashlib
+    import json
 
     session_id = str(request.data.get('session_id', '') or '')[:64].strip()
     path = str(request.data.get('path', '') or '')[:500].strip()
@@ -6832,6 +6841,11 @@ def track_analytics_event(request):
 
     event_data = request.data.get('event_data') or {}
     if not isinstance(event_data, dict):
+        event_data = {}
+    try:
+        if len(json.dumps(event_data, default=str)) > 2000:
+            event_data = {}
+    except (TypeError, ValueError):
         event_data = {}
 
     if not session_id or not path:
@@ -6843,14 +6857,12 @@ def track_analytics_event(request):
     raw_ip = client_ip_from_meta(request.META)
     ip_hash = hashlib.sha256(raw_ip.encode()).hexdigest()[:32] if raw_ip else ''
 
-    user = request.user if request.user.is_authenticated else None
-
     AnalyticsEvent.objects.create(
         session_id=session_id,
         path=path,
         event_type=event_type,
         event_data=event_data,
         ip_hash=ip_hash,
-        user=user,
+        user=None,
     )
     return Response(status=status.HTTP_204_NO_CONTENT)
