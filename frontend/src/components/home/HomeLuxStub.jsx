@@ -6,7 +6,7 @@ import { eventCardImageUrl, groupEventsByPerformer, performerNavigateTarget } fr
 import { dateRangeText } from './homeRowUtils';
 import { getFullImageUrl } from '../../utils/formatters';
 import {
-  eventDayMonth,
+  eventTicketDateLine,
   eventPlaceLine,
   eventStartingPrice,
   eventWaitlistCount,
@@ -16,7 +16,6 @@ import {
 /** "Ticket stub" card for the most-wanted row. Real data only. */
 export default function HomeLuxStub({ event, index = 0 }) {
   const title = String(event?.name || '').trim() || 'אירוע';
-  const dm = eventDayMonth(event?.date);
   return (
     <StubCard
       href={eventHref(event)}
@@ -24,9 +23,8 @@ export default function HomeLuxStub({ event, index = 0 }) {
       title={title}
       src={getFullImageUrl(eventCardImageUrl(event)) || ''}
       waits={waitlistBadgeLabel(eventWaitlistCount(event))}
-      big={dm?.day}
-      small={dm?.month}
-      line={eventPlaceLine(event)}
+      when={eventTicketDateLine(event?.date)}
+      meta={eventPlaceLine(event)}
       price={eventStartingPrice(event)}
     />
   );
@@ -46,8 +44,8 @@ export function HomeLuxGroupStub({ events, index = 0 }) {
   }
   const waits = list.reduce((s, e) => s + eventWaitlistCount(e), 0);
   const places = new Set(list.map((e) => eventPlaceLine(e)).filter(Boolean));
-  const range = dateRangeText(list.map((e) => e?.date));
-  const line = places.size === 1 ? `${range} · ${[...places][0]}` : range;
+  const count = `${list.length} הופעות`;
+  const meta = places.size === 1 ? `${count} · ${[...places][0]}` : count;
   return (
     <StubCard
       href={href}
@@ -55,16 +53,15 @@ export function HomeLuxGroupStub({ events, index = 0 }) {
       title={title}
       src={getFullImageUrl(group?.imageUrl || (first ? eventCardImageUrl(first) : '')) || ''}
       waits={waitlistBadgeLabel(waits)}
-      big={String(list.length)}
-      small="הופעות"
-      line={line}
+      when={dateRangeText(list.map((e) => e?.date))}
+      meta={meta}
       price={price}
       grouped
     />
   );
 }
 
-function StubCard({ href, index, title, src, waits, big, small, line, price, grouped = false }) {
+function StubCard({ href, index, title, src, waits, when, meta, price, grouped = false }) {
   const [failed, setFailed] = useState('');
   useEffect(() => setFailed(''), [src]);
   const showImg = Boolean(src) && failed !== src;
@@ -90,19 +87,12 @@ function StubCard({ href, index, title, src, waits, big, small, line, price, gro
             {waits}
           </span>
         ) : null}
-      </div>
-      <div className="hl-stub__body">
-        {big ? (
-          <div className="hl-stub__date">
-            <b>{big}</b>
-            <small>{small}</small>
-          </div>
-        ) : null}
-        <div className="hl-stub__txt">
+        <div className="hl-stub__over">
           <h3>{title}</h3>
-          {line ? <p className="hl-stub__place">{line}</p> : null}
+          {when ? <p className="hl-stub__when">{when}</p> : null}
         </div>
       </div>
+      {meta ? <p className="hl-stub__place">{meta}</p> : null}
       <div className="hl-stub__perf" aria-hidden="true" />
       <div className="hl-stub__foot">
         {price ? (
