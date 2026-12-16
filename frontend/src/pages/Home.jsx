@@ -15,11 +15,12 @@ import {
   sortPerformersByDemand,
   applySportEventPlaceholder,
   filterSeasonSportsEvents,
+  performerKey,
 } from '../utils/homeDiscover';
 import HomeRow from '../components/home/HomeRow';
 import { eventRowItem, isWithinDays, performerRowItem } from '../components/home/homeRowUtils';
 import HomeHero, { scrollToId } from '../components/home/HomeHero';
-import HomeLuxStub from '../components/home/HomeLuxStub';
+import HomeLuxStub, { HomeLuxGroupStub } from '../components/home/HomeLuxStub';
 import HomeRibbon from '../components/home/HomeRibbon';
 import HomeHowItWorks from '../components/home/HomeHowItWorks';
 import HomeSellBand from '../components/home/HomeSellBand';
@@ -30,6 +31,7 @@ import {
   eventMatchesHomeCategory,
   pickFeaturedEvent,
   sortByDemand,
+  collapseByPerformer,
 } from '../components/home/homeLuxUtils';
 import './Home.css';
 import '../components/home/HomeLux.css';
@@ -450,9 +452,13 @@ const Home = () => {
   const hasQuery = Boolean(searchQuery.trim());
   const featuredEvent = useMemo(() => pickFeaturedEvent(upcomingEvents), [upcomingEvents]);
   const mostWantedEvents = useMemo(
-    () => sortByDemand(inventoryEvents)
-      .filter((ev) => hasQuery || eventMatchesHomeCategory(ev, category))
-      .slice(0, hasQuery ? 24 : 8),
+    () =>
+      collapseByPerformer(
+        sortByDemand(inventoryEvents).filter((ev) => hasQuery || eventMatchesHomeCategory(ev, category)),
+        performerKey,
+        // Grouped like the big marketplaces; single last-minute shows live in the "דקה 90" row below.
+        { limit: hasQuery ? 24 : 8, lastMinuteDays: -1 }
+      ),
     [inventoryEvents, category, hasQuery]
   );
   const searchResultsCount = useMemo(() => {
@@ -653,9 +659,13 @@ const Home = () => {
             </div>
           ) : mostWantedEvents.length > 0 ? (
             <div className="hl-stubs" role="list">
-              {mostWantedEvents.map((ev, i) => (
-                <div className="hl-stubs__item" role="listitem" key={`mw-${ev.id}`}>
-                  <HomeLuxStub event={ev} index={i} />
+              {mostWantedEvents.map((it, i) => (
+                <div className="hl-stubs__item" role="listitem" key={`mw-${it.key}`}>
+                  {it.type === 'group' ? (
+                    <HomeLuxGroupStub events={it.events} index={i} />
+                  ) : (
+                    <HomeLuxStub event={it.event} index={i} />
+                  )}
                 </div>
               ))}
             </div>

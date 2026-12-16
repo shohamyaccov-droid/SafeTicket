@@ -114,3 +114,53 @@ export function eventPlaceLine(ev) {
   if (venue && city && venue !== city) return `${venue} · ${city}`;
   return venue || city || '';
 }
+
+function daysUntil(iso, now) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const a = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const b = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((a - b) / 86400000);
+}
+
+/**
+ * "Most wanted" cards: one card per performer (all their shows together), the way the
+ * big marketplaces do it. A show within `lastMinuteDays` (דקה 90) keeps its own card so
+ * people can jump straight to tonight's tickets. Order follows the input (already sorted
+ * by demand); a performer's card takes the place of their highest-ranked show.
+ * Pass lastMinuteDays: -1 to group every show.
+ * Returns [{ type: 'event', event } | { type: 'group', key, events }].
+ */
+export function collapseByPerformer(events, keyOf, { limit = 8, lastMinuteDays = 7, now = new Date() } = {}) {
+  const isLastMinute = (ev) => {
+    const n = daysUntil(ev?.date, now);
+    return n != null && n >= 0 && n <= lastMinuteDays;
+  };
+  const byKey = new Map();
+  for (const ev of events || []) {
+    if (isLastMinute(ev)) continue;
+    const k = keyOf(ev);
+    if (!byKey.has(k)) byKey.set(k, []);
+    byKey.get(k).push(ev);
+  }
+  const out = [];
+  const used = new Set();
+  for (const ev of events || []) {
+    if (out.length >= limit) break;
+    if (isLastMinute(ev)) {
+      out.push({ type: 'event', key: `ev-${ev.id}`, event: ev });
+      continue;
+    }
+    const k = keyOf(ev);
+    if (used.has(k)) continue;
+    used.add(k);
+    const list = byKey.get(k) || [ev];
+    if (list.length > 1) {
+      const sorted = [...list].sort((a, b) => new Date(a.date) - new Date(b.date));
+      out.push({ type: 'group', key: `grp-${k}`, events: sorted });
+    } else {
+      out.push({ type: 'event', key: `ev-${ev.id}`, event: ev });
+    }
+  }
+  return out;
+}
