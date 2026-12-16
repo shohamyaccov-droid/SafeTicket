@@ -1,5 +1,6 @@
 import { VENUE_BLOOMFIELD_CONCERT, VENUE_RAMAT_GAN, VENUE_CAESAREA, VENUE_PAIS_ARENA } from './venueMaps';
 import { paisArenaSectionOptions } from './paisArenaSectionMap';
+import { findGenericVenue, genericVenueSellSectionOptions } from './genericVenueMaps';
 import { CONCERT_SECTION_NAMES } from './bloomfieldConcertGeometry';
 import { isRamatGanVenueEvent, ramatGanSellSectionOptions } from './ramatGanSellSections';
 import { isCaesareaVenueEvent, caesareaSellSectionOptions } from './caesareaSellSections';
@@ -101,6 +102,10 @@ export function generatedSectionOptionsForVenue(venueName) {
   }
   if (venueName === VENUE_SULTANS_POOL || isSultansPoolVenueName(venueName)) {
     return sultansPoolSellSectionOptions();
+  }
+  const genericVenue = findGenericVenue({ venue: venueName });
+  if (genericVenue) {
+    return genericVenueSellSectionOptions(genericVenue);
   }
   if (String(venueName || '').includes('אמפי תל אביב')) {
     return [

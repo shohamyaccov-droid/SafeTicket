@@ -19,6 +19,12 @@ import BloomfieldTicketListPanel from '../components/BloomfieldTicketListPanel';
 import PaisArenaMap from '../components/PaisArenaMap';
 import InteractiveStadiumMap from '../components/InteractiveStadiumMap';
 import SultansPoolMap from '../components/SultansPoolMap';
+import GenericVenueMap from '../components/GenericVenueMap';
+import {
+  findGenericVenue,
+  genericZoneIdFromTicket,
+  genericZoneLabel,
+} from '../utils/genericVenueMaps';
 import { VENUE_MAPS, VENUE_BLOOMFIELD_CONCERT, VENUE_RAMAT_GAN, VENUE_CAESAREA, VENUE_MENORA, getVenueConfig, isMenoraVenueName, normalizeSection } from '../utils/venueMaps';
 import {
   VENUE_SULTANS_POOL,
@@ -191,6 +197,7 @@ const EventDetailsPage = () => {
   const [ramatGanSectionFilter, setRamatGanSectionFilter] = useState(null);
   const [ramatGanSelectedSectionId, setRamatGanSelectedSectionId] = useState(null);
   const [sultansPoolActiveZone, setSultansPoolActiveZone] = useState(null);
+  const [genericActiveZone, setGenericActiveZone] = useState(null);
   /** Prevents double-opens / race when Buy Now refetches listings before showing checkout. */
   const buyOpeningRef = useRef(false);
   const [buyOpeningKey, setBuyOpeningKey] = useState(null);
@@ -297,6 +304,11 @@ const EventDetailsPage = () => {
         isSultansPoolVenueName(venueHay);
       if (isSultansPoolHall) {
         return sultansPoolZoneIdFromTicket(ticket) || section;
+      }
+
+      const genericHall = findGenericVenue(event);
+      if (genericHall) {
+        return genericZoneIdFromTicket(genericHall, ticket) || section;
       }
 
       // Menora (היכל מנורה): real bowl labels 101–112 / 301–312 → SVG ids "1 Lower" … "12 Upper"
@@ -1019,7 +1031,10 @@ const EventDetailsPage = () => {
   const isSultansPoolVenue =
     canonicalVenueForMap === VENUE_SULTANS_POOL ||
     isSultansPoolVenueName(event?.venue_detail?.name);
+  const genericVenue = useMemo(() => findGenericVenue(event), [event]);
+  const isGenericVenue = Boolean(genericVenue);
   const hasVenueMap = Boolean(
+    isGenericVenue ||
     isMenoraVenue ||
     isBloomfieldVenue ||
     isJerusalemArenaVenue ||
@@ -1041,6 +1056,7 @@ const EventDetailsPage = () => {
     setRamatGanSectionFilter(null);
     setRamatGanSelectedSectionId(null);
     setSultansPoolActiveZone(null);
+    setGenericActiveZone(null);
   }, [eventKey]);
 
   useEffect(() => {
@@ -1127,6 +1143,18 @@ const EventDetailsPage = () => {
       sultansPoolTicketMatchesZone(g.tickets?.[0], sultansPoolActiveZone)
     );
   }, [isSultansPoolVenue, sultansPoolActiveZone, ticketGroups]);
+
+  const genericDisplayGroups = useMemo(() => {
+    if (!isGenericVenue || !genericActiveZone) return ticketGroups;
+    return ticketGroups.filter(
+      (g) => genericZoneIdFromTicket(genericVenue, g.tickets?.[0]) === genericActiveZone
+    );
+  }, [isGenericVenue, genericVenue, genericActiveZone, ticketGroups]);
+
+  const handleGenericZoneClick = useCallback((zoneId) => {
+    if (!zoneId) return;
+    setGenericActiveZone((prev) => (prev === zoneId ? null : zoneId));
+  }, []);
 
   const handleSultansPoolZoneClick = useCallback((zoneId) => {
     if (!zoneId) return;
@@ -1294,8 +1322,11 @@ const EventDetailsPage = () => {
     if (isRamatGanVenue) return ramatGanDisplayGroups;
     if (isSultansPoolVenue) return sultansPoolDisplayGroups;
     if (isJerusalemArenaVenue) return paisDisplayGroups;
+    if (isGenericVenue) return genericDisplayGroups;
     return ticketGroups;
   }, [
+    isGenericVenue,
+    genericDisplayGroups,
     isBloomfieldVenue,
     bloomfieldRows,
     isRamatGanVenue,
@@ -1721,7 +1752,7 @@ const EventDetailsPage = () => {
         </div>
         <div
           className={`tickets-split-container${
-            isBloomfieldVenue || isJerusalemArenaVenue || isRamatGanVenue || isCaesareaVenue || isSultansPoolVenue
+            isBloomfieldVenue || isJerusalemArenaVenue || isRamatGanVenue || isCaesareaVenue || isSultansPoolVenue || isGenericVenue
               ? ' tickets-split-container--bloomfield'
               : ''
           }${isRamatGanVenue ? ' tickets-split-container--ramat-gan' : ''}`}
@@ -1751,6 +1782,12 @@ const EventDetailsPage = () => {
                   <p className="venue-map-card-subtitle">
                     מפת אצטדיון רמת גן · בחרו גוש לסינון הכרטיסים
                     {ramatGanSectionFilter ? ` · מציג: ${ramatGanSectionFilter}` : ''}
+                  </p>
+                ) : null}
+                {isGenericVenue ? (
+                  <p className="venue-map-card-subtitle">
+                    בחרו גוש לסינון הכרטיסים
+                    {genericActiveZone ? ` · מציג: ${genericZoneLabel(genericVenue, genericActiveZone)}` : ''}
                   </p>
                 ) : null}
                 {isSultansPoolVenue ? (
@@ -1872,6 +1909,31 @@ const EventDetailsPage = () => {
                       );
                     }
 
+                    if (isGenericVenue) {
+                      const hoveredZone = genericVenue.zones.some((z) => z.id === activeSectionName)
+                        ? activeSectionName
+                        : null;
+                      let activePinPrice = null;
+                      if (activeTicketId) {
+                        const activeGroup = ticketGroups.find(
+                          (g) => stableListingGroupKey(g) === String(activeTicketId),
+                        );
+                        const p = parseFloat(getTicketPrice(activeGroup?.tickets?.[0]));
+                        if (Number.isFinite(p)) activePinPrice = p;
+                      }
+                      return (
+                        <GenericVenueMap
+                          venue={genericVenue}
+                          activeZone={hoveredZone || genericActiveZone}
+                          onZoneClick={handleGenericZoneClick}
+                          lowestPrices={lowestPricesPerSection}
+                          sectionMapStatus={sectionMapStatus}
+                          currencyIso={listingCurrency}
+                          pinPrice={activePinPrice}
+                        />
+                      );
+                    }
+
                     return (
                       <VenueMapPin
                         venueName={finalVenueNameForMap}
@@ -1942,6 +2004,20 @@ const EventDetailsPage = () => {
                 </button>
               </div>
             ) : null}
+            {isGenericVenue && genericActiveZone ? (
+              <div className="ramat-gan-section-filter-banner" role="status">
+                <span>
+                  מציג כרטיסים ב<strong>{genericZoneLabel(genericVenue, genericActiveZone)}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="ramat-gan-section-filter-clear"
+                  onClick={() => setGenericActiveZone(null)}
+                >
+                  הצג את כל הכרטיסים
+                </button>
+              </div>
+            ) : null}
             {isSultansPoolVenue && sultansPoolActiveZone ? (
               <div className="ramat-gan-section-filter-banner" role="status">
                 <span>
@@ -1980,7 +2056,9 @@ const EventDetailsPage = () => {
                 ? sultansPoolDisplayGroups
                 : isJerusalemArenaVenue
                   ? paisDisplayGroups
-                  : ticketGroups
+                  : isGenericVenue
+                    ? genericDisplayGroups
+                    : ticketGroups
             ).map((group) => {
               const seatRange = getSeatRange(group);
               const firstTicket = group.tickets[0];
@@ -2021,6 +2099,7 @@ const EventDetailsPage = () => {
                   Boolean(event?.venue && VENUE_MAPS[event.venue]) ||
                   Boolean(event?.venue_detail?.name && VENUE_MAPS[event.venue_detail.name]) ||
                   isSultansPoolVenue ||
+                  isGenericVenue ||
                   isCaesareaVenue ||
                   isMenoraVenue ||
                   isBloomfieldVenue ||
