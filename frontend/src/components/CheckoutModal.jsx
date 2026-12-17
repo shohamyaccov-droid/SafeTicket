@@ -35,7 +35,8 @@ import MarketingConsentCheckbox from './MarketingConsentCheckbox';
 import ShabbatModal from './ShabbatModal';
 import BuyerIdentityInlineForm from './BuyerIdentityInlineForm';
 import BuyerTrustLine from './BuyerTrustLine';
-import CheckoutBuyerProtection, { CheckoutEscrowNote } from './CheckoutBuyerProtection';
+import CheckoutBuyerProtection, { CheckoutEscrowNote, CheckoutDecisionStrip } from './CheckoutBuyerProtection';
+import { apiErrorMessageHe } from '../utils/apiErrors';
 import CheckoutSecureBadges from './CheckoutSecureBadges';
 import { buyerMissingPaymeFields } from '../utils/buyerPaymeIdentity';
 import { isGuestContactComplete, validateGuestContact as sharedValidateGuestContact } from '../utils/contactValidation';
@@ -620,9 +621,9 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
 
     if (!quantityOptions.includes(newQuantity)) {
       if (splitType === 'all') {
-        setError('You must buy all tickets together');
+        setError('יש לרכוש את כל הכרטיסים יחד');
       } else if (splitType === 'pairs') {
-        setError('Tickets can only be bought in pairs');
+        setError('ניתן לרכוש כרטיסים בזוגות בלבד');
       } else {
         setError(`ניתן לבחור עד ${availableQuantity} כרטיסים בלבד`);
       }
@@ -789,11 +790,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
       toastSuccess('הקופון הוחל בהצלחה — המחיר הכולל עודכן.');
     } catch (err) {
       setAppliedCoupon(null);
-      const msg =
-        err?.response?.data?.error ||
-        err?.message ||
-        'לא ניתן להחיל את הקופון.';
-      setCouponError(String(msg));
+      setCouponError(apiErrorMessageHe(err, 'לא הצלחנו להחיל את הקופון. נסו שוב.'));
     } finally {
       setCouponBusy(false);
       couponApplyLockRef.current = false;
@@ -2082,6 +2079,17 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
     timeRemaining === 0 ||
     (!skipCartReserveForNegotiatedOffer && !reservationActive) ||
     guestContactIncomplete;
+  // Presentation only: explains which of the conditions above is blocking the button.
+  let infoDisabledHint = '';
+  if (infoSubmitDisabled && !loading && !infoStepBusy) {
+    if (timeRemaining === 0) infoDisabledHint = 'תוקף השמירה פג — בחרו כרטיס מחדש';
+    else if (!skipCartReserveForNegotiatedOffer && !reservationActive) infoDisabledHint = 'שומרים עבורכם את הכרטיס…';
+    else if (guestContactIncomplete) infoDisabledHint = 'כדי להמשיך: מלאו אימייל וטלפון';
+    else if (!legalAccepted) infoDisabledHint = 'כדי להמשיך: אשרו את התקנון';
+  }
+  const infoTotalDisplay = isNegotiatedPrice
+    ? (negotiatedBundleBreakdown ? formatAmountForCurrency(negotiatedBundleBreakdown.totalAmount, checkoutCurrency) : formatAmountForCurrency(0, checkoutCurrency))
+    : formatAmountForCurrency(standardReceiptTotalPay, checkoutCurrency);
   const paymentSubmitDisabled =
     loading ||
     checkoutSucceeded ||
@@ -2878,9 +2886,9 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
         <button type="button" className="close-button" onClick={handleClose} aria-label="סגירה">×</button>
         <p className="checkout-modal-brand">TradeTix</p>
         <div className="checkout-stepper" role="list" aria-label="שלבי קופה">
-          <span className="checkout-step checkout-step--active" role="listitem" aria-current="step">1 · פרטים</span>
+          <span className="checkout-step checkout-step--active" role="listitem" aria-current="step">שלב 1 מתוך 2 · פרטים</span>
           <span className="checkout-step-sep" aria-hidden>›</span>
-          <span className="checkout-step" role="listitem">2 · תשלום</span>
+          <span className="checkout-step" role="listitem">שלב 2 · תשלום</span>
         </div>
         <div className="secure-checkout-header">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -2932,12 +2940,6 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                 </select>
               )}
             </div>
-
-            {allocatedSeatsText && (
-              <div className="allocated-seats-display">
-                מושבים מוקצים: {allocatedSeatsText}
-              </div>
-            )}
 
             <div className="price-breakdown">
               {isNegotiatedPrice && (
@@ -3052,11 +3054,14 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                 {error || 'שגיאה לא ידועה'}
               </div>
             )}
-            <p className="checkout-hold-timer-line" role="status" aria-live="polite">
-              {holdTimerLabel(timeRemaining)}
-            </p>
             <CheckoutBuyerProtection />
             <div className="button-group checkout-buttons-row modal-actions">
+              <CheckoutDecisionStrip
+                total={`${curSym}${infoTotalDisplay}`}
+                timerText={holdTimerLabel(timeRemaining)}
+                hint={infoDisabledHint}
+                hintId="checkout-info-hint"
+              />
               <button
                 type="button"
                 onClick={handleClose}
@@ -3070,6 +3075,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                 onClick={handleInfoSubmit}
                 disabled={infoSubmitDisabled}
                 aria-busy={loading || infoStepBusy}
+                aria-describedby={infoDisabledHint ? 'checkout-info-hint' : undefined}
                 className="checkout-button checkout-row-btn modal-action-primary"
               >
               {loading || infoStepBusy ? (
@@ -3173,11 +3179,14 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                 {error || 'שגיאה לא ידועה'}
               </div>
             )}
-              <p className="checkout-hold-timer-line" role="status" aria-live="polite">
-                {holdTimerLabel(timeRemaining)}
-              </p>
               <CheckoutBuyerProtection />
               <div className="button-group checkout-buttons-row modal-actions">
+                <CheckoutDecisionStrip
+                  total={`${curSym}${infoTotalDisplay}`}
+                  timerText={holdTimerLabel(timeRemaining)}
+                  hint={infoDisabledHint}
+                  hintId="checkout-info-hint"
+                />
                 <button
                   type="button"
                   onClick={handleClose}
@@ -3190,6 +3199,7 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
                   type="submit"
                   disabled={infoSubmitDisabled}
                   aria-busy={loading || infoStepBusy}
+                aria-describedby={infoDisabledHint ? 'checkout-info-hint' : undefined}
                   className="checkout-button checkout-row-btn modal-action-primary"
                 >
                 {loading || infoStepBusy ? (

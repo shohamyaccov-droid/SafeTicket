@@ -1583,7 +1583,7 @@
   gap: 0.35rem;
   margin: 0 0 1rem;
   flex-wrap: wrap;
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   font-weight: 700;
   color: var(--text-tertiary);
   direction: rtl;
@@ -1965,3 +1965,58 @@
   border-color: #fecaca;
 }
 
+
+/* Sticky action bar: full-bleed (logical props, RTL-safe), opaque, primary dominant */
+.checkout-modal-shell .button-group.checkout-buttons-row.modal-actions {
+  flex-wrap: wrap !important;
+  margin-left: 0;
+  margin-inline: -2rem;
+  padding-inline: 2rem;
+  background: var(--bg-card);
+  box-sizing: border-box;
+  width: auto !important;
+}
+
+.checkout-modal-shell .modal-actions .modal-action-primary.checkout-row-btn {
+  flex: 2 1 0 !important;
+  font-weight: 800;
+}
+
+.checkout-modal-shell .modal-actions .modal-action-secondary.checkout-row-btn {
+  flex: 1 1 0 !important;
+  background: transparent !important;
+  font-weight: 600;
+}
+
+.checkout-decision-strip {
+  flex: 0 0 100%;
+  text-align: center;
+  direction: rtl;
+}
+
+.checkout-decision-strip p {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.checkout-decision-strip__line {
+  color: var(--text-secondary);
+}
+
+.checkout-decision-strip__timer {
+  color: #166534;
+  font-weight: 600;
+}
+
+.checkout-decision-strip__hint {
+  color: #b45309;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .checkout-modal-shell .button-group.checkout-buttons-row.modal-actions {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
+}
