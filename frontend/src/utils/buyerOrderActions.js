@@ -1,3 +1,5 @@
+import { withSectionPrefix } from './sectionLabel';
+
 export function isPaidActiveOrder(purchase) {
   const status = String(purchase?.status || '').toLowerCase();
   return status === 'paid' || status === 'completed';
@@ -90,7 +92,7 @@ export function formatPurchaseSectionRow(seat) {
   const section = (seat?.section || seat?.section_legacy || seat?.custom_section_text || '').trim();
   const row = (seat?.row || seat?.row_number || '').trim();
   const parts = [];
-  if (section) parts.push(`גוש ${section}`);
+  if (section) parts.push(withSectionPrefix(section));
   if (row) parts.push(`שורה ${row}`);
   if (parts.length) return parts.join(', ');
   if ((seat?.seat_row || '').trim()) return String(seat.seat_row).trim();

@@ -17,6 +17,7 @@ import { isTicketTaken } from '../utils/ticketAvailability';
 import { isTicketCartLocked } from '../utils/ticketLock';
 import TicketLockCountdown from '../components/TicketLockCountdown';
 import './EventGroupPage.css';
+import { withSectionPrefix } from '../utils/sectionLabel';
 
 const EventGroupPage = () => {
   const buyerFeePercent = useBuyerServiceFeePercent();
@@ -298,9 +299,9 @@ const EventGroupPage = () => {
                                 <span className="ticket-label">מיקום ישיבה:</span>
                                 <span className="ticket-value">
                                   {ticket?.section && ticket?.row 
-                                    ? `גוש ${translateSectionDisplay(ticket.section)}, שורה ${ticket.row}`
+                                    ? `${withSectionPrefix(translateSectionDisplay(ticket.section))}, שורה ${ticket.row}`
                                     : ticket?.section 
-                                      ? `גוש ${translateSectionDisplay(ticket.section)}`
+                                      ? withSectionPrefix(translateSectionDisplay(ticket.section))
                                       : `שורה ${ticket.row}`
                                   }
                                 </span>

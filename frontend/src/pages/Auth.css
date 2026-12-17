@@ -332,3 +332,46 @@
   justify-content: center;
   margin-top: var(--spacing-md);
 }
+
+.form-optional {
+  font-weight: 400;
+  color: var(--tt-slate-500);
+  font-size: 0.85em;
+}
+
+.form-hint {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--tt-slate-500);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.form-hint--submit {
+  margin: 0.6rem 0 0;
+  text-align: center;
+}
+
+.password-field {
+  position: relative;
+}
+
+.form-group .password-field input {
+  padding-inline-end: 4.25rem;
+}
+
+.password-field__toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--primary-blue, var(--tt-blue));
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}

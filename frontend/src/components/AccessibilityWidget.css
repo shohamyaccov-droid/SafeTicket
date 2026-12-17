@@ -186,7 +186,8 @@ html.a11y-no-animations *::after {
 
   body.has-buybar .a11y-widget,
   html:has(.event-mobile-buy-bar) .a11y-widget {
-    bottom: calc(var(--tt-cookie-offset, 0px) + 8.5rem + env(safe-area-inset-bottom, 0px));
+    /* The cookie banner covers the buy bar, so take the taller of the two (not their sum) to stay clear of סינון ומיון. */
+    bottom: calc(max(var(--tt-cookie-offset, 0px), 4.5rem) + 4rem + env(safe-area-inset-bottom, 0px));
   }
 
   .a11y-widget__fab {
@@ -223,6 +224,6 @@ html.tt-scroll-lock .a11y-widget {
 
   body.has-buybar .a11y-widget,
   html:has(.event-mobile-buy-bar) .a11y-widget {
-    bottom: calc(var(--tt-cookie-offset, 0px) + 6.25rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(max(var(--tt-cookie-offset, 0px), 4.5rem) + 1.75rem + env(safe-area-inset-bottom, 0px));
   }
 }

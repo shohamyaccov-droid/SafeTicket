@@ -101,7 +101,7 @@
   /* Push footer + WhatsApp just above the bar. Do not stack a second FAB
      mid-viewport — that covered "סינון ומיון" and purchase rows. */
   body.has-event-mobile-buy-bar .footer {
-    padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(5.75rem + var(--tt-cookie-offset, 0px) + env(safe-area-inset-bottom, 0px));
   }
 
   /* Hide support FAB on the event buy surface so it cannot cover

@@ -15,6 +15,7 @@ import {
 } from '../utils/adminTicketSeating';
 import './AdminReviewModal.css';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { withSectionPrefix } from '../utils/sectionLabel';
 
 const EMPTY_TICKETS = [];
 
@@ -238,7 +239,7 @@ export default function AdminReviewModal({
                   {group.map((row, index) => (
                     <li key={row.id} className="admin-review-seat-row">
                       <span>
-                        כרטיס {index + 1} (#{row.id}): גוש {values.section || '—'} · שורה {values.row || '—'} · כיסא
+                        כרטיס {index + 1} (#{row.id}): {values.section ? withSectionPrefix(values.section) : 'גוש —'} · שורה {values.row || '—'} · כיסא
                       </span>
                       <input
                         type="text"

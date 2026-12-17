@@ -1766,6 +1766,15 @@ const EventDetailsPage = () => {
           <div className="event-details-map-list-stack">
           {/* Static anchor so the mobile recede effect ignores sticky visual offset */}
           <div className="venue-map-sentinel" aria-hidden="true" />
+          <p className="event-mobile-trust-strip" dir="rtl">
+            {heroStartingPrice(event) ? (
+              <>
+                החל מ-<bdi>{heroStartingPrice(event)}</bdi> כולל עמלה
+                <span aria-hidden="true"> · </span>
+              </>
+            ) : null}
+            הכסף נשמר אצלנו עד אחרי האירוע
+          </p>
           {/* Sticky Map Container (Left side in RTL) */}
           <aside className="venue-map-sticky-container" aria-label="מפת אולם">
             <div className="venue-map-recede">

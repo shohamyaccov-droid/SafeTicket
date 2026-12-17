@@ -9,11 +9,12 @@ import {
   sultansPoolSellSectionOptions,
   VENUE_SULTANS_POOL,
 } from './sultansPoolMap';
+import { withSectionPrefix } from './sectionLabel';
 
 const rangeOptions = (start, end) =>
   Array.from({ length: end - start + 1 }, (_, i) => {
     const value = String(start + i);
-    return { value, label: `גוש ${value}`, structured: false };
+    return { value, label: withSectionPrefix(value), structured: false };
   });
 
 const BLOOMFIELD_SECTION_OPTIONS = [
@@ -28,7 +29,7 @@ const BLOOMFIELD_SECTION_OPTIONS = [
 
 const BLOOMFIELD_CONCERT_SECTION_OPTIONS = CONCERT_SECTION_NAMES.map((name) => ({
   value: name,
-  label: `גוש ${name}`,
+  label: withSectionPrefix(name),
   structured: false,
 }));
 

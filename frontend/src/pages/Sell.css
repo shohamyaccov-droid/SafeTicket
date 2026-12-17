@@ -2046,3 +2046,33 @@
 .sell-container .error-message {
   border-radius: var(--tt-r-sm);
 }
+
+.sell-login-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--tt-blue-200);
+  border-radius: var(--tt-r-sm);
+  background: var(--tt-blue-50);
+  color: var(--tt-slate-700);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.sell-login-strip__links {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.sell-login-strip__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.5rem;
+  color: var(--tt-blue);
+  font-weight: 700;
+}

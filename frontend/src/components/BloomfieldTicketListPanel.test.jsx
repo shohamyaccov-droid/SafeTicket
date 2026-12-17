@@ -102,5 +102,6 @@ describe('BloomfieldTicketListPanel buy CTA', () => {
     );
     expect(screen.queryByRole('button', { name: 'לרכישה' })).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(/מישהו בתהליך קנייה\. משתחרר בעוד/);
+    expect(screen.getByText(/הכרטיס נעול לשתי דקות בזמן שמישהו משלם/)).toBeInTheDocument();
   });
 });

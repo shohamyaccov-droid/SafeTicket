@@ -1,11 +1,35 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PageSeo from '../components/PageSeo';
+import { artistAPI } from '../services/api';
 import './NotFoundPage.css';
 
 const NotFoundPage = () => {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
+  const [popularArtists, setPopularArtists] = useState([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await artistAPI.getArtists({ signal: controller.signal, params: { recommended: '1' } });
+        const payload = res?.data;
+        const list = Array.isArray(payload) ? payload : Array.isArray(payload?.results) ? payload.results : [];
+        const chips = list
+          .filter((a) => a && a.name && (a.slug || a.id))
+          .slice(0, 3);
+        if (!cancelled) setPopularArtists(chips);
+      } catch {
+        if (!cancelled) setPopularArtists([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, []);
 
   const submit = (e) => {
     e.preventDefault();
@@ -42,6 +66,16 @@ const NotFoundPage = () => {
             חפש
           </button>
         </form>
+        {popularArtists.length > 0 ? (
+          <nav className="not-found-chips" aria-label="אמנים פופולריים">
+            <span className="not-found-chips__label">אמנים פופולריים:</span>
+            {popularArtists.map((a) => (
+              <Link key={a.id ?? a.slug} to={`/artist/${encodeURIComponent(a.slug || a.id)}`} className="not-found-chip">
+                {a.name}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         <Link to="/" className="not-found-home-link">
           חזרה לעמוד הבית
         </Link>

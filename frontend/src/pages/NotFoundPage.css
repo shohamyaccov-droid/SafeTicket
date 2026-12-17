@@ -117,3 +117,35 @@ main:has(.not-found-page) {
   background: var(--tt-ink);
 }
 .not-found-page { min-height: calc(100vh - 64px); }
+
+.not-found-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+}
+
+.not-found-chips__label {
+  color: var(--tt-blue-200);
+  font-size: 0.875rem;
+}
+
+.not-found-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.not-found-chip:hover {
+  border-color: var(--tt-blue-200);
+  color: var(--tt-blue-200);
+  text-decoration: none;
+}

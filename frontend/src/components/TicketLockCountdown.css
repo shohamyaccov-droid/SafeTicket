@@ -25,3 +25,16 @@
   box-shadow: none;
   border-color: var(--border-color, var(--tt-slate-200));
 }
+
+/* Full-width variant inside a listing card: the notice gets its own row. */
+.ticket-cart-lock-row .ticket-cart-lock-countdown {
+  max-width: none;
+  text-align: start;
+}
+
+.ticket-cart-lock-explain {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--tt-slate-500);
+}

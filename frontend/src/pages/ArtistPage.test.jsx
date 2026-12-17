@@ -70,7 +70,7 @@ describe('ArtistPage', () => {
     expect(artistAPI.getArtistEvents).toHaveBeenCalled();
   });
 
-  it('shows an initial placeholder (no external image) and exactly one waitlist button', async () => {
+  it('shows an initial placeholder (no external image) and exactly one alert button when nothing is in stock', async () => {
     artistAPI.getArtistEvents.mockResolvedValue({
       data: [
         { id: 12, slug: 'sold', name: 'אזל', date: '2099-09-02T20:00:00Z', venue: 'היכל', tickets_count: 0 },
@@ -88,6 +88,8 @@ describe('ArtistPage', () => {
     await screen.findByRole('heading', { level: 1, name: 'כרטיסים לאייל גולן' });
     expect(screen.getByTestId('artist-initial')).toHaveTextContent('א');
     expect(document.querySelector('img[src*="placeholder"]')).toBeNull();
-    expect(screen.getAllByRole('button', { name: /רשימת המתנה/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /קבלו התראה כשיהיו כרטיסים/ })).toHaveLength(1);
+    expect(screen.queryByText(/קנה עכשיו/)).toBeNull();
+    expect(screen.queryByRole('link', { name: /כרטיסים זמינים ל/ })).toBeNull();
   });
 });

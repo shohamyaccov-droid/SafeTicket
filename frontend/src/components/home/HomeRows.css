@@ -33,12 +33,16 @@
   color: var(--hl-acc);
   text-decoration: none;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
 }
 .hr__more:hover { text-decoration: underline; }
 .hr__arrows { display: none; gap: 6px; flex: none; align-self: center; }
 .hr__arw {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

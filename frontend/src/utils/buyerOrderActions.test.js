@@ -74,6 +74,13 @@ describe('buyerOrderActions', () => {
     expect(formatPurchaseSeat(seat)).toBe('7');
   });
 
+  it('does not double the גוש prefix when the section already has it', () => {
+    const seat = purchaseSeatDetails({
+      ticket_details: { section: 'גוש יא', row: '5' },
+    });
+    expect(formatPurchaseSectionRow(seat)).toBe('גוש יא, שורה 5');
+  });
+
   it('keeps processing on step 2 and ready-to-download only on step 3', () => {
     const timeline = timelineForBuyerDisplay(paid, paid.status_timeline);
     expect(timeline.current_label).toBe('מוכן להורדה');
