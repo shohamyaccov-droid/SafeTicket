@@ -198,7 +198,8 @@
   stroke-width: 3.5px;
 }
 
-.venue-map-section:focus-visible {
+.venue-map-section:focus-visible,
+g[role='button']:focus-visible > .venue-map-section {
   stroke: #c9773a;
   stroke-width: 3.5px;
 }
@@ -221,4 +222,9 @@
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* The zone rect draws its own focus ring; drop the browser's box around the <g>. */
+svg g[role='button']:focus {
+  outline: none;
 }

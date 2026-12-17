@@ -9,6 +9,7 @@ import { currencySymbol, formatListingAmountForCurrency } from '../utils/priceFo
 import {
   MAP_TAKEN_BUBBLE_LABEL,
   MAP_TIER_FILLS,
+  MAP_TIER_LABEL_COLORS,
   computePriceTiers,
   getPriceTier,
   cheapestPrice,
@@ -188,7 +189,10 @@ export default function GenericVenueMap({
                   y={labelCy - (lines.length - 1) * fontSize * 0.6}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fill="#1f2937"
+                  fill={hasTickets ? MAP_TIER_LABEL_COLORS[tier] || '#0b1a4a' : '#475569'}
+                  stroke={hasTickets ? undefined : '#ffffff'}
+                  strokeWidth={hasTickets ? undefined : 3}
+                  paintOrder="stroke"
                   fontSize={fontSize}
                   fontWeight="700"
                   pointerEvents="none"
