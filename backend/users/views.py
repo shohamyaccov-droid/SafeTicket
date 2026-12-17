@@ -5863,7 +5863,7 @@ def admin_transactions(request):
 def admin_cancel_order(request, order_id):
     """
     Admin: cancel an order, release inventory / escrow holds.
-    Optional JSON body: { "fraud": true } → mark tickets rejected instead of re-listing active.
+    Paid orders keep their tickets off the market (rejected); the buyer still holds the file.
     """
     if not _admin_staff_or_superuser(request):
         return Response(
@@ -5913,7 +5913,8 @@ def admin_cancel_order(request, order_id):
                 if order.ticket_id:
                     ids.append(int(order.ticket_id))
                 ids = sorted(set(ids))
-                target = 'rejected' if fraud else 'active'
+                # The buyer still holds the ticket file until refunded: never relist it.
+                target = 'rejected'
                 for tid in ids:
                     t = Ticket.objects.select_for_update().filter(pk=tid).first()
                     if not t:
@@ -5970,6 +5971,10 @@ def admin_cancel_order(request, order_id):
                         except DjangoValidationError:
                             clawback = f'{CLAWBACK_MARKER} payout={payout.pk} reversal_failed'
                             extra_message = ' Seller wallet reversal failed: manual clawback required.'
+                    payout.refresh_from_db()
+                from users.payments import _release_refunded_order_promos
+
+                _release_refunded_order_promos(order, payout)
 
             elif order.status == 'pending':
                 pass
