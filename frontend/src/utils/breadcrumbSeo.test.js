@@ -16,4 +16,13 @@ describe('buildBreadcrumbJsonLd', () => {
     });
     expect(data.itemListElement[2].item).toBe('https://www.tradetix.co.il/event/eyal-golan-2026-08-29');
   });
+
+  it('always emits production-origin URLs, even for staging absolute URLs', () => {
+    const data = buildBreadcrumbJsonLd([
+      { name: 'בית', url: 'https://safeticket-web.onrender.com/' },
+      { name: 'אירוע', path: 'event/x' },
+    ]);
+    expect(data.itemListElement[0].item).toBe('https://www.tradetix.co.il/');
+    expect(data.itemListElement[1].item).toBe('https://www.tradetix.co.il/event/x');
+  });
 });

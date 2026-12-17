@@ -58,7 +58,7 @@ export function optimizeCloudinaryDeliveryUrl(url) {
  * Relative media paths are prefixed with the API origin. Unsigned Cloudinary
  * delivery URLs get `f_auto,q_auto` so mobile clients receive compressed assets.
  */
-export const getFullImageUrl = (url, _opts = {}) => {
+export const getFullImageUrl = (url) => {
   if (url == null || url === 'undefined' || url === 'null' || typeof url === 'object') return null;
   const strUrl = String(url).trim();
   if (!strUrl || strUrl === 'undefined' || strUrl === 'null') return null;

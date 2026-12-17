@@ -56,7 +56,6 @@ const w3i = w2o + 2 * G_T23;
 const h3i = h2o + 2 * G_T23;
 const r3i = r2o + G_T23;
 const xL3i = CX - w3i / 2;
-const xR3i = CX + w3i / 2;
 const yT3i = CY - h3i / 2;
 const yB3i = CY + h3i / 2;
 

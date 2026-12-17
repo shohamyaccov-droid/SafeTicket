@@ -329,20 +329,3 @@ export const calculateBaseAmount = (unitPrice, quantity) => {
   return parseFloat(baseAmount.toFixed(2)).toFixed(2);
 };
 
-export const calculateServiceFee = (baseAmount, serviceFeePercent = BUYER_SERVICE_FEE_PERCENT) => {
-  const amountStr = typeof baseAmount === 'string' ? baseAmount : String(baseAmount);
-  const amount = parseFloat(amountStr);
-
-  if (isNaN(amount) || amount <= 0) {
-    return '0.00';
-  }
-
-  const { serviceFee } = buyerChargeFromBase(amount);
-  return serviceFee.toFixed(2);
-};
-
-export const calculateTotalWithFee = (unitPrice, quantity, serviceFeePercent = BUYER_SERVICE_FEE_PERCENT) => {
-  const baseAmount = calculateBaseAmount(unitPrice, quantity);
-  const { totalAmount } = buyerChargeFromBase(parseFloat(baseAmount));
-  return totalAmount.toFixed(2);
-};
