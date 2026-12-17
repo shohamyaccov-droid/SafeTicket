@@ -1,5 +1,13 @@
 import { describe, expect, it, beforeEach, vi, afterEach } from 'vitest';
+import { COOKIE_CONSENT_KEY } from '../config/legalConfig';
 import { isGa4ProductionHost, initGa4, trackGa4Pageview, trackGa4Event, pushDataLayerEvent, _resetGa4ForTests } from './ga4.js';
+
+
+// These tests exercise tracking code paths, so opt in to non-essential cookies
+// (the global test setup defaults to essential_only to block real tracking).
+beforeEach(() => {
+  localStorage.setItem(COOKIE_CONSENT_KEY, 'accepted');
+});
 
 describe('GA4 production host gate', () => {
   beforeEach(() => {
