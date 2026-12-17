@@ -1124,6 +1124,13 @@ const CheckoutModal = ({ ticket, ticketGroup, user, quantity: initialQuantity = 
         };
         if (!user && guestForm?.email?.trim()) {
           initPayload.guest_email = guestForm.email.trim();
+          // Server requires proof of order ownership (tokens come from the checkout response).
+          if (pendingOrder?.guest_order_token) {
+            initPayload.guest_order_token = String(pendingOrder.guest_order_token);
+          }
+          if (pendingOrder?.payment_confirm_token) {
+            initPayload.payment_confirm_token = String(pendingOrder.payment_confirm_token);
+          }
           try {
             sessionStorage.setItem('payme_checkout_guest_email', initPayload.guest_email);
           } catch {

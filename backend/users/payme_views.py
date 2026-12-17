@@ -50,7 +50,7 @@ from .payments import (
     webhook_success_requires_reclaim,
 )
 from .shabbat import shabbat_forbidden_response
-from .throttles import PaymeWebhookScopedThrottle
+from .throttles import CheckoutMutationScopedThrottle, PaymeWebhookScopedThrottle
 
 logger = logging.getLogger(__name__)
 
@@ -1007,6 +1007,7 @@ def _allowed_return_url(url: str) -> str:
 @csrf_exempt
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([CheckoutMutationScopedThrottle])
 def payme_init_checkout(request):
     """
     Create Payme hosted session for an existing pending_payment order.
@@ -1039,6 +1040,12 @@ def payme_init_checkout(request):
         body_email = (request.data.get('guest_email') or '').strip().lower()
         order_email = (order.guest_email or '').strip().lower()
         if not body_email or body_email != order_email:
+            return Response({'error': 'guest_email must match this order.'}, status=status.HTTP_403_FORBIDDEN)
+        # Email alone is not a secret: also require the guest_order_token / payment_confirm_token
+        # issued in the checkout response (same proof cancel_pending_payment uses).
+        from .views import _guest_proves_pending_order_ownership
+
+        if not _guest_proves_pending_order_ownership(request, order):
             return Response({'error': 'guest_email must match this order.'}, status=status.HTTP_403_FORBIDDEN)
 
     # Server-authoritative window: set once at checkout, never extended by re-init.
