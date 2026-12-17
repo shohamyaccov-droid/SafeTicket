@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { DEFAULT_BUYER_FEE_PERCENT } from '../config/legalConfig';
 import { useAuth } from '../context/AuthContext';
 import { ticketAPI, eventAPI, artistAPI, eventRequestAPI } from '../services/api';
 import { createListFetchAbort } from '../utils/listFetch';
@@ -127,6 +128,13 @@ function formatEventDropdownLabel(event) {
   ).trim();
   return [dateStr, venue, artist].filter(Boolean).join(' | ');
 }
+
+/** Mirrors the wizard tabs: האירוע / מחיר והעלאה / חשבון. */
+const SELL_WIZARD_EXPLAINER = [
+  { name: 'בוחרים אירוע', text: 'בוחרים את ההופעה ואת מקום הישיבה של הכרטיס.' },
+  { name: 'מחיר והעלאת הכרטיס', text: 'קובעים מחיר (עד המחיר המקורי של הכרטיס) ומעלים את קובץ הכרטיס.' },
+  { name: 'חשבון ואימות', text: 'מתחברים או נרשמים עם טלפון ואימייל פעילים, ומפרסמים.' },
+];
 
 const SELL_DRAFT_STORAGE_KEY = 'safeticket_sell_listing_draft_v1';
 
@@ -1475,6 +1483,15 @@ const Sell = () => {
         }}
       >
       <div className="listing-card sell-form-compact sell-listing-card--mobile-cta">
+        {!user ? (
+          <p className="sell-login-strip" role="note">
+            <span>כדי לפרסם תצטרכו להתחבר בסוף. פרטי האירוע והמחיר נשמרים (את קובץ הכרטיס יש לבחור מחדש אם עוזבים את הדף).</span>
+            <span className="sell-login-strip__links">
+              <Link to="/login">התחברות</Link>
+              <Link to="/register">הרשמה</Link>
+            </span>
+          </p>
+        ) : null}
         <aside
           className="sell-trust-strip rounded-xl border border-green-300 bg-green-100 px-3 py-3 sm:px-4 sm:py-3.5"
           aria-label="יתרונות למוכרים"
@@ -1487,7 +1504,7 @@ const Sell = () => {
                   <path d="M8 12.5L10.5 15L16 9.5" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </span>
-              <span>0% עמלה למוכרים</span>
+              <span>0% עמלה למוכר · הקונה משלם דמי שירות של {DEFAULT_BUYER_FEE_PERCENT}%</span>
             </li>
             <li className="sell-trust-strip__item text-base font-bold sm:text-lg">
               <span className="sell-trust-strip__icon" aria-hidden="true">
@@ -1514,7 +1531,7 @@ const Sell = () => {
           <section className="sell-howto" aria-labelledby="sell-howto-heading">
             <h2 id="sell-howto-heading">איך למכור כרטיס ב-3 צעדים</h2>
             <ol className="sell-howto-row">
-              {HOW_TO_SELL.steps.map((step, index) => (
+              {SELL_WIZARD_EXPLAINER.map((step, index) => (
                 <li key={step.name} className="sell-howto-step">
                   <span className="sell-howto-step__num" aria-hidden="true">{index + 1}</span>
                   <details className="sell-howto-step__details">
