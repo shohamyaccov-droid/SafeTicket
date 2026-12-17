@@ -74,7 +74,7 @@ html.tt-scroll-lock .floating-whatsapp {
 
   body.has-buybar .floating-whatsapp,
   html:has(.event-mobile-buy-bar) .floating-whatsapp {
-    bottom: calc(var(--tt-cookie-offset, 0px) + 5rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(max(var(--tt-cookie-offset, 0px), 4.5rem) + 0.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .floating-whatsapp svg {
