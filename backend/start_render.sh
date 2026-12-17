@@ -62,8 +62,7 @@ print(f'[start_render] DB engine={engine} host={host} name={name} order_count={O
 echo "[start_render] Idempotent production seed (skips if DB unavailable)..."
 python seed_production.py
 
-echo "[start_render] Client catalog (exact 7 artists, no images, prune extras)..."
-python manage.py seed_client_catalog || true
+# seed_client_catalog removed from boot: it deletes every artist/event not on its fixed list.
 
 echo "[start_render] Deactivate demo coupon AFFILIATE5 (no longer offered)..."
 python manage.py deactivate_affiliate5_coupon || true

@@ -15,6 +15,5 @@ echo "backend/build_render.sh: repo-root build_render.sh missing; migrate and co
 cd "$HERE"
 pip install -r requirements.txt
 python manage.py migrate --noinput
-python manage.py seed_client_catalog
 python manage.py collectstatic --noinput
 echo "backend/build_render.sh finished OK"

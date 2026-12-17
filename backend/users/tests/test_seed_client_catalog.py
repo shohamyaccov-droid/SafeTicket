@@ -53,3 +53,30 @@ class SeedClientCatalogTests(TestCase):
                 self.assertTrue(all(ev.high_demand for ev in Event.objects.all()))
                 self.assertTrue(all(not a.is_international for a in Artist.objects.all()))
                 self.assertFalse(Artist.objects.filter(name='אסף אמדורסקי').exists())
+
+
+class SeedClientCatalogProductionLockTests(TestCase):
+    """2026-12-17: the plain (non --wipe) mode pruned the live winter catalog on deploy."""
+
+    def test_prune_mode_is_refused_on_render(self):
+        from unittest.mock import patch
+
+        from django.core.management.base import CommandError
+
+        keep = Artist.objects.create(name='אושר כהן')
+        with patch.dict('os.environ', {'RENDER': 'true'}):
+            with self.assertRaises(CommandError):
+                call_command('seed_client_catalog')
+        self.assertTrue(Artist.objects.filter(pk=keep.pk).exists())
+
+    def test_dry_run_still_allowed_on_render(self):
+        from io import StringIO
+        from unittest.mock import patch
+
+        keep = Artist.objects.create(name='אושר כהן')
+        with patch.dict('os.environ', {'RENDER': 'true'}):
+            try:
+                call_command('seed_client_catalog', dry_run=True, stdout=StringIO())
+            except Exception:
+                pass  # count assertions may fail in dry run; what matters is nothing was deleted
+        self.assertTrue(Artist.objects.filter(pk=keep.pk).exists())

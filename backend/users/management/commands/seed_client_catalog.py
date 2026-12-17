@@ -148,9 +148,10 @@ class Command(BaseCommand):
         dry_run = options['dry_run']
         wipe = options['wipe']
 
-        if wipe and not dry_run:
+        if not dry_run:
+            # Both modes delete data (prune extras / wipe): never on production.
             try:
-                refuse_destructive('seed_client_catalog --wipe')
+                refuse_destructive('seed_client_catalog --wipe' if wipe else 'seed_client_catalog')
             except Exception as exc:
                 raise CommandError(str(exc)) from exc
 

@@ -59,8 +59,8 @@ python manage.py migrate --noinput
 # (password hashes and payout details). Production data is persistent Postgres.
 echo "build_render.sh: skipping JSON restore (latest_critical_backup.json is not part of the deploy)."
 
-# SEED: Approved 2026 catalog only (no images).
-python manage.py seed_client_catalog
+# Never run seed_client_catalog on deploy: it prunes every artist/event not on its
+# fixed 2026 list (this wiped the live winter catalog on 2026-12-17).
 python manage.py collectstatic --noinput
 
 echo "build_render.sh finished OK"
