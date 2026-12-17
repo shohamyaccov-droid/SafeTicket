@@ -1498,6 +1498,11 @@ def reconcile_pending_payme_order_via_api(order):
             amount_reason,
             getattr(order, 'total_amount', None),
         )
+        if amount_reason == 'payme_amount_mismatch':
+            _record_late_payment_needs_refund(
+                int(order.pk), f'amount_mismatch: {amount_reason}', source='payme_status_poll'
+            )
+            order.refresh_from_db()
         return order
 
     idem_key = build_payme_webhook_idempotency_key(order, {'payme_sale_id': txn})

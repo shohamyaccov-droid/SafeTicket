@@ -34,6 +34,7 @@ from .payments import (
     order_payme_sale_ids,
     build_payme_webhook_idempotency_key,
     _extract_payme_status_raw,
+    _record_late_payment_needs_refund,
     extract_payme_raw_sign_fields,
     finalize_payme_webhook_once,
     log_payme,
@@ -736,6 +737,12 @@ def payme_webhook(request):
                 order_id=order_id,
                 payload={'reason': amount_reason},
             )
+            if amount_reason == 'payme_amount_mismatch':
+                # PayMe says the sale succeeded but for a different amount: buyer paid, so
+                # flag for manual refund and alert staff instead of failing silently.
+                _record_late_payment_needs_refund(
+                    int(order.pk), f'amount_mismatch: {amount_reason}', source='payme_webhook'
+                )
             return Response(
                 {'received': True, 'finalized': False, 'reason': amount_reason},
                 status=status.HTTP_200_OK,

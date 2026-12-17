@@ -52,3 +52,32 @@ class B1PricingFrozenAtFinalizeTests(_Base):
         self.assertEqual(self.order.final_negotiated_price, final_before)
         self.assertEqual(self.order.total_paid_by_buyer, Decimal('115.00'))
         self.assertIn(self.order.payout_status, ('locked', 'eligible'))
+
+
+class B2AmountMismatchTests(_Base):
+    def setUp(self):
+        super().setUp()
+        Order.objects.filter(pk=self.order.pk).update(
+            payme_transaction_id='W1-SALE-1', payme_status='initialized',
+            total_paid_by_buyer=Decimal('115.00'),
+        )
+        self.order.refresh_from_db()
+
+    def test_status_poll_amount_mismatch_flags_needs_refund_and_alerts(self):
+        from unittest.mock import patch
+
+        from users.payments import reconcile_pending_payme_order_via_api
+
+        confirmed = {
+            'ok': True, 'found': True, 'status': 'success',
+            'raw': {'sale_status': 'completed', 'sale_price': 100},
+        }
+        with patch('services.payme_service.confirm_payme_sale_status', return_value=confirmed), \
+                patch('users.notifications.notify_late_payment_needs_refund') as notify:
+            reconcile_pending_payme_order_via_api(self.order)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, 'needs_refund')
+        self.assertIn('amount_mismatch', self.order.needs_refund_reason)
+        notify.assert_called_once()
+        self.ticket.refresh_from_db()
+        self.assertNotEqual(self.ticket.status, 'active')
