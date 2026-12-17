@@ -83,6 +83,21 @@ class AdminCancelOrderTests(_Base):
         self.assertEqual(UserWallet.objects.get(user=self.seller).locked_balance, Decimal('0.00'))
         self.assertEqual(resp.data['order']['status'], 'needs_refund')
 
+    def test_paid_order_cancel_does_not_relist_ticket_and_releases_coupon(self):
+        from unittest.mock import patch
+
+        order = self._paid_order(self.event)
+        ensure_seller_payout_for_order(order)
+        with patch('users.payments._release_refunded_order_promos', return_value='') as promos:
+            resp = self._cancel(order)
+        self.assertEqual(resp.status_code, 200, resp.data)
+        promos.assert_called_once()
+        order.refresh_from_db()
+        ticket = Ticket.objects.get(pk=order.ticket_id)
+        self.assertNotEqual(ticket.status, 'active')
+        self.assertEqual(ticket.status, 'rejected')
+        self.assertEqual(ticket.available_quantity, 0)
+
     def test_transferred_payout_marks_clawback(self):
         event = self._event(past=True)
         order = self._paid_order(event, eligible=True)

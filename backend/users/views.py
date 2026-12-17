@@ -335,9 +335,35 @@ def _maybe_claim_coupon_on_order(order, *, coupon_code, user=None, guest_email='
         raise ValueError(f'coupon:{exc.code}:{exc.message}') from exc
 
 
-def _apply_order_pricing_fields(order, negotiated_offer, ticket, order_quantity):
-    """Persist breakdown after order row exists (create_order / guest_checkout)."""
+def _mask_email_for_log(email):
+    """a***@example.com — keeps logs useful without storing the full address."""
+    local, sep, domain = str(email or '').partition('@')
+    if not sep:
+        return '<redacted>'
+    return f'{local[:1]}***@{domain}'
+
+
+def _apply_order_pricing_fields(order, negotiated_offer, ticket, order_quantity, *, preserve_existing=False):
+    """Persist breakdown after order row exists (create_order / guest_checkout).
+
+    ``preserve_existing`` (used at finalize): when the order already carries the pricing
+    fixed at creation, keep it (the live ticket price may have changed since the buyer was
+    quoted) and only refresh payout eligibility.
+    """
     from users.currency import iso4217_for_ticket_listing
+
+    if (
+        preserve_existing
+        and order.final_negotiated_price is not None
+        and order.net_seller_revenue is not None
+    ):
+        ped = compute_payout_eligible_date(ticket)
+        order.payout_eligible_date = ped
+        order.payout_status = 'locked'
+        if ped is not None and timezone.now() > ped:
+            order.payout_status = 'eligible'
+        order.save(update_fields=['payout_eligible_date', 'payout_status', 'updated_at'])
+        return
 
     breakdown = compute_order_price_breakdown(
         order.total_amount,
@@ -3283,7 +3309,9 @@ def confirm_order_payment(request, order_id):
             order.status = 'paid'
             order.payment_confirm_token = None
             order.save(update_fields=['status', 'payment_confirm_token', 'updated_at'])
-            _apply_order_pricing_fields(order, negotiated_offer, ticket_ref, order.quantity)
+            _apply_order_pricing_fields(
+                order, negotiated_offer, ticket_ref, order.quantity, preserve_existing=True
+            )
             from users.coupons import finalize_coupon_redemption
 
             finalize_coupon_redemption(order)
@@ -4925,7 +4953,11 @@ class TicketViewSet(viewsets.ModelViewSet):
                     if request.user.is_authenticated:
                         logger.info('Ticket %s reservation released by user %s', t.id, request.user.id)
                     else:
-                        logger.info('Ticket %s reservation released by guest email %s', t.id, guest_email)
+                        logger.info(
+                            'Ticket %s reservation released by guest email %s',
+                            t.id,
+                            _mask_email_for_log(guest_email),
+                        )
                     t.status = 'active'
                     clear_cart_hold_fields(t)
                     t.save(
@@ -5867,7 +5899,7 @@ def admin_transactions(request):
 def admin_cancel_order(request, order_id):
     """
     Admin: cancel an order, release inventory / escrow holds.
-    Optional JSON body: { "fraud": true } → mark tickets rejected instead of re-listing active.
+    Paid orders keep their tickets off the market (rejected); the buyer still holds the file.
     """
     if not _admin_staff_or_superuser(request):
         return Response(
@@ -5917,7 +5949,8 @@ def admin_cancel_order(request, order_id):
                 if order.ticket_id:
                     ids.append(int(order.ticket_id))
                 ids = sorted(set(ids))
-                target = 'rejected' if fraud else 'active'
+                # The buyer still holds the ticket file until refunded: never relist it.
+                target = 'rejected'
                 for tid in ids:
                     t = Ticket.objects.select_for_update().filter(pk=tid).first()
                     if not t:
@@ -5974,6 +6007,10 @@ def admin_cancel_order(request, order_id):
                         except DjangoValidationError:
                             clawback = f'{CLAWBACK_MARKER} payout={payout.pk} reversal_failed'
                             extra_message = ' Seller wallet reversal failed: manual clawback required.'
+                    payout.refresh_from_db()
+                from users.payments import _release_refunded_order_promos
+
+                _release_refunded_order_promos(order, payout)
 
             elif order.status == 'pending':
                 pass

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -33,6 +34,7 @@ PAYME_COMPLETED_STATUS_TOKENS = (
 # Explicit failure tokens from PayMe webhook / status fields — only then may we cancel a sale-id order.
 PAYME_FAILED_STATUS_TOKENS = (
     'fail',
+    'failure',
     'failed',
     'declined',
     'error',
@@ -54,11 +56,16 @@ class AbandonedOrderCleanupResult:
     skipped_payme_sale_pending: int = 0
 
 
+def _has_status_token(status: str, tokens: tuple[str, ...]) -> bool:
+    """Whole-token match: 'unauthorized' must not match 'authorized', 'incomplete' not 'completed'."""
+    return any(re.search(rf'(?<![a-z0-9]){re.escape(token)}(?![a-z0-9])', status) for token in tokens)
+
+
 def payme_status_looks_completed(raw_status: str | None) -> bool:
-    status = (raw_status or '').strip().lower()
+    status = (raw_status or '').strip().lower().replace('-', '_')
     if not status or payme_status_looks_failed(status):
         return False
-    return any(token in status for token in PAYME_COMPLETED_STATUS_TOKENS)
+    return _has_status_token(status, PAYME_COMPLETED_STATUS_TOKENS)
 
 
 def payme_status_looks_failed(raw_status: str | None) -> bool:
@@ -67,7 +74,7 @@ def payme_status_looks_failed(raw_status: str | None) -> bool:
         return False
     # Whole-segment match avoids 'authorized' containing nothing from fail list;
     # 'cancel' would false-positive inside unrelated strings — use explicit tokens.
-    return any(token in status for token in PAYME_FAILED_STATUS_TOKENS)
+    return _has_status_token(status, PAYME_FAILED_STATUS_TOKENS)
 
 
 def payme_sale_explicitly_failed(order: Order) -> bool:

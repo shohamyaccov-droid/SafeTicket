@@ -209,5 +209,6 @@ class PayMeAmountMismatchTests(TestCase):
         self.assertFalse(response.data.get('finalized'))
         self.assertEqual(response.data.get('reason'), 'payme_amount_mismatch')
         order.refresh_from_db()
-        self.assertEqual(order.status, 'pending_payment')
+        self.assertEqual(order.status, 'needs_refund')
+        self.assertIn('amount_mismatch', order.needs_refund_reason)
         self.assertNotEqual(order.status, 'paid')

@@ -245,6 +245,7 @@ class CheckoutAuthSafariDesktopScenariosTests(TestCase):
                 {
                     'order_id': create.data['id'],
                     'guest_email': guest_email,
+                    'guest_order_token': create.data['guest_order_token'],
                     'success_url': 'https://example.test/ok',
                     'failure_url': 'https://example.test/fail',
                 },

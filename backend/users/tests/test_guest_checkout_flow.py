@@ -95,6 +95,7 @@ class GuestCheckoutFlowTests(TestCase):
             {
                 'order_id': order.id,
                 'guest_email': guest_email,
+                'guest_order_token': create_res.data['guest_order_token'],
                 'success_url': 'https://example.test/checkout/payme/success',
                 'failure_url': 'https://example.test/checkout/payme/failure',
             },
@@ -103,5 +104,33 @@ class GuestCheckoutFlowTests(TestCase):
 
         self.assertEqual(init_res.status_code, 200, init_res.data)
         self.assertEqual(init_res.data['redirect_url'], 'https://testpay.payme.io/hosted/guest-checkout')
+
+        # Email alone (no token) must not authorize init for a guest order.
+        no_token = self.client.post(
+            '/api/users/payments/payme/init/',
+            {
+                'order_id': order.id,
+                'guest_email': guest_email,
+                'success_url': 'https://example.test/checkout/payme/success',
+                'failure_url': 'https://example.test/checkout/payme/failure',
+            },
+            format='json',
+        )
+        self.assertEqual(no_token.status_code, 403, no_token.data)
+        # payment_confirm_token from the same response is accepted as alternative proof.
+        confirm_tok = create_res.data.get('payment_confirm_token')
+        self.assertTrue(confirm_tok)
+        by_confirm = self.client.post(
+            '/api/users/payments/payme/init/',
+            {
+                'order_id': order.id,
+                'guest_email': guest_email,
+                'payment_confirm_token': confirm_tok,
+                'success_url': 'https://example.test/checkout/payme/success',
+                'failure_url': 'https://example.test/checkout/payme/failure',
+            },
+            format='json',
+        )
+        self.assertEqual(by_confirm.status_code, 200, by_confirm.data)
         order.refresh_from_db()
         self.assertEqual(order.payme_transaction_id, 'payme_guest_txn_001')

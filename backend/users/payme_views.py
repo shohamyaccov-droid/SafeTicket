@@ -34,6 +34,8 @@ from .payments import (
     order_payme_sale_ids,
     build_payme_webhook_idempotency_key,
     _extract_payme_status_raw,
+    _record_late_payment_needs_refund,
+    _sanitize_payme_log_payload,
     extract_payme_raw_sign_fields,
     finalize_payme_webhook_once,
     log_payme,
@@ -48,7 +50,7 @@ from .payments import (
     webhook_success_requires_reclaim,
 )
 from .shabbat import shabbat_forbidden_response
-from .throttles import PaymeWebhookScopedThrottle
+from .throttles import CheckoutMutationScopedThrottle, PaymeWebhookScopedThrottle
 
 logger = logging.getLogger(__name__)
 
@@ -315,7 +317,12 @@ def _payme_ids_for_api_confirm(payload: dict[str, Any], order: Order) -> tuple[s
 
 
 def _log_payme_webhook_rejection(reason: str, *, order_id: int | None = None, payload: dict[str, Any] | None = None):
-    logger.warning('PayMe webhook rejection reason: %s order_id=%s payload=%s', reason, order_id, payload)
+    logger.warning(
+        'PayMe webhook rejection reason: %s order_id=%s payload=%s',
+        reason,
+        order_id,
+        _sanitize_payme_log_payload(payload),
+    )
     log_payme('webhook_rejected', order_id=order_id, payload={'reason': reason, 'payload': payload or {}})
 
 
@@ -527,7 +534,7 @@ def payme_webhook(request):
                 'PayMe webhook verify/normalize crashed order_id=%s: %s payload=%s',
                 order_id,
                 verify_exc,
-                payload,
+                _sanitize_payme_log_payload(payload),
             )
             outcome['error_message'] = 'verify_exception'
             _log_payme_webhook_rejection(
@@ -736,6 +743,12 @@ def payme_webhook(request):
                 order_id=order_id,
                 payload={'reason': amount_reason},
             )
+            if amount_reason == 'payme_amount_mismatch':
+                # PayMe says the sale succeeded but for a different amount: buyer paid, so
+                # flag for manual refund and alert staff instead of failing silently.
+                _record_late_payment_needs_refund(
+                    int(order.pk), f'amount_mismatch: {amount_reason}', source='payme_webhook'
+                )
             return Response(
                 {'received': True, 'finalized': False, 'reason': amount_reason},
                 status=status.HTTP_200_OK,
@@ -760,7 +773,12 @@ def payme_webhook(request):
 
         idem_key = build_payme_webhook_idempotency_key(order, payload)
         sale_for_key = str(sale_for_confirm or txn_for_confirm or order.payme_transaction_id or '')[:128]
-        for attempt in range(8):
+        # Never stamp 'success' over a refunded / needs_refund order (it would hide the refund).
+        write_status = (
+            order.status in ('pending_payment', 'paid', 'completed')
+            or webhook_success_requires_reclaim(order.status)
+        )
+        for attempt in range(8 if write_status else 0):
             try:
                 order.payme_status = norm
                 order.save(update_fields=['payme_status', 'updated_at'])
@@ -860,7 +878,8 @@ def payme_webhook(request):
             )
 
         update_fields = ['payme_status', 'updated_at']
-        order.payme_status = norm or payload.get('status') or 'unknown'
+        if write_status:
+            order.payme_status = norm or payload.get('status') or 'unknown'
         # Keep the init-time sale id stable; Apple Pay may send a different TRAN first.
         if tid and tid != payme_ref and payme_ref and tid in possible_payme_refs:
             logger.info(
@@ -942,7 +961,7 @@ def payme_webhook(request):
             'PayMe webhook failed unexpectedly: %s order_id=%s payload=%s',
             exc,
             order_id,
-            payload,
+            _sanitize_payme_log_payload(payload),
         )
         _log_payme_webhook_rejection(
             'unexpected_exception',
@@ -959,9 +978,36 @@ def payme_webhook(request):
         )
 
 
+def _allowed_return_url(url: str) -> str:
+    """Return ``url`` only if it is https (http for localhost in DEBUG) on an allowed frontend origin."""
+    from urllib.parse import urlsplit
+
+    url = (url or '').strip()
+    if not url:
+        return ''
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+        port = parts.port
+    except ValueError:
+        return ''
+    if not host or parts.username or parts.password:
+        return ''
+    allowed = {str(o).strip().rstrip('/').lower() for o in getattr(settings, 'CORS_ALLOWED_ORIGINS', []) or []}
+    fe = (getattr(settings, 'FRONTEND_ORIGIN', '') or '').strip().rstrip('/').lower()
+    if fe:
+        allowed.add(fe)
+    origin = f'{parts.scheme}://{host}' + (f':{port}' if port else '')
+    if parts.scheme == 'https' or (settings.DEBUG and parts.scheme == 'http' and host in ('localhost', '127.0.0.1')):
+        if origin.lower() in allowed:
+            return url
+    return ''
+
+
 @csrf_exempt
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([CheckoutMutationScopedThrottle])
 def payme_init_checkout(request):
     """
     Create Payme hosted session for an existing pending_payment order.
@@ -994,6 +1040,12 @@ def payme_init_checkout(request):
         body_email = (request.data.get('guest_email') or '').strip().lower()
         order_email = (order.guest_email or '').strip().lower()
         if not body_email or body_email != order_email:
+            return Response({'error': 'guest_email must match this order.'}, status=status.HTTP_403_FORBIDDEN)
+        # Email alone is not a secret: also require the guest_order_token / payment_confirm_token
+        # issued in the checkout response (same proof cancel_pending_payment uses).
+        from .views import _guest_proves_pending_order_ownership
+
+        if not _guest_proves_pending_order_ownership(request, order):
             return Response({'error': 'guest_email must match this order.'}, status=status.HTTP_403_FORBIDDEN)
 
     # Server-authoritative window: set once at checkout, never extended by re-init.
@@ -1114,6 +1166,10 @@ def payme_init_checkout(request):
     if not success_url or not failure_url:
         return Response({'error': 'success_url and failure_url required'}, status=status.HTTP_400_BAD_REQUEST)
 
+    # Only same-origin (frontend) redirect targets; anything else falls back to defaults.
+    success_url = _allowed_return_url(success_url)
+    failure_url = _allowed_return_url(failure_url)
+
     try:
         result = generate_payme_sale_for_order(
             order,
@@ -1166,16 +1222,18 @@ def payme_init_checkout(request):
 
     # Re-init creates a NEW sale; keep the old one on this order so paying the first
     # PayMe tab still matches (exact id, this order only) instead of being dropped.
-    previous_ids = list(order.payme_previous_sale_ids or [])
-    old_sale = (order.payme_transaction_id or '').strip()
-    if old_sale and old_sale != p_tid and old_sale not in previous_ids:
-        previous_ids.append(old_sale)
-    order.payme_transaction_id = p_tid
-    order.payme_previous_sale_ids = previous_ids or None
-    order.payme_status = 'initialized'
+    # Merge against the locked row so a concurrent init cannot lose a sale id.
     try:
         with transaction.atomic():
-            order.save(
+            locked = Order.objects.select_for_update().get(pk=order.pk)
+            previous_ids = list(locked.payme_previous_sale_ids or [])
+            old_sale = (locked.payme_transaction_id or '').strip()
+            if old_sale and old_sale != p_tid and old_sale not in previous_ids:
+                previous_ids.append(old_sale)
+            locked.payme_transaction_id = p_tid
+            locked.payme_previous_sale_ids = previous_ids or None
+            locked.payme_status = 'initialized'
+            locked.save(
                 update_fields=[
                     'payme_transaction_id',
                     'payme_previous_sale_ids',
@@ -1183,6 +1241,9 @@ def payme_init_checkout(request):
                     'updated_at',
                 ]
             )
+        order.payme_transaction_id = locked.payme_transaction_id
+        order.payme_previous_sale_ids = locked.payme_previous_sale_ids
+        order.payme_status = locked.payme_status
     except IntegrityError:
         # The sale id is already bound to a different order (unique constraint): never share it.
         log_payme('init_duplicate_transaction_id', order_id=oid, response={'transaction_id': p_tid})
