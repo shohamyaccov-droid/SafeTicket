@@ -22,6 +22,12 @@
 
 .buyer-refund-orders__item {
   display: flex;
+  flex-direction: row;
+  text-align: start;
+  background: var(--bg-card, #fff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-sm, 10px);
+  box-shadow: var(--tt-shadow-sm, none);
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
@@ -88,13 +94,17 @@
   text-decoration: none;
 }
 
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   .buyer-refund-orders__item {
     flex-wrap: wrap;
   }
 
+  .buyer-refund-orders__text {
+    flex: 1 1 calc(100% - 60px);
+  }
+
   .buyer-refund-orders__status {
-    max-width: 100%;
+    max-width: calc(100% - 48px);
     margin-inline-start: 48px;
   }
 }

@@ -23,7 +23,7 @@ export default function BuyerRefundOrders({ orders }) {
           const statusText = buyerRefundStatusText(order.status, order.refund_reason);
           const done = order.status === 'refunded';
           return (
-            <li key={order.id} className="buyer-refund-orders__item purchase-card enterprise-card">
+            <li key={order.id} className="buyer-refund-orders__item">
               <div className="buyer-refund-orders__thumb">
                 {order.event_image_url ? (
                   <img
