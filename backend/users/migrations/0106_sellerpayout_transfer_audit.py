@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("users", "0103_perf_indexes"),
+        ("users", "0105_order_buyer_reminder_sent_at"),
     ]
 
     operations = [
