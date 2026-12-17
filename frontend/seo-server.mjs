@@ -10,27 +10,34 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { getStaticPageSeo } from './src/content/staticPagesSeo.js';
 import { buildRobotsTxt } from './src/content/robotsTxt.js';
-import { applySelfCanonical, isPrivatePath, withStaticSitemapUrls as mergeSitemapUrls } from './src/content/seoShell.js';
+import {
+  SECURITY_HEADERS,
+  applySelfCanonical,
+  canonicalRedirectPath,
+  fetchJsonWithRetry,
+  injectSeo as injectSeoShell,
+  isKnownSpaRoute,
+  isPrivatePath,
+  setRobots,
+  withStaticSitemapUrls as mergeSitemapUrls,
+} from './src/content/seoShell.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DIST = path.join(__dirname, 'dist');
-const INDEX = path.join(DIST, 'index.html');
-const API = (process.env.VITE_API_URL || process.env.API_URL || 'https://safeticket-api.onrender.com').replace(
+const DEFAULT_DIST = path.join(__dirname, 'dist');
+const DEFAULT_API = (process.env.VITE_API_URL || process.env.API_URL || 'https://safeticket-api.onrender.com').replace(
   /\/$/,
   ''
 );
 const PORT = Number(process.env.PORT || 3000);
 /** Public origin (www; apex 301s to www) for robots/sitemap — never the Render staging hostname. */
-const PUBLIC_ORIGIN = (
+const DEFAULT_PUBLIC_ORIGIN = (
   process.env.PUBLIC_SITE_ORIGIN ||
   process.env.VITE_PUBLIC_SITE_ORIGIN ||
   'https://www.tradetix.co.il'
 ).replace(/\/$/, '');
-
-const INDEX_CACHE = { html: '', mtime: 0 };
 
 function esc(value) {
   return String(value ?? '')
@@ -40,238 +47,229 @@ function esc(value) {
     .replace(/>/g, '&gt;');
 }
 
-function injectSeo(html, seo) {
-  const title = esc(seo.seo_title || 'TradeTix');
-  const description = esc(seo.seo_description || '');
-  // Always the public www origin, even if the backend is configured with another host.
-  const canonical = esc(
-    seo.canonical_url ? seo.canonical_url.replace(/^https?:\/\/[^/]+/i, PUBLIC_ORIGIN) : ''
-  );
-  const ogImage = esc(seo.og_image || `${PUBLIC_ORIGIN}/og-share.png?v=2`);
-  const scripts = [];
-  const pushLd = (data, id) => {
-    if (!data) return;
-    scripts.push(
-      `<script type="application/ld+json" id="${id}">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`,
-    );
-  };
-  pushLd(seo.json_ld || {}, 'tradetix-jsonld');
-  pushLd(seo.breadcrumb_json_ld, 'tradetix-breadcrumb-jsonld');
-  const extra = Array.isArray(seo.extra_json_ld)
-    ? seo.extra_json_ld
-    : seo.extra_json_ld
-      ? [seo.extra_json_ld]
-      : [];
-  extra.forEach((node, index) => pushLd(node, `tradetix-extra-jsonld-${index}`));
-  const crawlerHtml = String(seo.crawler_html || '').trim();
+const SEO_PAGE_CACHE = 'public, max-age=60, stale-while-revalidate=300';
+const NOT_FOUND_CACHE = 'public, max-age=60';
 
-  html = html.replace(/<title>[^<]*<\/title>/i, `<title>${title}</title>`);
-  html = html.replace(/<meta\s+name=["']description["'][^>]*>/gi, '');
-  html = html.replace(/<meta\s+name=["']robots["'][^>]*>/gi, '');
-  html = html.replace(/<link\s+rel=["']canonical["'][^>]*>/gi, '');
-  html = html.replace(/<meta\s+property=["']og:[^"']+["'][^>]*>/gi, '');
-  html = html.replace(/<meta\s+name=["']twitter:[^"']+["'][^>]*>/gi, '');
+/**
+ * Build the Express app. Options exist for tests (temp dist, stub fetch); production
+ * uses the defaults via the bottom-of-file listen().
+ */
+export function createApp({
+  dist = DEFAULT_DIST,
+  api = DEFAULT_API,
+  publicOrigin = DEFAULT_PUBLIC_ORIGIN,
+  fetchImpl = (...args) => globalThis.fetch(...args),
+  seoTimeoutMs = 4000,
+} = {}) {
+  const DIST = dist;
+  const INDEX = path.join(DIST, 'index.html');
+  const API = String(api).replace(/\/$/, '');
+  const PUBLIC_ORIGIN = String(publicOrigin).replace(/\/$/, '');
+  const INDEX_CACHE = { html: '', mtime: 0 };
+  const fetch = fetchImpl;
 
-  const block = `
-    <!-- TradeTix SEO (Node inject; crawler-visible) -->
-    <meta name="robots" content="index, follow" />
-    <meta name="description" content="${description}" />
-    <link rel="canonical" href="${canonical}" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="TradeTix" />
-    <meta property="og:locale" content="he_IL" />
-    <meta property="og:title" content="${title}" />
-    <meta property="og:description" content="${description}" />
-    <meta property="og:url" content="${canonical}" />
-    <meta property="og:image" content="${ogImage}" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="${title}" />
-    <meta name="twitter:description" content="${description}" />
-    <meta name="twitter:image" content="${ogImage}" />
-    ${scripts.join('\n    ')}
-  `;
-  html = html.replace(/<\/head>/i, `${block}</head>`);
-  if (crawlerHtml) {
-    return html.replace('<div id="root"></div>', `<div id="root">${crawlerHtml}</div>`);
+  function injectSeo(html, seo, opts) {
+    return injectSeoShell(html, seo, PUBLIC_ORIGIN, opts);
   }
-  const noscript = `<noscript><article><h1>${title}</h1><p>${description}</p></article></noscript>`;
-  return html.replace('<div id="root"></div>', `<div id="root"></div>${noscript}`);
-}
 
-function readIndex() {
-  if (!fs.existsSync(INDEX)) {
-    throw new Error(`Missing ${INDEX} — run npm run build first`);
-  }
-  const mtime = fs.statSync(INDEX).mtimeMs;
-  if (INDEX_CACHE.html && INDEX_CACHE.mtime === mtime) {
+  function readIndex() {
+    if (!fs.existsSync(INDEX)) {
+      throw new Error(`Missing ${INDEX} — run npm run build first`);
+    }
+    const mtime = fs.statSync(INDEX).mtimeMs;
+    if (INDEX_CACHE.html && INDEX_CACHE.mtime === mtime) {
+      return INDEX_CACHE.html;
+    }
+    INDEX_CACHE.html = fs.readFileSync(INDEX, 'utf8');
+    INDEX_CACHE.mtime = mtime;
     return INDEX_CACHE.html;
   }
-  INDEX_CACHE.html = fs.readFileSync(INDEX, 'utf8');
-  INDEX_CACHE.mtime = mtime;
-  return INDEX_CACHE.html;
-}
 
-function sendHtml(res, html, cacheControl) {
-  res.set('Cache-Control', cacheControl);
-  res.type('html').send(html);
-}
-
-const app = express();
-
-const INDEXNOW_KEY = (process.env.INDEXNOW_KEY || 'tradetixindexnow2026').trim();
-
-app.get(`/${INDEXNOW_KEY}.txt`, (_req, res) => {
-  res
-    .type('text/plain; charset=utf-8')
-    .set('Cache-Control', 'public, max-age=3600')
-    .send(INDEXNOW_KEY);
-});
-
-app.get('/robots.txt', (_req, res) => {
-  res
-    .type('text/plain; charset=utf-8')
-    .set('Cache-Control', 'public, max-age=3600')
-    .send(buildRobotsTxt(PUBLIC_ORIGIN));
-});
-
-app.get('/llms.txt', (_req, res) => {
-  const candidates = [path.join(__dirname, 'public', 'llms.txt'), path.join(DIST, 'llms.txt')];
-  const file = candidates.find((candidate) => fs.existsSync(candidate));
-  if (!file) {
-    res.status(404).type('text/plain; charset=utf-8').send('llms.txt missing');
-    return;
+  function sendHtml(res, html, cacheControl) {
+    res.set('Cache-Control', cacheControl);
+    res.type('html').send(html);
   }
-  res
-    .type('text/plain; charset=utf-8')
-    .set('Cache-Control', 'public, max-age=3600')
-    .send(fs.readFileSync(file, 'utf8'));
-});
 
-const SITEMAP_STATIC_PATHS = ['/', '/today', '/last-minute', '/venues', '/venues/pais-arena-jerusalem', '/venues/menora-mivtachim', '/venues/park-hayarkon', '/venues/caesarea-amphitheater', '/venues/bloomfield-stadium', '/venues/live-park-rishon', '/how-it-works', '/how-to-sell', '/faq', '/safe-ticket-buying-guide', '/facebook-vs-tradetix', '/about', '/contact', '/terms', '/privacy', '/refunds', '/buyer-guarantee', '/accessibility', '/sell/new'];
+  const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.set(SECURITY_HEADERS);
+    next();
+  });
 
-function sitemapLoc(pathname) {
-  return pathname === '/' ? `${PUBLIC_ORIGIN}/` : `${PUBLIC_ORIGIN}${pathname}`;
-}
+  const INDEXNOW_KEY = (process.env.INDEXNOW_KEY || 'tradetixindexnow2026').trim();
 
-function withStaticSitemapUrls(xml) {
-  const lastmod = new Date().toISOString().slice(0, 10);
-  xml = xml.replace(/<loc>\s*https?:\/\/[^/<\s]+/gi, `<loc>${PUBLIC_ORIGIN}`);
-  return mergeSitemapUrls(xml, SITEMAP_STATIC_PATHS, PUBLIC_ORIGIN, lastmod, esc);
-}
+  app.get(`/${INDEXNOW_KEY}.txt`, (_req, res) => {
+    res
+      .type('text/plain; charset=utf-8')
+      .set('Cache-Control', 'public, max-age=3600')
+      .send(INDEXNOW_KEY);
+  });
 
-app.get('/sitemap.xml', async (_req, res) => {
-  try {
-    const response = await fetch(`${API}/sitemap.xml`, {
-      headers: { Accept: 'application/xml' },
-    });
-    if (response.ok) {
+  app.get('/robots.txt', (_req, res) => {
+    res
+      .type('text/plain; charset=utf-8')
+      .set('Cache-Control', 'public, max-age=3600')
+      .send(buildRobotsTxt(PUBLIC_ORIGIN));
+  });
+
+  app.get('/llms.txt', (_req, res) => {
+    const candidates = [path.join(__dirname, 'public', 'llms.txt'), path.join(DIST, 'llms.txt')];
+    const file = candidates.find((candidate) => fs.existsSync(candidate));
+    if (!file) {
+      res.status(404).type('text/plain; charset=utf-8').send('llms.txt missing');
+      return;
+    }
+    res
+      .type('text/plain; charset=utf-8')
+      .set('Cache-Control', 'public, max-age=3600')
+      .send(fs.readFileSync(file, 'utf8'));
+  });
+
+  const SITEMAP_STATIC_PATHS = ['/', '/today', '/last-minute', '/venues', '/venues/pais-arena-jerusalem', '/venues/menora-mivtachim', '/venues/park-hayarkon', '/venues/caesarea-amphitheater', '/venues/bloomfield-stadium', '/venues/live-park-rishon', '/how-it-works', '/how-to-sell', '/faq', '/safe-ticket-buying-guide', '/facebook-vs-tradetix', '/about', '/contact', '/terms', '/privacy', '/refunds', '/buyer-guarantee', '/accessibility', '/sell/new'];
+
+  function sitemapLoc(pathname) {
+    return pathname === '/' ? `${PUBLIC_ORIGIN}/` : `${PUBLIC_ORIGIN}${pathname}`;
+  }
+
+  // Static pages carry no <lastmod>: stamping "today" on every request is a false freshness signal.
+  function withStaticSitemapUrls(xml) {
+    xml = xml.replace(/<loc>\s*https?:\/\/[^/<\s]+/gi, `<loc>${PUBLIC_ORIGIN}`);
+    return mergeSitemapUrls(xml, SITEMAP_STATIC_PATHS, PUBLIC_ORIGIN, '', esc);
+  }
+
+  app.get('/sitemap.xml', async (_req, res) => {
+    try {
+      const response = await fetch(`${API}/sitemap.xml`, {
+        headers: { Accept: 'application/xml' },
+      });
+      if (response.ok) {
+        const body = await response.text();
+        if (body.includes('<urlset') && body.includes('</urlset>')) {
+          res.type('application/xml').set('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600').send(withStaticSitemapUrls(body));
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn('[seo-server] sitemap proxy failed:', err?.message || err);
+    }
+    const urls = SITEMAP_STATIC_PATHS.map(
+      (pathname) => `  <url>\n    <loc>${esc(sitemapLoc(pathname))}</loc>\n    <changefreq>weekly</changefreq>\n  </url>`,
+    ).join('\n');
+    const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+    res.type('application/xml').set('Cache-Control', 'public, max-age=120').send(body);
+  });
+
+  app.get('/.well-known/apple-developer-merchantid-domain-association', async (_req, res) => {
+    try {
+      const response = await fetch(`${API}/.well-known/apple-developer-merchantid-domain-association`);
       const body = await response.text();
-      if (body.includes('<urlset') && body.includes('</urlset>')) {
-        res.type('application/xml').set('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600').send(withStaticSitemapUrls(body));
+      res
+        .status(response.status)
+        .type('text/plain')
+        .set('Cache-Control', 'no-store, must-revalidate')
+        .send(body);
+    } catch (err) {
+      res.status(502).type('text/plain').send('association unavailable');
+    }
+  });
+
+  /**
+   * /event/:key and /artist/:key — inject SEO from the API.
+   * - API 404 → real 404 + noindex (no soft-404s for deleted/unknown slugs).
+   * - canonical_path differs (legacy Hebrew slug, numeric id) → 301 to it.
+   * - API down/timeout → serve the shell with a self canonical (SPA still works).
+   */
+  function seoEntityRoute(kind, apiSegment) {
+    return async (req, res) => {
+      let html = readIndex();
+      const key = encodeURIComponent(req.params.key);
+      const { status, data } = await fetchJsonWithRetry(`${API}/api/users/${apiSegment}/${key}/seo/`, {
+        fetchImpl: fetch,
+        timeoutMs: seoTimeoutMs,
+        retries: 1,
+        label: kind,
+      });
+      if (data) {
+        const redirect = canonicalRedirectPath(req.path, data.canonical_path);
+        if (redirect) {
+          res.set('Cache-Control', 'public, max-age=300');
+          const q = req.originalUrl.indexOf('?');
+          res.redirect(301, q >= 0 ? `${redirect}${req.originalUrl.slice(q)}` : redirect);
+          return;
+        }
+        sendHtml(res, injectSeo(html, data), SEO_PAGE_CACHE);
+        return;
+      }
+      if (status === 404) {
+        html = setRobots(applySelfCanonical(html, PUBLIC_ORIGIN, req.path), 'noindex, follow');
+        res.status(404);
+        sendHtml(res, html, NOT_FOUND_CACHE);
+        return;
+      }
+      if (status) console.warn(`[seo-server] ${kind} SEO unavailable: HTTP ${status}`);
+      sendHtml(res, applySelfCanonical(html, PUBLIC_ORIGIN, req.path), SEO_PAGE_CACHE);
+    };
+  }
+
+  app.get('/event/:key', seoEntityRoute('event', 'events'));
+  app.get('/artist/:key', seoEntityRoute('artist', 'artists'));
+
+  function sendStaticMarketingPage(req, res) {
+    const page = getStaticPageSeo(req.path, PUBLIC_ORIGIN);
+    let html = readIndex();
+    if (page) {
+      html = injectSeo(html, page);
+    }
+    sendHtml(res, html, 'public, max-age=300, stale-while-revalidate=3600');
+  }
+
+  app.get('/', sendStaticMarketingPage);
+  app.get('/how-it-works', sendStaticMarketingPage);
+  app.get('/how-to-sell', sendStaticMarketingPage);
+  app.get('/faq', sendStaticMarketingPage);
+
+  // Hashed Vite bundles never change → cache forever. Missing files under /assets must 404
+  // (an index.html 200 there breaks chunk-load error recovery and pollutes caches).
+  app.use(
+    '/assets',
+    express.static(path.join(DIST, 'assets'), {
+      index: false,
+      fallthrough: true,
+      immutable: true,
+      maxAge: '365d',
+    }),
+  );
+  app.use('/assets', (_req, res) => {
+    res.status(404).set('Cache-Control', 'no-store').type('text/plain; charset=utf-8').send('Not found');
+  });
+
+  app.use(express.static(DIST, { index: false, maxAge: '1h' }));
+
+  app.get('*', (req, res) => {
+    const page = getStaticPageSeo(req.path, PUBLIC_ORIGIN);
+    let html = readIndex();
+    if (page && !isPrivatePath(req.path)) {
+      html = injectSeo(html, page);
+    } else {
+      html = applySelfCanonical(html, PUBLIC_ORIGIN, req.path);
+      if (!isKnownSpaRoute(req.path)) {
+        // Unknown path → React renders NotFoundPage; tell crawlers not to index it.
+        html = setRobots(html, 'noindex, follow');
+        res.status(404);
+        sendHtml(res, html, NOT_FOUND_CACHE);
         return;
       }
     }
-  } catch (err) {
-    console.warn('[seo-server] sitemap proxy failed:', err?.message || err);
-  }
-  const lastmod = new Date().toISOString().slice(0, 10);
-  const body = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${SITEMAP_STATIC_PATHS
-  .map(
-    (pathname) => `  <url>
-    <loc>${esc(sitemapLoc(pathname))}</loc>
-    <lastmod>${lastmod}</lastmod>
-    <changefreq>weekly</changefreq>
-  </url>`
-  )
-  .join('\n')}
-</urlset>
-`;
-  res.type('application/xml').set('Cache-Control', 'public, max-age=120').send(body);
-});
+    sendHtml(res, html, SEO_PAGE_CACHE);
+  });
 
-app.get('/.well-known/apple-developer-merchantid-domain-association', async (_req, res) => {
-  try {
-    const response = await fetch(`${API}/.well-known/apple-developer-merchantid-domain-association`);
-    const body = await response.text();
-    res
-      .status(response.status)
-      .type('text/plain')
-      .set('Cache-Control', 'no-store, must-revalidate')
-      .send(body);
-  } catch (err) {
-    res.status(502).type('text/plain').send('association unavailable');
-  }
-});
-
-app.get('/event/:eventKey', async (req, res) => {
-  let html = readIndex();
-  let injected = false;
-  try {
-    const key = encodeURIComponent(req.params.eventKey);
-    const response = await fetch(`${API}/api/users/events/${key}/seo/`, {
-      headers: { Accept: 'application/json' },
-    });
-    if (response.ok) {
-      const seo = await response.json();
-      html = injectSeo(html, seo);
-      injected = true;
-    }
-  } catch (err) {
-    console.warn('[seo-server] event SEO fetch failed:', err?.message || err);
-  }
-  if (!injected) html = applySelfCanonical(html, PUBLIC_ORIGIN, req.path);
-  sendHtml(res, html, 'public, max-age=60, stale-while-revalidate=300');
-});
-
-app.get('/artist/:artistKey', async (req, res) => {
-  let html = readIndex();
-  let injected = false;
-  try {
-    const key = encodeURIComponent(req.params.artistKey);
-    const response = await fetch(`${API}/api/users/artists/${key}/seo/`, {
-      headers: { Accept: 'application/json' },
-    });
-    if (response.ok) {
-      const seo = await response.json();
-      html = injectSeo(html, seo);
-      injected = true;
-    }
-  } catch (err) {
-    console.warn('[seo-server] artist SEO fetch failed:', err?.message || err);
-  }
-  if (!injected) html = applySelfCanonical(html, PUBLIC_ORIGIN, req.path);
-  sendHtml(res, html, 'public, max-age=60, stale-while-revalidate=300');
-});
-
-function sendStaticMarketingPage(req, res) {
-  const page = getStaticPageSeo(req.path, PUBLIC_ORIGIN);
-  let html = readIndex();
-  if (page) {
-    html = injectSeo(html, page);
-  }
-  sendHtml(res, html, 'public, max-age=300, stale-while-revalidate=3600');
+  return app;
 }
 
-app.get('/', sendStaticMarketingPage);
-app.get('/how-it-works', sendStaticMarketingPage);
-app.get('/how-to-sell', sendStaticMarketingPage);
-app.get('/faq', sendStaticMarketingPage);
-
-app.use(express.static(DIST, { index: false, maxAge: '1h' }));
-
-app.get('*', (req, res) => {
-  const page = getStaticPageSeo(req.path, PUBLIC_ORIGIN);
-  let html = readIndex();
-  if (page && !isPrivatePath(req.path)) {
-    html = injectSeo(html, page);
-  } else {
-    html = applySelfCanonical(html, PUBLIC_ORIGIN, req.path);
-  }
-  sendHtml(res, html, 'public, max-age=60, stale-while-revalidate=300');
-});
-
-app.listen(PORT, () => {
-  console.log(`[seo-server] listening on :${PORT} api=${API}`);
-});
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isMain) {
+  createApp().listen(PORT, () => {
+    console.log(`[seo-server] listening on :${PORT} api=${DEFAULT_API}`);
+  });
+}
