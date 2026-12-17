@@ -271,7 +271,7 @@ export const SECURITY_HEADERS = {
   // Only frame-ancestors here; the full CSP lives in index.html's <meta http-equiv>
   // (frame-ancestors is ignored in a meta CSP, so it must be a header).
   'Content-Security-Policy': "frame-ancestors 'self'",
-  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Strict-Transport-Security': 'max-age=31536000',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
 };
