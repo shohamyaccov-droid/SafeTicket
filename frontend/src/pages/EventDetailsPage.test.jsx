@@ -120,6 +120,16 @@ describe('EventDetailsPage redesign', () => {
     expect(screen.getByTestId('event-hero-waiting')).toHaveTextContent('5 ממתינים לכרטיס');
   });
 
+  it('mobile trust strip above the map shows the API min price with fee', async () => {
+    eventAPI.getEventTickets.mockResolvedValue({ data: [ticket(1, '300.00')] });
+    renderPage();
+    await waitFor(() => expect(document.querySelector('.viagogo-ticket-row')).toBeTruthy());
+    const strip = document.querySelector('.event-mobile-trust-strip');
+    expect(strip).toBeTruthy();
+    expect(strip).toHaveTextContent('החל מ-₪321 כולל עמלה');
+    expect(strip).toHaveTextContent('הכסף נשמר אצלנו עד אחרי האירוע');
+  });
+
   it('empty state offers the waitlist signup button', async () => {
     eventAPI.getEventTickets.mockResolvedValue({ data: [] });
     renderPage();
