@@ -401,11 +401,23 @@ def cancel_seller_payout(payout, *, reason: str = '', acting_user=None):
     return payout
 
 
-def mark_seller_payout_paid(payout, *, acting_user=None):
+TRANSFER_METHODS = ('bank', 'bit')
+
+
+def mark_seller_payout_paid(
+    payout,
+    *,
+    acting_user=None,
+    transfer_method: str = '',
+    transfer_reference: str = '',
+    transfer_note: str = '',
+):
     """
     Mark one available SellerPayout as manually transferred and write a negative wallet withdrawal.
 
     Superusers may bypass the 36-hour escrow gate so staff can force a paid transfer.
+    The audit fields (who / method / reference / note) are stored on the payout row; they never
+    affect amounts or eligibility. Method defaults to the seller's preferred payout method.
     """
     from users.models import Order, SellerPayout
 
@@ -490,9 +502,28 @@ def mark_seller_payout_paid(payout, *, acting_user=None):
             note=f'Manual payout transfer for order #{payout.order_id}',
         )
 
+        method = (transfer_method or '').strip().lower()
+        if method not in TRANSFER_METHODS:
+            method = (getattr(payout.seller, 'payout_method', '') or 'bank').strip().lower()
+            if method not in TRANSFER_METHODS:
+                method = 'bank'
+        acting_pk = getattr(acting_user, 'pk', None)
         payout.payout_status = SellerPayout.PayoutStatus.TRANSFERRED
         payout.transferred_at = timezone.now()
-        payout.save(update_fields=['payout_status', 'transferred_at'])
+        payout.transferred_by_id = acting_pk if getattr(acting_user, 'is_authenticated', False) else None
+        payout.transfer_method = method
+        payout.transfer_reference = (transfer_reference or '').strip()[:120]
+        payout.transfer_note = (transfer_note or '').strip()[:2000]
+        payout.save(
+            update_fields=[
+                'payout_status',
+                'transferred_at',
+                'transferred_by',
+                'transfer_method',
+                'transfer_reference',
+                'transfer_note',
+            ]
+        )
         if payout.order_id:
             Order.objects.filter(pk=payout.order_id, payout_status__in=('locked', 'eligible')).update(
                 payout_status='paid'

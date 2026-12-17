@@ -1,0 +1,15 @@
+{% extends "emails/base.html" %}
+{% block title %}מודעה חדשה ממתינה לאישור — {{ site_name }}{% endblock %}
+{% block preheader %}{{ event_name }} · {{ asking_price_display }}{% endblock %}
+{% block hero_title %}מודעה חדשה ממתינה לאישור{% endblock %}
+{% block hero_subtitle %}{{ event_name }}{% endblock %}
+{% block content %}
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin:0 0 20px;background:#f8fafc;border-radius:14px;overflow:hidden;">
+    <tr><td style="padding:12px 14px;color:#64748b;">אירוע</td><td style="padding:12px 14px;font-weight:800;">{{ event_name }}</td></tr>
+    <tr><td style="padding:12px 14px;color:#64748b;">מוכר</td><td style="padding:12px 14px;">{{ seller_name }}</td></tr>
+    <tr><td style="padding:12px 14px;color:#64748b;">מחיר לכרטיס</td><td style="padding:12px 14px;font-weight:800;">{{ asking_price_display }}</td></tr>
+    <tr><td style="padding:12px 14px;color:#64748b;">כמות</td><td style="padding:12px 14px;">{{ quantity }}</td></tr>
+    <tr><td style="padding:12px 14px;color:#64748b;">מספר כרטיס</td><td style="padding:12px 14px;">#{{ ticket_id }}</td></tr>
+  </table>
+  <p style="margin:0;">הקונים לא רואים את המודעה עד שתאשרו אותה.</p>
+{% endblock %}

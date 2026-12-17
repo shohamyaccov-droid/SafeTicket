@@ -1,0 +1,12 @@
+{{ site_name }} — מודעה חדשה ממתינה לאישור
+
+אירוע: {{ event_name }}
+מוכר: {{ seller_name }}
+מחיר לכרטיס: {{ asking_price_display }}
+כמות: {{ quantity }}
+מספר כרטיס: #{{ ticket_id }}
+
+{% if cta_url %}לאישור המודעה:
+{{ cta_url }}
+{% endif %}
+הקונים לא רואים את המודעה עד שתאשרו אותה.

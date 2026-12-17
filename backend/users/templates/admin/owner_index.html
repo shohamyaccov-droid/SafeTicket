@@ -50,6 +50,7 @@
     <div class="od-card"><div class="k">7 ימים אחרונים</div><div class="v">{{ owner_dashboard.sales.week.count }}</div><div class="s">₪{{ owner_dashboard.sales.week.gmv }} מחזור · ₪{{ owner_dashboard.sales.week.fees }} עמלות</div></div>
     <div class="od-card"><div class="k">30 ימים אחרונים</div><div class="v">{{ owner_dashboard.sales.month.count }}</div><div class="s">₪{{ owner_dashboard.sales.month.gmv }} מחזור · ₪{{ owner_dashboard.sales.month.fees }} עמלות</div></div>
     <div class="od-card"><div class="k">תשלומים למוכרים (ממתינים)</div><div class="v">{{ owner_dashboard.pending_payouts_count }}</div><div class="s">₪{{ owner_dashboard.pending_payouts_total }} · מתוכם {{ owner_dashboard.eligible_payouts_count }} שהגיע זמנם (₪{{ owner_dashboard.eligible_payouts_total }})</div></div>
+    <div class="od-card"><div class="k">החזרים ובעיות תשלום</div><div class="v">{{ owner_dashboard.needs_refund_count }}</div><div class="s">ממתינות להחזר · {{ owner_dashboard.duplicate_charge_count }} חיוב כפול · {{ owner_dashboard.clawback_required_count }} גבייה חזרה · {{ owner_dashboard.partial_refund_review_count }} החזר חלקי</div></div>
     <div class="od-card"><div class="k">אירועים עתידיים</div><div class="v">{{ owner_dashboard.upcoming_count }}</div><div class="s">{{ owner_dashboard.tickets_active }} כרטיסים פעילים למכירה</div></div>
   </div>
 

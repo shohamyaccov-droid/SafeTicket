@@ -4423,6 +4423,16 @@ class TicketViewSet(viewsets.ModelViewSet):
                 logger.debug(f'Ticket {ticket.id} saved with PDF: {pdf_file.name}, Row: {ticket_data.get("row_number", "N/A")}, Seat: {ticket_data.get("seat_number", "N/A")}, Listing Group: {ticket.listing_group_id}')
                 created_tickets.append(ticket)
         
+        # One staff email per new listing (not per PDF) when it waits for manual approval.
+        first_ticket = created_tickets[0]
+        if first_ticket.status == 'pending_approval':
+            from .notifications import notify_staff_new_pending_listing
+
+            listing_quantity = len(created_tickets)
+            transaction.on_commit(
+                lambda: notify_staff_new_pending_listing(first_ticket, quantity=listing_quantity)
+            )
+
         # Return the first ticket (or all tickets if needed)
         # For now, return the first one to maintain API compatibility
         response_serializer = self.get_serializer(created_tickets[0])

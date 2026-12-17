@@ -63,6 +63,12 @@ def _build():
 
     disputes = Order.objects.filter(dispute_open=True).exclude(status__in=['refunded', 'cancelled']).count()
     needs_refund = Order.objects.filter(status='needs_refund').count()
+    # Staff markers appended to Order.needs_refund_reason by users/payments.py
+    # (_record_duplicate_charge, CLAWBACK_MARKER, PARTIAL_REFUND_MARKER). Not tied to status.
+    refund_markers = {
+        key: Order.objects.filter(needs_refund_reason__contains=key).count()
+        for key in ('duplicate_charge', 'clawback_required', 'partial_refund_review')
+    }
     stuck_payment = Order.objects.filter(
         status__in=['pending', 'pending_payment'],
         created_at__lt=now - timedelta(minutes=30),
@@ -113,6 +119,17 @@ def _build():
             'level': 'bad', 'text': f'{needs_refund} הזמנות ממתינות להחזר כספי',
             'url': _url('admin:users_order_changelist', 'status__exact=needs_refund'),
         })
+    marker_texts = {
+        'duplicate_charge': 'הזמנות עם חיוב כפול (יש להחזיר את החיוב הנוסף)',
+        'clawback_required': 'הזמנות שהוחזרו אחרי תשלום למוכר (נדרשת גבייה חזרה)',
+        'partial_refund_review': 'הזמנות עם החזר חלקי לבדיקה',
+    }
+    for key, text in marker_texts.items():
+        if refund_markers[key]:
+            alerts.append({
+                'level': 'bad', 'text': f'{refund_markers[key]} {text}',
+                'url': _url('admin:users_order_changelist', f'needs_refund_reason__contains={key}'),
+            })
     if eligible_agg['n']:
         alerts.append({
             'level': 'warn',
@@ -166,6 +183,10 @@ def _build():
             'eligible_payouts_count': eligible_agg['n'] or 0,
             'eligible_payouts_total': _money(eligible_agg['total']),
             'tickets_active': tickets_active,
+            'needs_refund_count': needs_refund,
+            'duplicate_charge_count': refund_markers['duplicate_charge'],
+            'clawback_required_count': refund_markers['clawback_required'],
+            'partial_refund_review_count': refund_markers['partial_refund_review'],
             'upcoming_count': upcoming_count,
             'upcoming_without_tickets': upcoming_without_tickets,
             'quick_links': [q for q in quick_links if q['url']],

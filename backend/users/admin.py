@@ -1332,6 +1332,10 @@ class SellerPayoutAdmin(admin.ModelAdmin):
         # wallet ledger (debit / credit reversal) always stays in sync with the payout row.
         'payout_status',
         'transferred_at',
+        'transferred_by',
+        'transfer_method',
+        'transfer_reference',
+        'transfer_note',
     ]
     list_select_related = ['seller', 'order']
     ordering = ['-created_at']
@@ -1359,6 +1363,12 @@ class SellerPayoutAdmin(admin.ModelAdmin):
             'Seller bank details (for manual transfer)',
             {
                 'fields': ('seller_bank_details_panel',),
+            },
+        ),
+        (
+            'Transfer audit',
+            {
+                'fields': ('transferred_by', 'transfer_method', 'transfer_reference', 'transfer_note'),
             },
         ),
     )
@@ -1451,15 +1461,19 @@ class SellerPayoutAdmin(admin.ModelAdmin):
                 level=messages.ERROR,
             )
 
-    @admin.display(description='Bank (seller)')
+    @admin.display(description='Payout to (seller)')
     def seller_bank_summary(self, obj):
         if not obj or not obj.seller_id:
             return '—'
         s = obj.seller
+        if (s.payout_method or 'bank') == 'bit':
+            phone = (s.bit_phone_number or '').strip()
+            tail = f'…{phone[-4:]}' if len(phone) >= 4 else (phone or '—')
+            return f'Bit / {tail}'
         bank = (s.bank_name or '').strip() or '—'
         acct = (s.account_number or '').strip()
         tail = f'…{acct[-4:]}' if len(acct) >= 4 else (acct or '—')
-        return f'{bank} / {tail}'
+        return f'Bank {bank} / {tail}'
 
     @admin.display(description='Seller pending total')
     def seller_pending_total_panel(self, obj):
@@ -1479,7 +1493,10 @@ class SellerPayoutAdmin(admin.ModelAdmin):
         if not obj or not obj.seller_id:
             return format_html('<span style="color:#64748b;">No seller linked</span>')
         s = obj.seller
+        is_bit = (s.payout_method or 'bank') == 'bit'
         rows = [
+            ('Payout method', 'Bit' if is_bit else 'Bank transfer'),
+            ('Bit phone', (s.bit_phone_number or '').strip() or '—'),
             ('Account holder', (s.account_holder_name or '').strip() or '—'),
             ('Bank', (s.bank_name or '').strip() or '—'),
             ('Branch', (s.branch_number or '').strip() or '—'),
