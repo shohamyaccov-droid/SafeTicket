@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { titleHue } from './HomeLuxStub';
 import './HomeRows.css';
 
 function RowImage({ src, name, w, h }) {
@@ -22,7 +23,7 @@ function RowImage({ src, name, w, h }) {
   }
   const letter = Array.from(String(name || '').trim())[0] || '';
   return (
-    <span className="hr-card__ph" aria-hidden="true">
+    <span className="hr-card__ph" aria-hidden="true" style={{ '--hue': titleHue(name) }}>
       <span className="hr-card__ph-l">{letter}</span>
     </span>
   );

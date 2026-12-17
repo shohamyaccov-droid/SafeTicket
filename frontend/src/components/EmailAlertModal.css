@@ -16,7 +16,7 @@
 
 .email-alert-modal {
   background: white;
-  border-radius: 12px;
+  border-radius: var(--tt-r-lg);
   padding: 2rem;
   max-width: 500px;
   width: 90%;
@@ -25,7 +25,7 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   position: relative;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--tt-shadow-lg);
 }
 
 .email-alert-modal-close {
@@ -35,7 +35,7 @@
   background: white;
   border: none;
   font-size: 2rem;
-  color: #6b7280;
+  color: var(--tt-slate-500);
   cursor: pointer;
   line-height: 1;
   padding: 0;
@@ -52,19 +52,19 @@
 }
 
 .email-alert-modal-close:hover {
-  background: #f3f4f6;
-  color: #111827;
+  background: var(--tt-slate-100);
+  color: var(--tt-slate-900);
 }
 
 .email-alert-modal h2 {
   margin: 0 0 1rem 0;
   font-size: 1.5rem;
   font-weight: 700;
-  color: #111827;
+  color: var(--tt-slate-900);
 }
 
 .email-alert-modal-description {
-  color: #6b7280;
+  color: var(--tt-slate-500);
   margin-bottom: 1.5rem;
   line-height: 1.6;
 }
@@ -77,14 +77,14 @@
   display: block;
   margin-bottom: 0.5rem;
   font-weight: 500;
-  color: #374151;
+  color: var(--tt-slate-700);
 }
 
 .email-alert-form-group input {
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
+  border: 1px solid var(--tt-slate-300);
+  border-radius: var(--tt-r-md);
   font-size: 1rem;
   transition: border-color 0.2s;
   direction: ltr;
@@ -94,20 +94,20 @@
 .email-alert-form-group input:focus {
   outline: 2px solid var(--primary-blue);
   outline-offset: 2px;
-  border-color: #0045af;
+  border-color: var(--tt-blue);
   box-shadow: 0 0 0 3px rgba(0, 69, 175, 0.1);
 }
 
 .email-alert-form-group input:disabled {
-  background: #f3f4f6;
+  background: var(--tt-slate-100);
   cursor: not-allowed;
 }
 
 .email-alert-error {
   background: #fee2e2;
-  color: #dc2626;
+  color: var(--tt-red);
   padding: 0.75rem;
-  border-radius: 6px;
+  border-radius: var(--tt-r-md);
   margin-bottom: 1rem;
   font-size: 0.9rem;
 }
@@ -121,7 +121,7 @@
 .email-alert-modal-actions button {
   padding: 0.75rem 1.5rem;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--tt-r-md);
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
@@ -129,16 +129,16 @@
 }
 
 .email-alert-modal-actions button[type="button"] {
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--tt-slate-100);
+  color: var(--tt-slate-700);
 }
 
 .email-alert-modal-actions button[type="button"]:hover:not(:disabled) {
-  background: #e5e7eb;
+  background: var(--tt-slate-200);
 }
 
 .email-alert-modal-actions button[type="submit"] {
-  background: #0045af;
+  background: var(--tt-blue);
   color: white;
 }
 
@@ -160,7 +160,7 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: #10b981;
+  background: var(--tt-green-light);
   color: white;
   display: flex;
   align-items: center;
@@ -173,12 +173,12 @@
 .email-alert-modal-success h3 {
   margin: 0 0 0.5rem 0;
   font-size: 1.5rem;
-  color: #111827;
+  color: var(--tt-slate-900);
 }
 
 .email-alert-modal-success p {
   margin: 0;
-  color: #6b7280;
+  color: var(--tt-slate-500);
 }
 
 @media (max-width: 768px) {

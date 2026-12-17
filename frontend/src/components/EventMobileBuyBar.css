@@ -14,9 +14,9 @@
     justify-content: space-between;
     gap: 0.75rem;
     padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
-    background: #040b1f;
+    background: var(--tt-ink);
     border-top: 1px solid rgba(169, 200, 255, 0.22);
-    box-shadow: 0 -4px 16px rgba(4, 11, 31, 0.28);
+    box-shadow: var(--tt-shadow-md);
     box-sizing: border-box;
   }
 
@@ -75,10 +75,10 @@
     min-width: 6.5rem;
     padding: 0.65rem 1rem;
     border: none;
-    border-radius: 3px;
+    border-radius: var(--tt-r-sm);
     background: #fff;
-    color: #040b1f;
-    font: 500 1rem/1 'Heebo', 'Assistant', system-ui, sans-serif;
+    color: var(--tt-ink);
+    font: 500 1rem/1 var(--tt-font-sans);
     cursor: pointer;
     transition: transform 180ms ease-out, opacity 180ms ease-out;
   }
@@ -89,7 +89,7 @@
   }
 
   .event-mobile-buy-bar__cta:focus-visible {
-    outline: 2px solid #a9c8ff;
+    outline: 2px solid var(--tt-blue-200);
     outline-offset: 2px;
   }
 

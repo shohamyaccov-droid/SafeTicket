@@ -1,8 +1,8 @@
 /* Profile Page - Clean Professional Design */
 .profile-container {
-  --primary-blue: #1f3fa8;
-  --primary-blue-hover: #0a1633;
-  --text-primary: #0a1430;
+  --primary-blue: var(--tt-blue);
+  --primary-blue-hover: var(--tt-ink-2);
+  --text-primary: var(--tt-ink-2);
   --text-secondary: #4a5572;
   max-width: 1400px;
   margin: 0 auto;
@@ -130,12 +130,12 @@
   padding: var(--spacing-md);
   transition: box-shadow 0.2s ease;
   position: relative;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--tt-shadow-sm);
 }
 
 .purchase-card:hover,
 .listing-card:hover {
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--tt-shadow-md);
 }
 
 /* Event Details - Small Gray at Top */
@@ -177,7 +177,7 @@
 
 .status-badge {
   padding: 0.25rem 0.75rem;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -314,7 +314,7 @@
 .buy-button {
   width: 100%;
   padding: 0.75rem 1rem;
-  background: #a65d25;
+  background: var(--tt-copper);
   color: white;
   border: none;
   border-radius: var(--radius-sm);
@@ -326,7 +326,7 @@
 }
 
 .buy-button:hover {
-  background: #8f4f1f;
+  background: var(--tt-copper-dark);
 }
 
 .cancel-listing-button {
@@ -364,7 +364,7 @@
 
 .browse-button {
   padding: var(--spacing-md) var(--spacing-lg);
-  background: #a65d25;
+  background: var(--tt-copper);
   color: white;
   border: none;
   border-radius: var(--radius-sm);
@@ -375,7 +375,7 @@
 }
 
 .browse-button:hover {
-  background: #8f4f1f;
+  background: var(--tt-copper-dark);
 }
 
 .loading-message,
@@ -446,12 +446,12 @@
 
 /* ── TradeTix lux pass ── */
 .profile-header h1 {
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-family: var(--tt-font-serif);
   font-size: clamp(2rem, 6vw, 3rem);
   line-height: 1.15;
-  color: #040b1f;
+  color: var(--tt-ink);
 }
 .user-info-card {
-  border-color: #d9e1f2;
+  border-color: var(--tt-blue-100);
   box-shadow: none;
 }

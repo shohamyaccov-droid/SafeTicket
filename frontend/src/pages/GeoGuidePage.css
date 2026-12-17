@@ -15,7 +15,7 @@
 
 .geo-compare th,
 .geo-compare td {
-  border: 1px solid #d9e1f2;
+  border: 1px solid var(--tt-blue-100);
   padding: 0.75rem;
   text-align: right;
   vertical-align: top;
@@ -25,7 +25,7 @@
 }
 
 .geo-compare thead th {
-  background: #f1ebdf;
+  background: var(--tt-paper);
 }
 
 .sr-only {
@@ -56,19 +56,19 @@
 
   .geo-compare tr {
     margin-bottom: 0.85rem;
-    border: 1px solid #d9e1f2;
-    border-radius: 3px;
+    border: 1px solid var(--tt-blue-100);
+    border-radius: var(--tt-r-sm);
     overflow: hidden;
   }
 
   .geo-compare th,
   .geo-compare td {
     border: none;
-    border-top: 1px solid #d9e1f2;
+    border-top: 1px solid var(--tt-blue-100);
   }
 
   .geo-compare th[scope='row'] {
-    background: #f1ebdf;
+    background: var(--tt-paper);
     border-top: none;
   }
 
@@ -77,6 +77,6 @@
     display: block;
     margin-bottom: 0.25rem;
     font-weight: 800;
-    color: #040b1f;
+    color: var(--tt-ink);
   }
 }

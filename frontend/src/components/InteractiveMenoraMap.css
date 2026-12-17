@@ -6,9 +6,9 @@
   aspect-ratio: 4/3;
   max-height: 450px !important;
   min-height: 300px;
-  background: #f3f4f6;
+  background: var(--tt-slate-100);
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--tt-r-lg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -42,14 +42,14 @@
 
 .section-path:hover {
   fill: #60a5fa !important;
-  stroke: #3b82f6 !important;
+  stroke: var(--tt-blue) !important;
   stroke-width: 3 !important;
   filter: drop-shadow(0 2px 4px rgba(37, 99, 235, 0.3));
 }
 
 .section-path.section-path--taken,
 .section-path.section-path--taken:hover {
-  fill: #d1d5db !important;
+  fill: var(--tt-slate-300) !important;
   stroke: #ffffff !important;
   stroke-width: 1.5 !important;
   filter: none !important;
@@ -63,7 +63,7 @@
 }
 
 .section-path.vip-section.section-path--taken:hover {
-  fill: #d1d5db !important;
+  fill: var(--tt-slate-300) !important;
   stroke: #ffffff !important;
   filter: none !important;
 }
@@ -103,20 +103,20 @@
 .zoom-btn {
   width: 36px;
   height: 36px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tt-slate-200);
   background: white;
-  color: #1f2937;
+  color: var(--tt-slate-800);
   font-size: 20px;
   font-weight: 600;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--tt-r-sm);
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.15s ease;
   user-select: none;
   line-height: 1;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--tt-shadow-sm);
 }
 
 .zoom-btn:first-child {
@@ -131,12 +131,12 @@
 }
 
 .zoom-btn:hover {
-  background: #f9fafb;
-  color: #2563eb;
+  background: var(--tt-slate-50);
+  color: var(--tt-blue);
 }
 
 .zoom-btn:active {
-  background: #f3f4f6;
+  background: var(--tt-slate-100);
   transform: scale(0.95);
 }
 

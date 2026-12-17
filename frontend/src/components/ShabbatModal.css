@@ -13,14 +13,14 @@
 .shabbat-modal {
   position: relative;
   width: min(100%, 420px);
-  border-radius: 18px;
-  background: linear-gradient(165deg, #fffdf8 0%, #f8fafc 55%, #eef2ff 100%);
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+  border-radius: var(--tt-r-xl);
+  background: linear-gradient(165deg, #fffdf8 0%, var(--tt-slate-50) 55%, #eef2ff 100%);
+  border: 1px solid var(--tt-slate-200);
+  box-shadow: var(--tt-shadow-lg);
   padding: 1.75rem 1.5rem 1.5rem;
   text-align: center;
   direction: rtl;
-  color: #0f172a;
+  color: var(--tt-slate-900);
 }
 
 .shabbat-modal-close {
@@ -31,7 +31,7 @@
   background: transparent;
   font-size: 1.6rem;
   line-height: 1;
-  color: #64748b;
+  color: var(--tt-slate-500);
   cursor: pointer;
   min-width: 44px;
   min-height: 44px;
@@ -46,13 +46,13 @@
   align-items: center;
   justify-content: center;
   background: radial-gradient(circle at 30% 30%, #fef3c7, #e0e7ff);
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--tt-slate-200);
 }
 
 .shabbat-modal-clock {
   width: 36px;
   height: 36px;
-  color: #334155;
+  color: var(--tt-slate-700);
 }
 
 .shabbat-modal-title {
@@ -66,7 +66,7 @@
   margin: 0 0 1.25rem;
   font-size: 1.05rem;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--tt-slate-800);
   line-height: 1.55;
 }
 
@@ -77,15 +77,15 @@
   align-items: center;
   padding: 1rem 0.85rem;
   margin-bottom: 1.25rem;
-  border-radius: 14px;
-  background: #0f172a;
-  color: #f8fafc;
+  border-radius: var(--tt-r-lg);
+  background: var(--tt-slate-900);
+  color: var(--tt-slate-50);
 }
 
 .shabbat-modal-countdown-label {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--tt-slate-300);
 }
 
 .shabbat-modal-countdown-digits {
@@ -99,7 +99,7 @@
 
 .shabbat-modal-havdalah-hint {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: var(--tt-slate-400);
   margin-top: 0.15rem;
 }
 
@@ -107,8 +107,8 @@
   width: 100%;
   min-height: 48px;
   border: none;
-  border-radius: 12px;
-  background: #1e293b;
+  border-radius: var(--tt-r-lg);
+  background: var(--tt-slate-800);
   color: #fff;
   font-size: 1rem;
   font-weight: 700;
@@ -116,7 +116,7 @@
 }
 
 .shabbat-modal-ok:hover {
-  background: #0f172a;
+  background: var(--tt-slate-900);
 }
 
 @media (max-width: 480px) {

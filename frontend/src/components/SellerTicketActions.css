@@ -15,7 +15,7 @@
   justify-content: center;
   gap: 0.4rem;
   padding: 0.6rem 1rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   border: 1px solid transparent;
   font-size: 0.9rem;
   font-weight: 600;
@@ -86,7 +86,7 @@
 .modal-content-ticket-action {
   position: relative;
   background: #ffffff;
-  border-radius: 12px;
+  border-radius: var(--tt-r-lg);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3), 
               0 8px 24px rgba(0, 0, 0, 0.25);
   padding: 1.5rem;
@@ -102,14 +102,14 @@
 .change-price-modal h3 {
   margin: 0 0 1rem 0;
   font-size: 1.1rem;
-  color: #1f2937;
+  color: var(--tt-slate-800);
   font-weight: 600;
 }
 
 .delete-ticket-modal p,
 .change-price-modal p {
   margin: 0 0 0.5rem 0;
-  color: #4b5563;
+  color: var(--tt-slate-600);
   line-height: 1.5;
   font-size: 0.95rem;
 }
@@ -117,7 +117,7 @@
 .delete-ticket-modal .small-text,
 .change-price-modal .small-text {
   font-size: 0.85rem;
-  color: #64748b;
+  color: var(--tt-slate-500);
   margin-top: 0.5rem;
 }
 
@@ -135,15 +135,15 @@
 .form-group-ticket-action label {
   display: block;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--tt-slate-800);
   font-size: 0.95rem;
 }
 
 .price-input-wrapper {
   display: flex;
   align-items: center;
-  border: 2px solid #d1d5db;
-  border-radius: 8px;
+  border: 2px solid var(--tt-slate-300);
+  border-radius: var(--tt-r-md);
   background: #ffffff;
   overflow: hidden;
   direction: ltr;
@@ -157,11 +157,11 @@
 
 .price-input-wrapper .currency-symbol {
   padding: 0.6rem 0.8rem;
-  color: #6b7280;
+  color: var(--tt-slate-500);
   font-weight: 600;
   user-select: none;
-  background: #f9fafb;
-  border-right: 1px solid #e5e7eb;
+  background: var(--tt-slate-50);
+  border-right: 1px solid var(--tt-slate-200);
 }
 
 .price-input-field {
@@ -180,7 +180,7 @@
   outline: 2px solid var(--primary-blue);
   outline-offset: 2px;
   background: #ffffff;
-  color: #1f2937;
+  color: var(--tt-slate-800);
 }
 
 .price-input-field::-webkit-outer-spin-button,
@@ -203,7 +203,7 @@
   flex: 1;
   min-height: 40px;
   padding: 0.7rem 1rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   font-weight: 600;
   cursor: pointer;
   border: none;
@@ -214,14 +214,14 @@
 }
 
 .modal-btn-cancel {
-  background: #f1f5f9;
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  background: var(--tt-slate-100);
+  color: var(--tt-slate-600);
+  border: 1px solid var(--tt-slate-300);
 }
 
 .modal-btn-cancel:hover:not(:disabled) {
-  background: #e2e8f0;
-  border-color: #94a3b8;
+  background: var(--tt-slate-200);
+  border-color: var(--tt-slate-400);
 }
 
 .modal-btn-cancel:active:not(:disabled) {
@@ -229,13 +229,13 @@
 }
 
 .modal-btn-confirm {
-  background: #10b981;
+  background: var(--tt-green-light);
   color: white;
-  border: 1px solid #059669;
+  border: 1px solid var(--tt-green);
 }
 
 .modal-btn-confirm:hover:not(:disabled) {
-  background: #059669;
+  background: var(--tt-green);
   box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
 }
 
@@ -244,13 +244,13 @@
 }
 
 .modal-btn-danger {
-  background: #ef4444;
+  background: var(--tt-red-light);
   color: white;
-  border: 1px solid #dc2626;
+  border: 1px solid var(--tt-red);
 }
 
 .modal-btn-danger:hover:not(:disabled) {
-  background: #dc2626;
+  background: var(--tt-red);
   box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
 }
 

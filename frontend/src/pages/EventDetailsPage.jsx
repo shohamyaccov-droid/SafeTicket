@@ -62,6 +62,7 @@ import {
 import BuyerListingPrice from '../components/BuyerListingPrice';
 import { formatExactAmountForCurrency } from '../utils/priceFormat';
 import { waitlistBadgeLabel } from '../components/home/homeLuxUtils';
+import { titleHue } from '../components/home/HomeLuxStub';
 import { getFullImageUrl } from '../utils/formatters';
 import { toastError } from '../utils/toast';
 import { apiErrorMessageHe } from '../utils/apiErrors';
@@ -1493,7 +1494,13 @@ const EventDetailsPage = () => {
         >
           <div className="event-hero-media">
             {showHeroFallback ? (
-              <div className="event-hero-fallback" dir="rtl" role="img" aria-label={heroAlt}>
+              <div
+                className="event-hero-fallback"
+                dir="rtl"
+                role="img"
+                aria-label={heroAlt}
+                style={{ '--hue': titleHue(artistDisplayName || eventName) }}
+              >
                 <span className="event-hero-fallback-mark" aria-hidden="true">
                   {Array.from((artistDisplayName || eventName).trim())[0] || 'T'}
                 </span>

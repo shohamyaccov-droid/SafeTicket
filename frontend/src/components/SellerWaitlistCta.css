@@ -9,11 +9,11 @@
   max-width: 100%;
   background: #fff;
   border: 1px solid #e3e7ee;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   text-align: right;
   direction: rtl;
-  font-family: 'Heebo', 'Assistant', system-ui, sans-serif;
-  color: #0a1430;
+  font-family: var(--tt-font-sans);
+  color: var(--tt-ink-2);
 }
 
 .seller-waitlist-cta__seal {
@@ -36,7 +36,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: #a65d25;
+  color: var(--tt-copper);
   font-size: 0.9375rem;
   font-weight: 500;
   text-decoration: none;
@@ -47,6 +47,6 @@
 }
 
 .seller-waitlist-cta__link:focus-visible {
-  outline: 2px solid #1f3fa8;
+  outline: 2px solid var(--tt-blue);
   outline-offset: 2px;
 }

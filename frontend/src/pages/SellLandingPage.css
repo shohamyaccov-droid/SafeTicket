@@ -3,8 +3,8 @@
   min-height: 100dvh;
   overflow: hidden;
   background: #f6f7f9;
-  color: #0a1430;
-  font-family: 'Heebo', 'Assistant', system-ui, sans-serif;
+  color: var(--tt-ink-2);
+  font-family: var(--tt-font-sans);
 }
 
 .sell-landing__header {
@@ -17,14 +17,14 @@
 }
 
 .sell-landing__brand {
-  color: #0a1430;
+  color: var(--tt-ink-2);
   font-size: 1.55rem;
   font-weight: 900;
   letter-spacing: -0.04em;
 }
 
 .sell-landing__brand span {
-  color: #1f3fa8;
+  color: var(--tt-blue);
 }
 
 .sell-landing__brand:hover {
@@ -60,18 +60,18 @@
   width: fit-content;
   margin-bottom: 1.2rem;
   padding: 0.45rem 0.75rem;
-  border: 1px solid #d9e1f2;
-  border-radius: 2px;
+  border: 1px solid var(--tt-blue-100);
+  border-radius: var(--tt-r-sm);
   background: #fff;
-  color: #1f3fa8;
+  color: var(--tt-blue);
   font-size: 0.88rem;
   font-weight: 800;
 }
 
 .sell-landing__hero h1 {
   max-width: 760px;
-  color: #040b1f;
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  color: var(--tt-ink);
+  font-family: var(--tt-font-serif);
   font-weight: 500;
   overflow-wrap: anywhere;
   font-size: clamp(2.25rem, 5.8vw, 4.5rem);
@@ -93,8 +93,8 @@
   gap: 0.65rem;
   min-height: 52px;
   padding: 0.9rem 1.45rem;
-  border-radius: 2px;
-  background: #a65d25;
+  border-radius: var(--tt-r-sm);
+  background: var(--tt-copper);
   box-shadow: none;
   color: #fff;
   font-size: 1.06rem;
@@ -103,7 +103,7 @@
 }
 
 .sell-landing__cta:hover {
-  background: #8f4f1f;
+  background: var(--tt-copper-dark);
   box-shadow: none;
   color: #fff;
   text-decoration: none;
@@ -124,7 +124,7 @@
   position: relative;
   padding: 1.15rem;
   border: 1px solid #e3e7ee;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   background: #fff;
   box-shadow: 0 1px 0 rgba(10, 20, 48, 0.12), 0 24px 50px -34px rgba(4, 11, 31, 0.45);
 }
@@ -135,7 +135,7 @@
   gap: 0.9rem;
   margin-bottom: 1rem;
   padding: 1rem;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   background: #fff5f5;
   color: #9b2c2c;
 }
@@ -154,8 +154,8 @@
   display: grid;
   justify-items: center;
   padding: 2.3rem 1.25rem;
-  border-radius: 3px;
-  background: #040b1f;
+  border-radius: var(--tt-r-sm);
+  background: var(--tt-ink);
   color: #fff;
   text-align: center;
 }
@@ -193,14 +193,14 @@
 
 .sell-landing__section-kicker {
   margin: 0;
-  color: #1f3fa8;
+  color: var(--tt-blue);
   font-size: 0.9rem;
   font-weight: 800;
 }
 
 .sell-landing__steps h2 {
   margin: 0.35rem 0 2.2rem;
-  color: #0a1430;
+  color: var(--tt-ink-2);
 }
 
 .sell-landing__steps-grid {
@@ -215,7 +215,7 @@
   position: relative;
   padding: 2rem 1.25rem 1.6rem;
   border: 1px solid #e3e7ee;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   background: #fff;
 }
 
@@ -223,7 +223,7 @@
   position: absolute;
   top: 0.85rem;
   right: 0.9rem;
-  color: #94a3b8;
+  color: var(--tt-slate-400);
   font-size: 0.78rem;
   font-weight: 900;
 }
@@ -234,14 +234,14 @@
   height: 50px;
   margin: 0 auto 0.85rem;
   place-items: center;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   background: #eef2fb;
-  color: #1f3fa8;
+  color: var(--tt-blue);
 }
 
 .sell-landing__step h3 {
   margin: 0 0 0.4rem;
-  color: #0a1430;
+  color: var(--tt-ink-2);
   font-size: 1.08rem;
 }
 

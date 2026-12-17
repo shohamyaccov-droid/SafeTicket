@@ -1,9 +1,9 @@
 .checkout-buyer-protection {
   margin: 0.75rem 0 0;
   padding: 0.65rem 0.8rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #f8fafc;
+  border: 1px solid var(--tt-slate-200);
+  border-radius: var(--tt-r-md);
+  background: var(--tt-slate-50);
   text-align: right;
   direction: rtl;
 }
@@ -12,7 +12,7 @@
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--tt-slate-900);
   list-style: none;
 }
 
@@ -23,7 +23,7 @@
 .checkout-buyer-protection ul {
   margin: 0.65rem 0 0;
   padding-inline-start: 1.1rem;
-  color: #334155;
+  color: var(--tt-slate-700);
   font-size: 0.8rem;
   line-height: 1.55;
 }
@@ -39,7 +39,7 @@
 
 .checkout-escrow-note {
   margin: 0.35rem 0 0;
-  color: #64748b;
+  color: var(--tt-slate-500);
   font-size: 0.78rem;
   font-weight: 500;
   text-align: right;

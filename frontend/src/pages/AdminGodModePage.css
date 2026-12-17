@@ -10,9 +10,9 @@
 }
 
 .god-tab {
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--tt-slate-300);
   background: #fff;
-  color: #0f172a;
+  color: var(--tt-slate-900);
   border-radius: 999px;
   padding: 0.55rem 1rem;
   font-weight: 700;
@@ -21,29 +21,29 @@
 }
 
 .god-tab--active {
-  background: #0f172a;
-  border-color: #0f172a;
-  color: #f8fafc;
+  background: var(--tt-slate-900);
+  border-color: var(--tt-slate-900);
+  color: var(--tt-slate-50);
 }
 
 .god-section-title {
   margin: 0 0 0.85rem;
   font-size: 1.15rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--tt-slate-900);
 }
 
 .god-loading {
   padding: 1rem;
-  color: #475569;
+  color: var(--tt-slate-600);
 }
 
 .god-table-wrap {
   overflow-x: auto;
   background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  border: 1px solid var(--tt-slate-200);
+  border-radius: var(--tt-r-lg);
+  box-shadow: var(--tt-shadow-lg);
 }
 
 .god-table {
@@ -56,25 +56,25 @@
 .god-table th,
 .god-table td {
   padding: 0.75rem 0.85rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--tt-slate-200);
   vertical-align: top;
   text-align: right;
 }
 
 .god-table th {
-  background: #f8fafc;
+  background: var(--tt-slate-50);
   font-weight: 800;
-  color: #334155;
+  color: var(--tt-slate-700);
   white-space: nowrap;
 }
 
 .god-table tbody tr:hover {
-  background: #f8fafc;
+  background: var(--tt-slate-50);
 }
 
 .god-empty {
   text-align: center !important;
-  color: #64748b;
+  color: var(--tt-slate-500);
   padding: 1.5rem !important;
 }
 
@@ -88,7 +88,7 @@
 
 .god-party-name {
   font-weight: 700;
-  color: #0f172a;
+  color: var(--tt-slate-900);
 }
 
 .god-party-role {
@@ -104,7 +104,7 @@
 
 .god-party-email,
 .god-muted {
-  color: #64748b;
+  color: var(--tt-slate-500);
   font-size: 0.8rem;
 }
 
@@ -118,7 +118,7 @@
 .god-phone-number {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #0f172a;
+  color: var(--tt-slate-900);
   direction: ltr;
   unicode-bidi: plaintext;
 }
@@ -147,8 +147,8 @@
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 800;
-  background: #e2e8f0;
-  color: #334155;
+  background: var(--tt-slate-200);
+  color: var(--tt-slate-700);
 }
 
 .god-status--pending {
@@ -176,5 +176,5 @@
   max-width: 360px;
   white-space: pre-wrap;
   line-height: 1.45;
-  color: #1e293b;
+  color: var(--tt-slate-800);
 }

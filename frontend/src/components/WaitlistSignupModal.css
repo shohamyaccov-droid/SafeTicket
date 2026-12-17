@@ -13,7 +13,7 @@
 
 .waitlist-modal-content {
   background: #fff;
-  border-radius: 16px;
+  border-radius: var(--tt-r-xl);
   max-width: 440px;
   width: 100%;
   max-height: 90vh;
@@ -22,7 +22,7 @@
   overflow: hidden;
   padding: 0;
   position: relative;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  box-shadow: var(--tt-shadow-lg);
 }
 
 .waitlist-modal-form {
@@ -37,7 +37,7 @@
   position: relative;
   flex: 0 0 auto;
   padding: 1.15rem 3.25rem 0.85rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--tt-slate-200);
   background: #fff;
 }
 
@@ -55,7 +55,7 @@
 .waitlist-modal-footer {
   flex: 0 0 auto;
   padding: 0.75rem 1.15rem max(0.9rem, env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--tt-slate-200);
   background: #fff;
 }
 
@@ -65,14 +65,14 @@
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: #a65d25;
+  color: var(--tt-copper);
   text-transform: uppercase;
 }
 
 .waitlist-modal-title {
   margin: 0 0 0.35rem;
   font-size: 1.35rem;
-  color: #0f172a;
+  color: var(--tt-slate-900);
   text-align: center;
   font-weight: 900;
 }
@@ -80,7 +80,7 @@
 .waitlist-modal-event-name {
   margin: 0 0 0.65rem;
   font-size: 0.95rem;
-  color: #475569;
+  color: var(--tt-slate-600);
   text-align: center;
   font-weight: 600;
 }
@@ -88,8 +88,8 @@
 .waitlist-modal-trust {
   margin: 0 0 1rem;
   padding: 0.75rem 0.85rem;
-  border-radius: 12px;
-  background: #f1ebdf;
+  border-radius: var(--tt-r-lg);
+  background: var(--tt-paper);
   border: 1px solid #d9c3a5;
   color: #6b3a14;
   font-size: 0.92rem;
@@ -107,7 +107,7 @@
 .waitlist-modal-dates-legend {
   margin: 0 0 0.45rem;
   font-size: 0.9rem;
-  color: #334155;
+  color: var(--tt-slate-700);
   font-weight: 700;
   padding: 0;
 }
@@ -116,17 +116,17 @@
   width: 100%;
   margin-bottom: 0.55rem;
   padding: 0.65rem 0.75rem;
-  border: 1.5px dashed #a65d25;
+  border: 1.5px dashed var(--tt-copper);
   border-radius: 999px;
-  background: #f1ebdf;
-  color: #8f4f1f;
+  background: var(--tt-paper);
+  color: var(--tt-copper-dark);
   font-weight: 800;
   cursor: pointer;
 }
 
 .waitlist-modal-select-all.is-selected {
   border-style: solid;
-  background: #a65d25;
+  background: var(--tt-copper);
   color: #fff;
 }
 
@@ -141,18 +141,18 @@
   flex: 0 0 auto;
   min-height: 44px;
   padding: 0.4rem 0.75rem;
-  border: 1px solid #d9e1f2;
-  border-radius: 3px;
-  background: #f8fafc;
-  color: #1e293b;
+  border: 1px solid var(--tt-blue-100);
+  border-radius: var(--tt-r-sm);
+  background: var(--tt-slate-50);
+  color: var(--tt-slate-800);
   font-size: 0.88rem;
   font-weight: 700;
   cursor: pointer;
 }
 
 .waitlist-modal-date-chip.is-selected {
-  border-color: #1f3fa8;
-  background: #1f3fa8;
+  border-color: var(--tt-blue);
+  background: var(--tt-blue);
   color: #fff;
 }
 
@@ -168,14 +168,14 @@
   font-size: 1.5rem;
   line-height: 1;
   cursor: pointer;
-  color: #64748b;
+  color: var(--tt-slate-500);
   width: 44px;
   height: 44px;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
   z-index: 3;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
 }
 
 .waitlist-modal-label {
@@ -183,20 +183,20 @@
   flex-direction: column;
   gap: 0.35rem;
   font-size: 0.9rem;
-  color: #334155;
+  color: var(--tt-slate-700);
 }
 
 .waitlist-modal-label input {
   padding: 0.65rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  border: 1px solid var(--tt-slate-300);
+  border-radius: var(--tt-r-md);
   font-size: 1rem;
 }
 
 .waitlist-modal-error {
   margin: 0;
   font-size: 0.85rem;
-  color: #b91c1c;
+  color: var(--tt-red-dark);
 }
 
 .waitlist-modal-submit {
@@ -204,8 +204,8 @@
   margin-top: 0;
   padding: 0.85rem 1.1rem;
   border: none;
-  border-radius: 10px;
-  background: #a65d25;
+  border-radius: var(--tt-r-md);
+  background: var(--tt-copper);
   color: #fff;
   font-weight: 800;
   cursor: pointer;
@@ -231,7 +231,7 @@
 .waitlist-modal-quantity-legend {
   margin: 0 0 0.45rem;
   font-size: 0.9rem;
-  color: #334155;
+  color: var(--tt-slate-700);
   padding: 0;
 }
 
@@ -244,10 +244,10 @@
 .waitlist-modal-qty-btn {
   min-width: 2.6rem;
   padding: 0.45rem 0.65rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #f8fafc;
-  color: #334155;
+  border: 1px solid var(--tt-slate-300);
+  border-radius: var(--tt-r-md);
+  background: var(--tt-slate-50);
+  color: var(--tt-slate-700);
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
@@ -255,14 +255,14 @@
 }
 
 .waitlist-modal-qty-btn:hover:not(:disabled) {
-  border-color: #a65d25;
-  color: #8f4f1f;
+  border-color: var(--tt-copper);
+  color: var(--tt-copper-dark);
 }
 
 .waitlist-modal-qty-btn.is-selected {
-  border-color: #a65d25;
-  background: #f1ebdf;
-  color: #8f4f1f;
+  border-color: var(--tt-copper);
+  background: var(--tt-paper);
+  color: var(--tt-copper-dark);
 }
 
 .waitlist-modal-qty-btn:disabled {
@@ -280,7 +280,7 @@
   align-items: flex-start;
   gap: 0.5rem;
   font-size: 0.85rem;
-  color: #374151;
+  color: var(--tt-slate-700);
   cursor: pointer;
   line-height: 1.5;
 }
@@ -288,18 +288,18 @@
 .waitlist-modal-legal__checkbox {
   margin-top: 0.2rem;
   flex-shrink: 0;
-  accent-color: #a65d25;
+  accent-color: var(--tt-copper);
   cursor: pointer;
 }
 
 .waitlist-modal-legal__label a {
-  color: #a65d25;
+  color: var(--tt-copper);
   text-decoration: underline;
   font-weight: 600;
 }
 
 .waitlist-modal-legal__label a:hover {
-  color: #8f4f1f;
+  color: var(--tt-copper-dark);
 }
 
 @media (max-width: 480px) {

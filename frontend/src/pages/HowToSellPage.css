@@ -6,8 +6,8 @@
   direction: rtl;
   color: var(--text-primary, #000);
   background: var(--bg-card, #fff);
-  border: 1px solid #d9e1f2;
-  border-radius: 3px;
+  border: 1px solid var(--tt-blue-100);
+  border-radius: var(--tt-r-sm);
   box-shadow: none;
   line-height: 1.65;
 }
@@ -18,7 +18,7 @@
 
 .how-to-sell h1 {
   margin: 0 0 1rem;
-  color: #040b1f;
+  color: var(--tt-ink);
   font-size: clamp(2rem, 6vw, 3rem);
   font-weight: 700;
   line-height: 1.15;
@@ -28,12 +28,12 @@
 .how-to-sell h2 {
   margin: 1.75rem 0 0.75rem;
   padding-bottom: 0.45rem;
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
-  color: #040b1f;
+  font-family: var(--tt-font-serif);
+  color: var(--tt-ink);
   font-size: 1.375rem;
   font-weight: 700;
   line-height: 1.35;
-  border-bottom: 1px solid #d9e1f2;
+  border-bottom: 1px solid var(--tt-blue-100);
 }
 
 .how-to-sell p,
@@ -62,8 +62,8 @@
   margin: 0 0 1rem;
   padding: 0.95rem 1rem;
   background: #fff;
-  border: 1px solid #d9e1f2;
-  border-radius: 3px;
+  border: 1px solid var(--tt-blue-100);
+  border-radius: var(--tt-r-sm);
 }
 
 .how-to-sell ol li::before {
@@ -76,9 +76,9 @@
   justify-content: center;
   align-self: start;
   border-radius: 50%;
-  background: #040b1f;
+  background: var(--tt-ink);
   color: #fff;
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-family: var(--tt-font-serif);
   font-weight: 700;
   font-size: 1.05rem;
 }
@@ -91,7 +91,7 @@
 .how-to-sell ol li strong {
   display: block;
   margin-bottom: 0.25rem;
-  color: #111827;
+  color: var(--tt-slate-900);
   font-size: 1.08rem;
 }
 
@@ -111,8 +111,8 @@
   min-height: 48px;
   width: 100%;
   padding: 0.85rem 1.25rem;
-  border-radius: 2px;
-  background: #1f3fa8;
+  border-radius: var(--tt-r-sm);
+  background: var(--tt-blue);
   color: #fff;
   font-size: 1.05rem;
   font-weight: 800;
@@ -138,7 +138,7 @@
   z-index: 900;
   padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
   background: #fff;
-  border-top: 2px solid #c9773a;
+  border-top: 2px solid var(--tt-copper-light);
   box-shadow: none;
 }
 

@@ -20,9 +20,9 @@
 
 .faq-item {
   background: #fff;
-  border: 1px solid #d9e1f2;
-  border-right: 3px solid #c9773a;
-  border-radius: 3px;
+  border: 1px solid var(--tt-blue-100);
+  border-right: 3px solid var(--tt-copper-light);
+  border-radius: var(--tt-r-sm);
   overflow: hidden;
 }
 
@@ -30,10 +30,10 @@
   margin: 0;
   width: 100%;
   padding: 1rem 1.1rem 0.3rem;
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-family: var(--tt-font-serif);
   font-size: 1.125rem;
   font-weight: 700;
-  color: #040b1f;
+  color: var(--tt-ink);
   line-height: 1.4;
 }
 

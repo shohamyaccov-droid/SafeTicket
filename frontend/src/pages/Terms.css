@@ -3,19 +3,19 @@
   margin: 40px auto;
   padding: 0 20px;
   direction: rtl;
-  color: #0a1430;
-  font-family: 'Heebo', 'Assistant', system-ui, sans-serif;
+  color: var(--tt-ink-2);
+  font-family: var(--tt-font-sans);
 }
 .terms-card {
   background: white;
   padding: 20px 18px;
-  border: 1px solid #d9e1f2;
-  border-radius: 3px;
+  border: 1px solid var(--tt-blue-100);
+  border-radius: var(--tt-r-sm);
   box-shadow: none;
   line-height: 1.6;
 }
-.terms-card h1 { font-size: 2rem; margin-bottom: 2rem; color: #040b1f; text-align: right; }
-.terms-card h2 { font-size: 1.25rem; margin-top: 2rem; margin-bottom: 1rem; color: #040b1f; font-family: 'Frank Ruhl Libre', 'Times New Roman', serif; font-weight: 500; border-bottom: 1px solid rgba(10, 20, 48, 0.12); padding-bottom: 0.5rem; }
+.terms-card h1 { font-size: 2rem; margin-bottom: 2rem; color: var(--tt-ink); text-align: right; }
+.terms-card h2 { font-size: 1.25rem; margin-top: 2rem; margin-bottom: 1rem; color: var(--tt-ink); font-family: var(--tt-font-serif); font-weight: 500; border-bottom: 1px solid rgba(10, 20, 48, 0.12); padding-bottom: 0.5rem; }
 .terms-card p { margin-bottom: 1rem; color: #4a5572; }
 .terms-card ul,
 .terms-card ol {
@@ -32,7 +32,7 @@
   list-style: disc;
 }
 .terms-card li { margin-bottom: 0.75rem; color: #4a5572; }
-.terms-card strong { color: #040b1f; }
+.terms-card strong { color: var(--tt-ink); }
 
 .how-it-works-card h1 {
   font-size: clamp(1.45rem, 4vw, 2rem);
@@ -43,14 +43,14 @@
 .how-it-works-cta {
   margin-top: 2rem;
   padding-top: 1rem;
-  border-top: 1px solid #d9e1f2;
+  border-top: 1px solid var(--tt-blue-100);
 }
 
 .quotable-facts {
   margin-block: 1.25rem 1.75rem;
   padding: 1rem 1.15rem;
-  border: 1px solid #d9e1f2;
-  border-radius: 3px;
+  border: 1px solid var(--tt-blue-100);
+  border-radius: var(--tt-r-sm);
   background: #fff;
 }
 
@@ -60,7 +60,7 @@
 
 .quotable-facts dt {
   font-weight: 700;
-  color: #040b1f;
+  color: var(--tt-ink);
   margin-top: 0.9rem;
 }
 
@@ -83,15 +83,15 @@
   justify-content: center;
   min-height: 44px;
   padding: 0.75rem 1.25rem;
-  border-radius: 2px;
-  background: #040b1f;
+  border-radius: var(--tt-r-sm);
+  background: var(--tt-ink);
   color: #fff;
   font-weight: 700;
   text-decoration: none;
 }
 
 .not-found-home-link:hover {
-  background: #0a1633;
+  background: var(--tt-ink-2);
 }
 
 .terms-card {
@@ -107,7 +107,7 @@
 
 .terms-table th,
 .terms-table td {
-  border: 1px solid #d9e1f2;
+  border: 1px solid var(--tt-blue-100);
   padding: 0.55rem;
   text-align: right;
   vertical-align: top;
@@ -118,30 +118,30 @@
   margin: 0 auto;
   padding: 28px 18px 56px;
   max-width: 760px;
-  font-family: 'Heebo', 'Assistant', system-ui, sans-serif;
-  color: #0a1430;
+  font-family: var(--tt-font-sans);
+  color: var(--tt-ink-2);
 }
 .page-lux .terms-card {
   background: #fff;
   padding: 20px 18px;
-  border: 1px solid #d9e1f2;
-  border-radius: 3px;
+  border: 1px solid var(--tt-blue-100);
+  border-radius: var(--tt-r-sm);
   box-shadow: none;
   line-height: 1.65;
 }
 .page-lux .terms-card h1 {
   font-size: clamp(2rem, 6vw, 3rem);
   margin: 0 0 12px;
-  color: #040b1f;
+  color: var(--tt-ink);
   text-align: right;
 }
 .page-lux .terms-card h2 {
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-family: var(--tt-font-serif);
   font-size: 1.375rem;
-  color: #040b1f;
+  color: var(--tt-ink);
   margin: 2rem 0 0.75rem;
   padding-bottom: 0.4rem;
-  border-bottom: 1px solid #d9e1f2;
+  border-bottom: 1px solid var(--tt-blue-100);
 }
 .page-lux .terms-card p,
 .page-lux .terms-card li {
@@ -154,11 +154,11 @@
   font-size: 0.9375rem;
 }
 .page-lux .terms-card strong {
-  color: #040b1f;
+  color: var(--tt-ink);
 }
 .page-lux .quotable-facts {
-  border: 1px solid #d9e1f2;
-  border-radius: 3px;
+  border: 1px solid var(--tt-blue-100);
+  border-radius: var(--tt-r-sm);
   background: #fff;
   padding: 1rem 1.15rem;
 }
@@ -180,7 +180,7 @@
   text-align: right !important;
 }
 .page-lux .how-it-works-cta {
-  border-top-color: #d9e1f2;
+  border-top-color: var(--tt-blue-100);
 }
 .page-lux .how-it-works-cta a {
   display: inline-block;
@@ -200,18 +200,18 @@
   background: transparent;
 }
 .page-lux .trust-transparency__title {
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-family: var(--tt-font-serif);
   font-size: 1.375rem;
   font-weight: 700;
-  color: #040b1f;
+  color: var(--tt-ink);
 }
 .page-lux .trust-transparency__card {
-  border-radius: 3px;
-  border-color: #d9e1f2;
+  border-radius: var(--tt-r-sm);
+  border-color: var(--tt-blue-100);
   background: #fff;
 }
 .page-lux .trust-transparency__value {
-  color: #1f3fa8;
+  color: var(--tt-blue);
 }
 @media (min-width: 768px) {
   .terms-container.page-lux {

@@ -1,5 +1,5 @@
 /* Navbar — site-wide navy bar + navy RTL side drawer.
-   Brand: navy #040b1f, royal #1f3fa8, sky #a9c8ff, copper #c9773a (#a65d25 behind white text). */
+   Brand: navy var(--tt-ink), royal var(--tt-blue), sky var(--tt-blue-200), copper var(--tt-copper-light) (var(--tt-copper) behind white text). */
 .navbar {
   position: sticky;
   top: 0;
@@ -9,7 +9,7 @@
   max-width: 100%;
   box-sizing: border-box;
   padding: 0.6rem var(--spacing-lg);
-  background: #040b1f;
+  background: var(--tt-ink);
   border-bottom: 1px solid rgba(169, 200, 255, 0.14);
   box-shadow: none;
   color: #fff;
@@ -52,9 +52,9 @@
   gap: 0.35rem;
   min-height: 44px;
   padding: 0.42rem 0.9rem;
-  border-radius: 2px;
-  border: 1px solid #a65d25;
-  background: #a65d25;
+  border-radius: var(--tt-r-sm);
+  border: 1px solid var(--tt-copper);
+  background: var(--tt-copper);
   color: #fff;
   font-size: 0.9rem;
   font-weight: 700;
@@ -152,7 +152,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #a65d25;
+  background: var(--tt-copper);
   color: #fff;
   font-size: 0.95rem;
   font-weight: 700;
@@ -184,7 +184,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   border: 1px solid rgba(169, 200, 255, 0.35);
   background: transparent;
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease, opacity 0.12s ease;
@@ -195,7 +195,7 @@
 }
 
 .nav-login-inline:hover {
-  border-color: #a9c8ff;
+  border-color: var(--tt-blue-200);
   background: rgba(169, 200, 255, 0.1);
   color: #fff;
   text-decoration: none;
@@ -215,7 +215,7 @@
   height: 44px;
   padding: 0;
   border: 1px solid rgba(169, 200, 255, 0.35);
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   background: transparent;
   font-size: 1.35rem;
   line-height: 1;
@@ -228,7 +228,7 @@
 
 .nav-drawer-toggle:hover {
   background: rgba(169, 200, 255, 0.1);
-  border-color: #a9c8ff;
+  border-color: var(--tt-blue-200);
 }
 
 .nav-drawer-toggle:active {
@@ -237,7 +237,7 @@
 }
 
 .nav-drawer-toggle:focus-visible {
-  outline: 2px solid #a9c8ff;
+  outline: 2px solid var(--tt-blue-200);
   outline-offset: 2px;
 }
 
@@ -253,7 +253,7 @@
   gap: 0;
   min-width: 0;
   border: 1px solid rgba(169, 200, 255, 0.35);
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   background: rgba(255, 255, 255, 0.07);
   overflow: hidden;
 }
@@ -275,12 +275,12 @@
 }
 
 .nav-search-input:focus {
-  outline: 2px solid #a9c8ff;
+  outline: 2px solid var(--tt-blue-200);
   outline-offset: 2px;
 }
 
 .nav-search-input:focus-visible {
-  outline: 2px solid #a9c8ff;
+  outline: 2px solid var(--tt-blue-200);
   outline-offset: -2px;
 }
 
@@ -291,7 +291,7 @@
   padding: 0 0.85rem;
   border: none;
   border-radius: 0;
-  background: #a65d25;
+  background: var(--tt-copper);
   color: #fff;
   cursor: pointer;
   transition: background 0.15s ease;
@@ -322,7 +322,7 @@
   align-items: center;
   min-height: 44px;
   padding-inline: 0.5rem;
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-family: var(--tt-font-serif);
   font-size: 1.6rem;
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -338,7 +338,7 @@
 }
 
 .nav-logo-tix {
-  color: #c9773a;
+  color: var(--tt-copper-light);
 }
 
 @media (max-width: 900px) {
@@ -357,7 +357,7 @@
 }
 
 .nav-link:hover {
-  color: #a9c8ff;
+  color: var(--tt-blue-200);
   text-decoration: none;
 }
 
@@ -372,7 +372,7 @@
   color: #fde68a !important;
   background: rgba(250, 204, 21, 0.14);
   padding: 0.35rem 0.65rem !important;
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   border: 1px solid rgba(250, 204, 21, 0.4);
 }
 
@@ -389,12 +389,12 @@
 }
 
 .nav-dot-accepted {
-  background: #10b981;
+  background: var(--tt-green-light);
   animation: nav-dot-pulse 1.5s ease-in-out infinite;
 }
 
 .nav-dot-action {
-  background: #ef4444;
+  background: var(--tt-red-light);
   animation: nav-dot-pulse 1.5s ease-in-out infinite;
 }
 
@@ -411,9 +411,9 @@
 }
 
 .sell-btn {
-  background: #a65d25;
+  background: var(--tt-copper);
   padding: var(--spacing-xs) var(--spacing-md);
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   color: #fff !important;
   font-weight: 600;
   border: none;
@@ -432,14 +432,14 @@
 }
 
 .nav-link-static:hover {
-  color: #a9c8ff;
+  color: var(--tt-blue-200);
 }
 
 .logout-btn {
   background: transparent;
   border: 1px solid rgba(169, 200, 255, 0.35);
   padding: var(--spacing-xs) var(--spacing-md);
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   cursor: pointer;
   color: #e6edfb;
   font-weight: 500;
@@ -450,8 +450,8 @@
 }
 
 .logout-btn:hover {
-  border-color: #a9c8ff;
-  color: #a9c8ff;
+  border-color: var(--tt-blue-200);
+  color: var(--tt-blue-200);
   background: transparent;
 }
 
@@ -463,7 +463,7 @@
   padding: 0.75rem var(--spacing-md);
   text-align: right;
   border: 1px solid rgba(169, 200, 255, 0.35);
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   background: transparent;
   color: #fff;
   font-weight: 600;
@@ -498,10 +498,10 @@
   max-width: 100%;
   height: 100vh;
   height: 100dvh;
-  background: #040b1f;
+  background: var(--tt-ink);
   color: #fff;
   border-inline-start: 1px solid rgba(169, 200, 255, 0.14);
-  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--tt-shadow-lg);
   z-index: 12002;
   display: flex;
   flex-direction: column;
@@ -532,7 +532,7 @@
 }
 
 .nav-drawer-title {
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-family: var(--tt-font-serif);
   font-size: 1.25rem;
   font-weight: 500;
   color: #fff;
@@ -546,7 +546,7 @@
   height: 44px;
   padding: 0;
   border: 1px solid rgba(169, 200, 255, 0.35);
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   background: transparent;
   font-size: 1.75rem;
   line-height: 1;
@@ -579,7 +579,7 @@
   min-height: 44px;
   padding: 0.5rem 0.75rem;
   border: 1px solid rgba(169, 200, 255, 0.35);
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   background: transparent;
   color: #fff;
   font-size: 1rem;
@@ -589,13 +589,13 @@
 }
 
 .nav-drawer-auth-btn:hover {
-  border-color: #a9c8ff;
+  border-color: var(--tt-blue-200);
   background: rgba(169, 200, 255, 0.1);
 }
 
 .nav-drawer-auth-btn--primary {
-  background: #a65d25;
-  border-color: #a65d25;
+  background: var(--tt-copper);
+  border-color: var(--tt-copper);
 }
 
 .nav-drawer-auth-btn--primary:hover {

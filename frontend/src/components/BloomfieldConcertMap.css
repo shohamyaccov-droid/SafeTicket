@@ -39,6 +39,6 @@
   width: 100%;
   font-size: 0.7rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--tt-slate-500);
   margin-top: 0.15rem;
 }

@@ -13,13 +13,13 @@
 .contact-header h1 {
   font-size: 2.5rem;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--tt-slate-800);
   margin-bottom: 0.5rem;
 }
 
 .contact-header p {
   font-size: 1.1rem;
-  color: #6b7280;
+  color: var(--tt-slate-500);
 }
 
 .contact-channels {
@@ -37,10 +37,10 @@
   gap: 0.4em;
   min-height: 44px;
   padding: 0.5rem 1rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tt-slate-200);
   border-radius: 999px;
   background: #fff;
-  color: #0045af;
+  color: var(--tt-blue);
   font-weight: 700;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -49,8 +49,8 @@
 
 .contact-success {
   background: #d1fae5;
-  border: 1px solid #10b981;
-  border-radius: 8px;
+  border: 1px solid var(--tt-green-light);
+  border-radius: var(--tt-r-md);
   padding: 1rem 1.5rem;
   margin-bottom: 2rem;
   display: flex;
@@ -66,8 +66,8 @@
 
 .contact-error {
   background: #fee2e2;
-  border: 1px solid #ef4444;
-  border-radius: 8px;
+  border: 1px solid var(--tt-red-light);
+  border-radius: var(--tt-r-md);
   padding: 1rem 1.5rem;
   margin-bottom: 1.5rem;
   color: #991b1b;
@@ -76,10 +76,10 @@
 
 .contact-form {
   background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+  border: 1px solid var(--tt-slate-200);
+  border-radius: var(--tt-r-lg);
   padding: 2rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--tt-shadow-md);
 }
 
 .form-group {
@@ -90,7 +90,7 @@
   display: block;
   margin-bottom: 0.5rem;
   font-weight: 600;
-  color: #374151;
+  color: var(--tt-slate-700);
   font-size: 0.95rem;
 }
 
@@ -98,8 +98,8 @@
 .form-group textarea {
   width: 100%;
   padding: 0.75rem 1rem;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
+  border: 1px solid var(--tt-slate-300);
+  border-radius: var(--tt-r-md);
   font-size: 1rem;
   font-family: inherit;
   transition: all 0.2s ease;
@@ -111,7 +111,7 @@
 .form-group textarea:focus {
   outline: 2px solid var(--primary-blue);
   outline-offset: 2px;
-  border-color: #2563eb;
+  border-color: var(--tt-blue);
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
@@ -123,10 +123,10 @@
 .contact-submit-btn {
   width: 100%;
   padding: 0.875rem 1.5rem;
-  background: #040b1f;
+  background: var(--tt-ink);
   color: white;
   border: none;
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   min-height: 46px;
   font-size: 1.1rem;
   font-weight: 600;
@@ -136,13 +136,13 @@
 }
 
 .contact-submit-btn:hover:not(:disabled) {
-  background: #0a1633;
+  background: var(--tt-ink-2);
   transform: none;
   box-shadow: none;
 }
 
 .contact-submit-btn:disabled {
-  background: #9ca3af;
+  background: var(--tt-slate-400);
   cursor: not-allowed;
   opacity: 0.7;
 }
@@ -171,7 +171,7 @@
 }
 .page-lux .contact-header h1 {
   font-size: clamp(2rem, 6vw, 3rem);
-  color: #040b1f;
+  color: var(--tt-ink);
   margin-bottom: 0.5rem;
 }
 .page-lux .contact-header p {
@@ -184,33 +184,33 @@
   margin: 0 0 1.25rem;
 }
 .page-lux .contact-channel {
-  border-radius: 3px;
-  border-color: #d9e1f2;
-  color: #1f3fa8;
+  border-radius: var(--tt-r-sm);
+  border-color: var(--tt-blue-100);
+  color: var(--tt-blue);
 }
 .page-lux .contact-note {
   margin: 0 0 1.25rem;
   padding: 0.85rem 1rem;
-  background: #f1ebdf;
-  border: 1px solid #d9e1f2;
-  border-right: 3px solid #c9773a;
-  border-radius: 3px;
+  background: var(--tt-paper);
+  border: 1px solid var(--tt-blue-100);
+  border-right: 3px solid var(--tt-copper-light);
+  border-radius: var(--tt-r-sm);
   color: #2f3a58;
   font-size: 0.9375rem;
 }
 .page-lux .contact-error {
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   background: #fdf1f1;
   border-color: #f0c4c4;
   border-right: 3px solid #b42318;
   color: #a31d1d;
 }
 .page-lux .contact-success {
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
 }
 .page-lux .contact-form {
-  border: 1px solid #d9e1f2;
-  border-radius: 3px;
+  border: 1px solid var(--tt-blue-100);
+  border-radius: var(--tt-r-sm);
   box-shadow: none;
   padding: 1.25rem 1.1rem;
 }
@@ -218,21 +218,21 @@
 .page-lux .form-group textarea {
   min-height: 44px;
   border-color: #b7c3df;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
 }
 .page-lux .form-group input:focus,
 .page-lux .form-group textarea:focus {
-  outline: 2px solid #1f3fa8;
-  border-color: #1f3fa8;
+  outline: 2px solid var(--tt-blue);
+  border-color: var(--tt-blue);
   box-shadow: 0 0 0 4px rgba(31, 63, 168, 0.18);
 }
 .page-lux .contact-submit-btn {
   min-height: 48px;
-  background: #040b1f;
-  border-radius: 2px;
+  background: var(--tt-ink);
+  border-radius: var(--tt-r-sm);
 }
 .page-lux .contact-submit-btn:hover:not(:disabled) {
-  background: #0a1633;
+  background: var(--tt-ink-2);
   transform: none;
   box-shadow: none;
 }

@@ -27,13 +27,13 @@
   padding: 1.35rem 1.25rem 1.5rem;
   border-radius: 20px 20px 0 0;
   background: var(--bg-card, #fff);
-  box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--tt-shadow-lg);
   direction: rtl;
 }
 
 @media (min-width: 640px) {
   .sell-completion-modal {
-    border-radius: 16px;
+    border-radius: var(--tt-r-xl);
     max-height: min(88vh, 720px);
   }
 }
@@ -48,7 +48,7 @@
   background: transparent;
   font-size: 1.75rem;
   line-height: 1;
-  color: #64748b;
+  color: var(--tt-slate-500);
   cursor: pointer;
 }
 
@@ -61,14 +61,14 @@
   margin: 0 0 0.35rem;
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--text-primary, #0f172a);
+  color: var(--text-primary, var(--tt-slate-900));
   padding-inline-end: 2.5rem;
 }
 
 .sell-completion-lead {
   margin: 0 0 1rem;
   font-size: 0.92rem;
-  color: var(--text-secondary, #475569);
+  color: var(--text-secondary, var(--tt-slate-600));
   line-height: 1.45;
 }
 
@@ -117,7 +117,7 @@
   padding: 0.5rem;
   border: none;
   background: transparent;
-  color: var(--primary, #2563eb);
+  color: var(--primary, var(--tt-blue));
   font-size: 0.92rem;
   cursor: pointer;
   text-decoration: underline;

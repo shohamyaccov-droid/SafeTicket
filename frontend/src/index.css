@@ -32,32 +32,78 @@
   border: 0;
 }
 
+/* ===== TradeTix design tokens (single source of truth) =====
+   One ink (navy), one blue, copper accent, one slate grey scale,
+   4 radii, 3 shadows, 2 fonts. Use these instead of raw values. */
+:root {
+  --tt-ink: #040b1f;
+  --tt-ink-2: #0a1430;
+  --tt-ink-3: #0b1b4a;
+  --tt-blue: #1f3fa8;
+  --tt-blue-dark: #172f80;
+  --tt-blue-200: #a9c8ff;
+  --tt-blue-100: #d9e1f2;
+  --tt-blue-50: #f1f4fb;
+  --tt-copper: #a65d25;
+  --tt-copper-light: #c9773a;
+  --tt-copper-dark: #8f4f1f;
+  --tt-paper: #f1ebdf;
+  --tt-slate-50: #f8fafc;
+  --tt-slate-100: #f1f5f9;
+  --tt-slate-200: #e2e8f0;
+  --tt-slate-300: #cbd5e1;
+  --tt-slate-400: #94a3b8;
+  --tt-slate-500: #64748b;
+  --tt-slate-600: #475569;
+  --tt-slate-700: #334155;
+  --tt-slate-800: #1e293b;
+  --tt-slate-900: #0f172a;
+  --tt-green: #059669;
+  --tt-green-light: #10b981;
+  --tt-red: #dc2626;
+  --tt-red-light: #ef4444;
+  --tt-red-dark: #b91c1c;
+
+  --tt-r-sm: 4px;
+  --tt-r-md: 8px;
+  --tt-r-lg: 12px;
+  --tt-r-xl: 16px;
+
+  --tt-shadow-sm: 0 1px 2px rgba(4, 11, 31, 0.06), 0 1px 3px rgba(4, 11, 31, 0.08);
+  --tt-shadow-md: 0 4px 12px rgba(4, 11, 31, 0.08), 0 2px 4px rgba(4, 11, 31, 0.05);
+  --tt-shadow-lg: 0 16px 40px rgba(4, 11, 31, 0.14), 0 4px 10px rgba(4, 11, 31, 0.06);
+
+  --tt-font-sans: 'Heebo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --tt-font-serif: 'Frank Ruhl Libre', Georgia, 'Times New Roman', serif;
+  --tt-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 :root {
   /* Color Palette - Professional Light Theme */
-  --bg-primary: #f8f9fa;
+  --bg-primary: var(--tt-slate-50);
   --bg-secondary: #ffffff;
   --bg-card: #ffffff;
   
   /* Primary Colors */
-  --primary-blue: #0045af;
-  --primary-blue-hover: #003894;
-  --success-green: #228b22;
-  --error-red: #dc3545;
+  --primary-blue: var(--tt-blue);
+  --primary-blue-hover: var(--tt-blue-dark);
+  --success-green: var(--tt-green);
+  --error-red: var(--tt-red);
   
   /* Text Colors */
   --text-primary: #000000;
-  --text-secondary: #333333;
-  --text-tertiary: #666666;
-  --text-light: #6b6b6b;
+  --text-secondary: var(--tt-slate-700);
+  --text-tertiary: var(--tt-slate-500);
+  --text-light: var(--tt-slate-500);
   
   /* Borders */
-  --border-color: #dddddd;
-  --border-light: #eeeeee;
+  --border-color: var(--tt-slate-300);
+  --border-light: var(--tt-slate-100);
   
   /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
-  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.15);
+  --shadow-sm: var(--tt-shadow-sm);
+  --shadow-md: var(--tt-shadow-md);
+  --shadow-lg: var(--tt-shadow-lg);
   
   /* Spacing */
   --spacing-xs: 0.5rem;
@@ -67,15 +113,15 @@
   --spacing-xl: 3rem;
   
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
-  --font-numeric: 'Space Grotesk', 'Heebo', sans-serif;
+  --font-numeric: var(--tt-font-sans);
 
   /* Border Radius - Square corners or very slight rounding */
-  --radius-sm: 3px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
+  --radius-sm: var(--tt-r-sm);
+  --radius-md: var(--tt-r-sm);
+  --radius-lg: var(--tt-r-md);
   
   /* Typography - Hebrew-friendly fonts */
-  font-family: 'Assistant', 'Heebo', Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+  font-family: var(--tt-font-sans);
   line-height: 1.5;
   font-weight: 400;
   
@@ -262,7 +308,7 @@ textarea {
 
 ::-webkit-scrollbar-thumb {
   background: #cccccc;
-  border-radius: 5px;
+  border-radius: var(--tt-r-sm);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -275,24 +321,24 @@ textarea {
   margin: 40px auto;
   padding: 24px 20px 48px;
   direction: rtl;
-  color: #1f2937;
+  color: var(--tt-slate-800);
   line-height: 1.65;
-  font-family: Heebo, Assistant, system-ui, sans-serif;
+  font-family: var(--tt-font-sans);
 }
 .seo-crawler-snapshot h1 {
   font-size: 1.75rem;
   margin-bottom: 1rem;
-  color: #111827;
+  color: var(--tt-slate-900);
 }
 .seo-crawler-snapshot h2 {
   font-size: 1.2rem;
   margin: 1.75rem 0 0.75rem;
-  color: #2563eb;
+  color: var(--tt-blue);
 }
 .seo-crawler-snapshot p,
 .seo-crawler-snapshot li {
   margin-bottom: 0.75rem;
-  color: #4b5563;
+  color: var(--tt-slate-600);
 }
 .seo-crawler-snapshot ol,
 .seo-crawler-snapshot ul {
@@ -312,17 +358,17 @@ textarea {
 
 /* ---- Global focus ring (royal on light, sky on navy surfaces) ---- */
 :is(a, input, select, textarea, summary, [tabindex], [role='button']):focus-visible {
-  outline: 2px solid #1f3fa8;
+  outline: 2px solid var(--tt-blue);
   outline-offset: 2px;
 }
 
 :is(.navbar, .nav-side-drawer, .footer, .home-lux, .event-details-container, .not-found-page, .cookie-banner)
   :is(a, input, select, textarea, summary, button, [tabindex], [role='button']):focus-visible {
-  outline-color: #a9c8ff;
+  outline-color: var(--tt-blue-200);
 }
 
 /* ---- Serif headings (Frank Ruhl Libre 500) on public pages; opt out with .no-serif ---- */
 main :is(h1, h2):not(.no-serif):not(.admin-dashboard-page *):not(.admin-verification-container *) {
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-family: var(--tt-font-serif);
   font-weight: 500;
 }

@@ -1,8 +1,8 @@
 .st-skel {
-  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+  background: linear-gradient(90deg, var(--tt-slate-200) 25%, var(--tt-slate-100) 50%, var(--tt-slate-200) 75%);
   background-size: 200% 100%;
   animation: st-skel-shimmer 1.2s ease-in-out infinite;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
 }
 
 @keyframes st-skel-shimmer {

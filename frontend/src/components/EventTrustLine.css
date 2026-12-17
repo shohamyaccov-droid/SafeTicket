@@ -4,7 +4,7 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  font: 400 0.8125rem/1.35 'Heebo', 'Assistant', system-ui, sans-serif;
+  font: 400 0.8125rem/1.35 var(--tt-font-sans);
   color: #4a5572;
   text-align: right;
 }
@@ -29,9 +29,9 @@
 .event-protect {
   margin: 0 0 12px;
   border: 1px solid #e3e7ee;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   background: #fff;
-  font-family: 'Heebo', 'Assistant', system-ui, sans-serif;
+  font-family: var(--tt-font-sans);
 }
 
 .event-protect__summary {
@@ -42,7 +42,7 @@
   padding: 0 12px;
   font-size: 0.9375rem;
   font-weight: 500;
-  color: #0a1430;
+  color: var(--tt-ink-2);
   cursor: pointer;
   list-style: none;
 }
@@ -56,7 +56,7 @@
   margin-inline-start: auto;
   font-size: 1.25rem;
   line-height: 1;
-  color: #1f3fa8;
+  color: var(--tt-blue);
 }
 
 .event-protect[open] > .event-protect__summary::after {
@@ -65,7 +65,7 @@
 
 .event-protect__summary:focus-visible,
 .event-protect__link:focus-visible {
-  outline: 2px solid #1f3fa8;
+  outline: 2px solid var(--tt-blue);
   outline-offset: 2px;
 }
 
@@ -81,7 +81,7 @@
 }
 
 .event-protect__link {
-  color: #1f3fa8;
+  color: var(--tt-blue);
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;

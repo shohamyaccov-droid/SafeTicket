@@ -16,12 +16,12 @@
   padding: 0.875rem 1.5rem;
   background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
   border: 1px solid #fbbf24;
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--tt-shadow-sm);
   direction: rtl;
 }
 
@@ -35,7 +35,7 @@
   color: #92400e;
   font-size: 0.95rem;
   font-weight: 600;
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
   direction: rtl;
 }
 
@@ -63,13 +63,13 @@
   font-size: 0.9rem;
   color: var(--text-tertiary);
   direction: rtl;
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
 }
 
 .breadcrumb-link {
   background: none;
   border: none;
-  color: #1f3fa8;
+  color: var(--tt-blue);
   cursor: pointer;
   padding: 0 0.25rem;
   min-height: 44px;
@@ -82,7 +82,7 @@
 }
 
 .breadcrumb-link:hover {
-  color: #040b1f;
+  color: var(--tt-ink);
 }
 
 .breadcrumb-link--event {
@@ -103,14 +103,14 @@
   font-weight: 700;
   color: var(--text-primary);
   margin: 0;
-  font-family: 'Heebo', 'Assistant', sans-serif;
+  font-family: var(--tt-font-sans);
   direction: rtl;
 }
 
 .event-info-card {
   background: white;
   border: 1px solid var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
@@ -130,21 +130,21 @@
   font-size: 0.95rem;
   color: var(--text-tertiary);
   font-weight: 500;
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
 }
 
 .info-value {
   font-size: 1rem;
   color: var(--text-primary);
   font-weight: 600;
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
 }
 
 /* Quantity Selector */
 .quantity-selector-section {
   background: white;
   border: 1px solid var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   padding: 1.5rem;
   box-shadow: 0 1px 0 rgba(10, 20, 48, 0.12), 0 24px 50px -34px rgba(4, 11, 31, 0.45);
   direction: rtl;
@@ -155,7 +155,7 @@
   font-weight: 700;
   color: var(--text-primary);
   margin: 0 0 1.5rem 0;
-  font-family: 'Heebo', 'Assistant', sans-serif;
+  font-family: var(--tt-font-sans);
   direction: rtl;
 }
 
@@ -172,7 +172,7 @@
   height: 48px;
   border: 2px solid var(--border-color);
   background: white;
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -181,7 +181,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
 }
 
 .quantity-button:hover:not(:disabled) {
@@ -199,19 +199,19 @@
   width: 80px;
   height: 48px;
   border: 2px solid var(--border-color);
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   text-align: center;
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--text-primary);
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
   direction: ltr;
 }
 
 .quantity-input:focus {
-  outline: 2px solid #1f3fa8;
+  outline: 2px solid var(--tt-blue);
   outline-offset: 2px;
-  border-color: #1f3fa8;
+  border-color: var(--tt-blue);
   box-shadow: 0 0 0 3px rgba(31, 63, 168, 0.12);
 }
 
@@ -220,7 +220,7 @@
   font-size: 0.85rem;
   color: var(--text-tertiary);
   margin: 0;
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
   direction: rtl;
 }
 
@@ -229,12 +229,12 @@
   padding: 0.75rem;
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 2px;
-  color: #dc2626;
+  border-radius: var(--tt-r-sm);
+  color: var(--tt-red);
   font-size: 0.9rem;
   font-weight: 600;
   text-align: center;
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
   direction: rtl;
 }
 
@@ -242,13 +242,13 @@
   padding: 1rem;
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 2px;
-  color: #dc2626;
+  border-radius: var(--tt-r-sm);
+  color: var(--tt-red);
   font-size: 0.95rem;
   font-weight: 600;
   text-align: center;
   margin-bottom: 1rem;
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
   direction: rtl;
 }
 
@@ -267,27 +267,27 @@
   padding: 0.75rem 1rem;
   background: rgba(16, 185, 129, 0.1);
   border: 1px solid rgba(16, 185, 129, 0.3);
-  border-radius: 2px;
-  color: #059669;
+  border-radius: var(--tt-r-sm);
+  color: var(--tt-green);
   font-size: 0.9rem;
   font-weight: 600;
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
   direction: rtl;
 }
 
 .feature-badge svg {
   flex-shrink: 0;
-  color: #059669;
+  color: var(--tt-green);
 }
 
 .feature-badge.together-badge {
   background: rgba(16, 185, 129, 0.1);
   border-color: rgba(16, 185, 129, 0.3);
-  color: #059669;
+  color: var(--tt-green);
 }
 
 .feature-badge.together-badge svg {
-  color: #059669;
+  color: var(--tt-green);
 }
 
 .feature-badge.not-together-badge {
@@ -304,7 +304,7 @@
 .price-summary {
   background: white;
   border: 1px solid var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
@@ -341,14 +341,14 @@
   font-size: 1rem;
   color: var(--text-secondary);
   font-weight: 500;
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
 }
 
 .price-value {
   font-size: 1.1rem;
   color: var(--text-primary);
   font-weight: 600;
-  font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
   font-variant-numeric: tabular-nums;
 }
 
@@ -361,8 +361,8 @@
 .total-price {
   font-size: 1.5rem;
   font-weight: 700;
-  color: #040b1f;
-  font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  color: var(--tt-ink);
+  font-family: var(--tt-font-sans);
   font-variant-numeric: tabular-nums;
 }
 
@@ -370,10 +370,10 @@
 .continue-checkout-button {
   width: 100%;
   padding: 1.25rem;
-  background: #040b1f;
+  background: var(--tt-ink);
   color: white;
   border: none;
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   min-height: 48px;
   font-size: 1.125rem;
   font-weight: 700;
@@ -381,11 +381,11 @@
   transition: background 0.2s ease;
   box-shadow: none;
   direction: rtl;
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
 }
 
 .continue-checkout-button:hover:not(:disabled) {
-  background: #0a1633;
+  background: var(--tt-ink-2);
   box-shadow: none;
   transform: none;
 }
@@ -416,14 +416,14 @@
   font-weight: 700;
   color: var(--text-primary);
   margin: 0 0 1rem 0;
-  font-family: 'Heebo', 'Assistant', sans-serif;
+  font-family: var(--tt-font-sans);
   direction: rtl;
 }
 
 .venue-map-placeholder {
   background: white;
   border: 1px solid var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   padding: 3rem 2rem;
   display: flex;
   flex-direction: column;
@@ -445,13 +445,13 @@
   font-weight: 600;
   color: var(--text-secondary);
   margin: 0;
-  font-family: 'Heebo', 'Assistant', sans-serif;
+  font-family: var(--tt-font-sans);
 }
 
 .map-placeholder-text {
   font-size: 0.9rem;
   color: var(--text-tertiary);
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
 }
 
 /* Loading and Empty States */
@@ -470,26 +470,26 @@
 .empty-state p {
   font-size: 1.2rem;
   color: var(--text-secondary);
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
 }
 
 .back-button {
   padding: 0.75rem 1.5rem;
   min-height: 46px;
-  background: #040b1f;
+  background: var(--tt-ink);
   color: white;
   border: none;
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
-  font-family: 'Assistant', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
   direction: rtl;
 }
 
 .back-button:hover {
-  background: #0a1633;
+  background: var(--tt-ink-2);
 }
 
 .back-button:active {

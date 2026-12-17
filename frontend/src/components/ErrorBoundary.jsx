@@ -33,7 +33,7 @@ export default class ErrorBoundary extends Component {
             gap: '1rem',
             padding: '2rem',
             textAlign: 'center',
-            fontFamily: 'Heebo, Assistant, sans-serif',
+            fontFamily: 'Heebo, system-ui, sans-serif',
           }}
         >
           <h1 style={{ fontSize: '1.35rem', margin: 0 }}>משהו השתבש</h1>

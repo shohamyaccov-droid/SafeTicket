@@ -5,7 +5,7 @@
   margin: 0 0 1.75rem;
   padding-inline: 24px;
   box-sizing: border-box;
-  font-family: 'Heebo', 'Assistant', sans-serif;
+  font-family: var(--tt-font-sans);
 }
 
 .home-ticket-head {
@@ -49,8 +49,8 @@
   font-size: 26px;
   font-weight: 800;
   margin: 0;
-  color: #0B1B4A;
-  font-family: 'Heebo', 'Assistant', sans-serif;
+  color: var(--tt-ink-3);
+  font-family: var(--tt-font-sans);
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
@@ -91,9 +91,9 @@
   overflow: hidden;
   background: #fff;
   border: 1px solid #e8eef5;
-  border-radius: 18px;
+  border-radius: var(--tt-r-xl);
   min-height: 150px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--tt-shadow-sm);
   --mx: 50%;
   --my: 30%;
   transition: transform 180ms ease-out, box-shadow 180ms ease-out;
@@ -118,7 +118,7 @@
 @media (hover: hover) and (pointer: fine) {
   .tk:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+    box-shadow: var(--tt-shadow-lg);
   }
 
   .tk:hover::after {
@@ -126,13 +126,13 @@
   }
 
   .tk .btn:hover {
-    background: #1D4ED8;
+    background: var(--tt-blue);
     color: #ffffff;
   }
 
   .tk .btn--quiet:hover {
-    background: #eff6ff;
-    color: #1d4ed8;
+    background: var(--tt-blue-50);
+    color: var(--tt-blue);
     border-color: #bfdbfe;
   }
 }
@@ -147,7 +147,7 @@
 }
 
 .tk:focus-visible {
-  outline: 2px solid #1D4ED8;
+  outline: 2px solid var(--tt-blue);
   outline-offset: 3px;
 }
 
@@ -180,7 +180,7 @@
   position: absolute;
   top: -6px;
   right: 4px;
-  font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
   font-size: 100px;
   font-weight: 700;
   opacity: 0.1;
@@ -203,7 +203,7 @@
 }
 
 .ta .n {
-  font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 42px;
   font-weight: 700;
@@ -211,7 +211,7 @@
 }
 
 .ta .n-num {
-  font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
   font-variant-numeric: tabular-nums;
 }
 
@@ -234,16 +234,16 @@
 }
 
 .ta .n-unit {
-  font-family: 'Heebo', 'Assistant', sans-serif;
+  font-family: var(--tt-font-sans);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0;
-  color: #f8fafc;
+  color: var(--tt-slate-50);
 }
 
 .ta .n--soon {
   font-size: 22px;
-  font-family: 'Heebo', 'Assistant', sans-serif;
+  font-family: var(--tt-font-sans);
 }
 
 .ta .l {
@@ -319,7 +319,7 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
-  color: #0B1B4A;
+  color: var(--tt-ink-3);
   min-width: 0;
 }
 
@@ -348,7 +348,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #10B981;
+  background: var(--tt-green-light);
   flex-shrink: 0;
 }
 
@@ -387,14 +387,14 @@
   justify-content: center;
   min-height: 44px;
   padding: 0 16px;
-  border-radius: 10px;
+  border-radius: var(--tt-r-md);
   font-weight: 700;
   font-size: 14px;
   font-family: inherit;
   white-space: nowrap;
   border: 1px solid transparent;
   cursor: pointer;
-  background: #2563EB;
+  background: var(--tt-blue);
   color: #ffffff;
   text-decoration: none;
   transition: background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out;
@@ -402,13 +402,13 @@
 
 .tk .btn--quiet {
   background: #fff;
-  color: #1d4ed8;
+  color: var(--tt-blue);
   border-color: #d6e4ff;
 }
 
 .tk .btn:focus-visible,
 .home-ticket-section .arw:focus-visible {
-  outline: 2px solid #1D4ED8;
+  outline: 2px solid var(--tt-blue);
   outline-offset: 3px;
 }
 
@@ -418,7 +418,7 @@
   border-radius: 50%;
   border: 1px solid #BCD3FF;
   background: #fff;
-  color: #1D4ED8;
+  color: var(--tt-blue);
   font-size: 16px;
   cursor: pointer;
   transition: background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out;
@@ -426,20 +426,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Heebo', 'Assistant', sans-serif;
+  font-family: var(--tt-font-sans);
   line-height: 1;
   padding: 0;
   flex-shrink: 0;
 }
 
 .home-ticket-section .arw:focus-visible {
-  outline: 2px solid #1D4ED8;
+  outline: 2px solid var(--tt-blue);
   outline-offset: 3px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .home-ticket-section .arw:hover {
-    background: #2563EB;
+    background: var(--tt-blue);
     color: #fff;
   }
 }
@@ -557,9 +557,9 @@
   outline-offset: 2px;
 }
 .tk-stretch:focus-visible::after {
-  outline: 3px solid #1d4ed8;
+  outline: 3px solid var(--tt-blue);
   outline-offset: -3px;
-  border-radius: 18px;
+  border-radius: var(--tt-r-xl);
 }
 .tk:has(.tk-stretch) .bt {
   position: relative;

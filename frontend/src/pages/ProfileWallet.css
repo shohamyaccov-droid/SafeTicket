@@ -1,7 +1,7 @@
 .wallet-page {
-  --primary-blue: #1f3fa8;
-  --primary-blue-hover: #0a1633;
-  --text-primary: #0a1430;
+  --primary-blue: var(--tt-blue);
+  --primary-blue-hover: var(--tt-ink-2);
+  --text-primary: var(--tt-ink-2);
   --text-secondary: #4a5572;
   max-width: 1100px;
   margin: 0 auto;
@@ -21,7 +21,7 @@
 .wallet-back {
   background: none;
   border: none;
-  color: #0045af;
+  color: var(--tt-blue);
   font-size: 0.95rem;
   cursor: pointer;
   padding: 0;
@@ -35,12 +35,12 @@
 .wallet-header h1 {
   margin: 0 0 0.35rem;
   font-size: clamp(1.5rem, 3vw, 2rem);
-  color: #0f172a;
+  color: var(--tt-slate-900);
 }
 
 .wallet-subtitle {
   margin: 0;
-  color: #64748b;
+  color: var(--tt-slate-500);
   font-size: 0.95rem;
 }
 
@@ -48,7 +48,7 @@
 .wallet-empty {
   text-align: center;
   padding: 3rem 1rem;
-  color: #64748b;
+  color: var(--tt-slate-500);
 }
 
 .wallet-summary-grid,
@@ -65,10 +65,10 @@
 
 .wallet-summary-card {
   background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 3px;
+  border: 1px solid var(--tt-slate-200);
+  border-radius: var(--tt-r-sm);
   padding: 1.35rem 1.45rem;
-  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--tt-shadow-lg);
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -90,7 +90,7 @@
 
 .wallet-summary-card--pending {
   border-color: #fed7aa;
-  background: linear-gradient(135deg, #fff7ed 0%, #ffffff 58%, #f8fafc 100%);
+  background: linear-gradient(135deg, #fff7ed 0%, #ffffff 58%, var(--tt-slate-50) 100%);
 }
 
 .wallet-summary-card--pending::after {
@@ -103,7 +103,7 @@
 }
 
 .wallet-summary-card--available::after {
-  background: #22c55e;
+  background: var(--tt-green-light);
 }
 
 .wallet-summary-topline {
@@ -116,7 +116,7 @@
 .wallet-summary-label {
   font-size: 1rem;
   font-weight: 800;
-  color: #475569;
+  color: var(--tt-slate-600);
 }
 
 .wallet-summary-pill {
@@ -128,7 +128,7 @@
 
 .wallet-summary-pill--pending {
   background: #ffedd5;
-  color: #c2410c;
+  color: var(--tt-copper);
 }
 
 .wallet-summary-pill--available {
@@ -139,26 +139,26 @@
 .wallet-summary-value {
   font-size: clamp(1.85rem, 4vw, 2.35rem);
   font-weight: 800;
-  color: #0f172a;
+  color: var(--tt-slate-900);
 }
 
 .wallet-summary-hint {
   font-size: 0.9rem;
   line-height: 1.55;
-  color: #64748b;
+  color: var(--tt-slate-500);
   max-width: 34rem;
 }
 
 .wallet-history h2 {
   margin: 0 0 1rem;
   font-size: 1.2rem;
-  color: #0f172a;
+  color: var(--tt-slate-900);
 }
 
 .wallet-table-wrap {
   overflow-x: auto;
-  border-radius: 3px;
-  border: 1px solid #e2e8f0;
+  border-radius: var(--tt-r-sm);
+  border: 1px solid var(--tt-slate-200);
   background: #fff;
 }
 
@@ -172,17 +172,17 @@
 .wallet-table td {
   padding: 0.85rem 1rem;
   text-align: right;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--tt-slate-100);
 }
 
 .wallet-table th {
-  background: #f8fafc;
+  background: var(--tt-slate-50);
   font-weight: 700;
-  color: #334155;
+  color: var(--tt-slate-700);
 }
 
 .wallet-fee {
-  color: #dc2626;
+  color: var(--tt-red);
   font-weight: 600;
 }
 
@@ -205,24 +205,24 @@
 }
 
 .wallet-status--available {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--tt-blue-100);
+  color: var(--tt-blue);
 }
 
 .wallet-status--pending_event {
   background: #ffedd5;
-  color: #c2410c;
+  color: var(--tt-copper);
 }
 
 .wallet-status--cancelled {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--tt-slate-100);
+  color: var(--tt-slate-500);
 }
 
 .wallet-cta-link {
   display: inline-block;
   margin-top: 0.75rem;
-  color: #0045af;
+  color: var(--tt-blue);
   font-weight: 700;
   text-decoration: none;
 }
@@ -240,22 +240,22 @@
   margin: 0 0 1.5rem;
   padding: 1rem 1.1rem;
   border: 1px solid #bfdbfe;
-  border-radius: 3px;
-  background: #eff6ff;
+  border-radius: var(--tt-r-sm);
+  background: var(--tt-blue-50);
 }
 
 .wallet-payout-banner p {
   margin: 0;
   flex: 1 1 16rem;
-  color: #1e3a8a;
+  color: var(--tt-blue-dark);
   font-weight: 600;
   line-height: 1.45;
 }
 
 .wallet-payout-banner-btn {
   border: none;
-  border-radius: 3px;
-  background: #0045af;
+  border-radius: var(--tt-r-sm);
+  background: var(--tt-blue);
   color: #fff;
   font-weight: 700;
   min-height: 44px;
@@ -264,7 +264,7 @@
 }
 
 .wallet-payout-banner-btn:hover {
-  background: #003894;
+  background: var(--tt-blue-dark);
 }
 
 @media (max-width: 640px) {
@@ -279,7 +279,7 @@
   .wallet-table tr {
     display: block;
     padding: 0.75rem 0;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--tt-slate-200);
   }
 
   .wallet-table td {
@@ -292,14 +292,14 @@
   .wallet-table td::before {
     content: attr(data-label);
     font-weight: 600;
-    color: #64748b;
+    color: var(--tt-slate-500);
   }
 }
 
 /* ── TradeTix lux pass ── */
 .wallet-header h1 {
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-family: var(--tt-font-serif);
   font-size: clamp(2rem, 6vw, 3rem);
   line-height: 1.15;
-  color: #040b1f;
+  color: var(--tt-ink);
 }

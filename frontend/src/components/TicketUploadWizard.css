@@ -11,8 +11,8 @@
   margin: 0;
   padding: 0 1rem;
   min-height: 52px;
-  background: #040b1f;
-  border-bottom: 2px solid #c9773a;
+  background: var(--tt-ink);
+  border-bottom: 2px solid var(--tt-copper-light);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -29,12 +29,12 @@
   padding: 0 0.15rem;
   border: none;
   background: transparent;
-  color: #a9c8ff;
+  color: var(--tt-blue-200);
   font-size: 0.9rem;
   font-weight: 700;
   font-family: inherit;
   text-decoration: none;
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   cursor: pointer;
   transition: color 0.15s ease;
 }
@@ -44,7 +44,7 @@
 }
 
 .ticket-upload-wizard__logo {
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-family: var(--tt-font-serif);
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -54,9 +54,9 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #c9773a;
+  background: var(--tt-copper-light);
   color: #fff;
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-family: var(--tt-font-serif);
   font-size: 0.8125rem;
   font-weight: 700;
   line-height: 24px;
@@ -70,7 +70,7 @@
 
 .ticket-upload-wizard__home-link:focus-visible,
 .ticket-upload-wizard__back-link:focus-visible {
-  outline: 2px solid #a9c8ff;
+  outline: 2px solid var(--tt-blue-200);
   outline-offset: 2px;
 }
 
@@ -103,9 +103,9 @@
   gap: 0.45rem;
   min-width: 0;
   padding: 0.7rem 0.45rem;
-  border: 1px solid #d9e1f2;
-  border-bottom: 3px solid #d9e1f2;
-  border-radius: 3px;
+  border: 1px solid var(--tt-blue-100);
+  border-bottom: 3px solid var(--tt-blue-100);
+  border-radius: var(--tt-r-sm);
   background: #fff;
   color: #5a6580;
   font-size: 0.84rem;
@@ -123,26 +123,26 @@
 }
 
 .ticket-upload-wizard__step.is-current {
-  border-color: #1f3fa8;
-  border-bottom-color: #c9773a;
+  border-color: var(--tt-blue);
+  border-bottom-color: var(--tt-copper-light);
   background: #f4f7ff;
-  color: #1f3fa8;
+  color: var(--tt-blue);
 }
 
 .ticket-upload-wizard__step.is-current .ticket-upload-wizard__step-icon {
-  background: #1f3fa8;
+  background: var(--tt-blue);
   color: #fff;
 }
 
 .ticket-upload-wizard__step.is-complete {
-  border-color: #d9e1f2;
-  border-bottom-color: #1f3fa8;
-  color: #1f3fa8;
+  border-color: var(--tt-blue-100);
+  border-bottom-color: var(--tt-blue);
+  color: var(--tt-blue);
 }
 
 .ticket-upload-wizard__step.is-complete .ticket-upload-wizard__step-icon {
   background: #e4ecff;
-  color: #1f3fa8;
+  color: var(--tt-blue);
 }
 
 .ticket-upload-wizard__step.is-skipped {
@@ -189,7 +189,7 @@
 .sell-wizard-next {
   min-height: 44px;
   padding: 0.65rem 1rem;
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   font-weight: 800;
   cursor: pointer;
 }
@@ -204,7 +204,7 @@
   flex: 1;
   max-width: 360px;
   border: none;
-  background: #a65d25;
+  background: var(--tt-copper);
   color: #fff;
 }
 
@@ -214,7 +214,7 @@
 }
 
 .sell-wizard-next:hover {
-  background: #8f4f1f;
+  background: var(--tt-copper-dark);
 }
 
 @media (max-width: 640px) {

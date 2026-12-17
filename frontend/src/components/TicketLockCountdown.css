@@ -23,5 +23,5 @@
 
 .ticket-item--cart-locked:hover {
   box-shadow: none;
-  border-color: var(--border-color, #e5e7eb);
+  border-color: var(--border-color, var(--tt-slate-200));
 }

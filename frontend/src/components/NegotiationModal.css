@@ -14,8 +14,8 @@
 
 .negotiation-modal {
   background: var(--bg-primary);
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  border-radius: var(--tt-r-lg);
+  box-shadow: var(--tt-shadow-lg);
   max-width: 480px;
   width: 100%;
   max-height: 90vh;
@@ -131,15 +131,15 @@
   width: 56px;
   height: 56px;
   aspect-ratio: 1 / 1;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   object-fit: cover;
 }
 
 .negotiation-header-placeholder {
   width: 56px;
   height: 56px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #e5e7eb 0%, #d1d5db 100%);
+  border-radius: var(--tt-r-md);
+  background: linear-gradient(135deg, var(--tt-slate-200) 0%, var(--tt-slate-300) 100%);
 }
 
 .negotiation-header-title {
@@ -176,7 +176,7 @@
 .negotiation-bubble {
   max-width: 80%;
   padding: 0.6rem 1rem;
-  border-radius: 12px;
+  border-radius: var(--tt-r-lg);
   font-size: 0.95rem;
 }
 
@@ -188,7 +188,7 @@
 
 .bubble-theirs {
   align-self: flex-end;
-  background: #e5e7eb;
+  background: var(--tt-slate-200);
   color: var(--text-primary);
 }
 
@@ -221,11 +221,11 @@
 }
 
 .bubble-status.status-accepted {
-  color: #10b981;
+  color: var(--tt-green-light);
 }
 
 .bubble-status.status-rejected {
-  color: #ef4444;
+  color: var(--tt-red-light);
 }
 
 .bubble-status.status-countered {
@@ -275,16 +275,16 @@
 
 .negotiation-footer-actions .accept-button {
   padding: 0.5rem 1.25rem;
-  background: #10b981;
+  background: var(--tt-green-light);
   color: white;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   font-weight: 600;
   cursor: pointer;
 }
 
 .negotiation-footer-actions .accept-button:hover:not(:disabled) {
-  background: #059669;
+  background: var(--tt-green);
 }
 
 .negotiation-footer-actions .accept-button:disabled {
@@ -294,16 +294,16 @@
 
 .negotiation-footer-actions .reject-button {
   padding: 0.5rem 1.25rem;
-  background: #ef4444;
+  background: var(--tt-red-light);
   color: white;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   font-weight: 600;
   cursor: pointer;
 }
 
 .negotiation-footer-actions .reject-button:hover {
-  background: #dc2626;
+  background: var(--tt-red);
 }
 
 .negotiation-footer-counter {
@@ -322,7 +322,7 @@
   min-width: 0;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   font-size: 16px;
   box-sizing: border-box;
 }
@@ -354,7 +354,7 @@
 
 .expired-text {
   font-size: 0.9rem;
-  color: #ef4444;
+  color: var(--tt-red-light);
 }
 
 .negotiation-profile-hint {
@@ -369,7 +369,7 @@
   border: none;
   background: none;
   padding: 0;
-  color: #1d4ed8;
+  color: var(--tt-blue);
   font-weight: 700;
   text-decoration: underline;
   cursor: pointer;

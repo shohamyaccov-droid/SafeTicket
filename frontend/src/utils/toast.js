@@ -4,7 +4,7 @@ const base = {
   duration: 4000,
   style: {
     direction: 'rtl',
-    fontFamily: "'Assistant', 'Heebo', sans-serif",
+    fontFamily: "'Heebo', system-ui, sans-serif",
     maxWidth: 'min(92vw, 420px)',
   },
 };

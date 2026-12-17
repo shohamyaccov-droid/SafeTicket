@@ -1,7 +1,7 @@
 .buy-escrow-banner {
   margin: 0.4rem 0 0;
   padding: 0.45rem 0.55rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   background: #ecfdf5;
   border: 1px solid #a7f3d0;
   color: #065f46;

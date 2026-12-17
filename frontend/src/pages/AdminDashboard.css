@@ -6,16 +6,16 @@
   padding: 1.25rem clamp(0.75rem, 3vw, 1.5rem) 3rem;
   max-width: 1400px;
   margin: 0 auto;
-  background: linear-gradient(180deg, #f1f5f9 0%, #f8fafc 40%, #fff 100%);
+  background: linear-gradient(180deg, var(--tt-slate-100) 0%, var(--tt-slate-50) 40%, #fff 100%);
 }
 
 .admin-dash-header {
-  background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f2744 100%);
-  color: #f8fafc;
-  border-radius: 16px;
+  background: linear-gradient(135deg, var(--tt-slate-900) 0%, #1e3a5f 50%, #0f2744 100%);
+  color: var(--tt-slate-50);
+  border-radius: var(--tt-r-xl);
   padding: 1.5rem 1.75rem;
   margin-bottom: 1.75rem;
-  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.25);
+  box-shadow: var(--tt-shadow-lg);
 }
 
 .admin-dash-header-inner {
@@ -47,11 +47,11 @@
 }
 
 .admin-dash-link-secondary {
-  color: #e2e8f0;
+  color: var(--tt-slate-200);
   text-decoration: none;
   font-weight: 600;
   padding: 0.45rem 0.9rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   border: 1px solid rgba(255, 255, 255, 0.2);
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -62,12 +62,12 @@
 }
 
 .admin-dash-refresh {
-  background: #0045af;
+  background: var(--tt-blue);
   color: #fff;
   border: none;
   font-weight: 700;
   padding: 0.5rem 1.1rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   cursor: pointer;
   transition: filter 0.15s ease, opacity 0.15s ease;
 }
@@ -83,11 +83,11 @@
 
 .admin-dash-tab {
   background: rgba(255, 255, 255, 0.12);
-  color: #e2e8f0;
+  color: var(--tt-slate-200);
   border: 1px solid rgba(255, 255, 255, 0.22);
   font-weight: 700;
   padding: 0.45rem 0.85rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   cursor: pointer;
   font-family: inherit;
   font-size: 0.9rem;
@@ -100,7 +100,7 @@
 
 .admin-dash-tab--active {
   background: #fff;
-  color: #0f172a;
+  color: var(--tt-slate-900);
   border-color: #fff;
 }
 
@@ -124,7 +124,7 @@
   display: grid;
   gap: 0.22rem;
   min-width: 130px;
-  color: #334155;
+  color: var(--tt-slate-700);
   font-size: 0.84rem;
   line-height: 1.35;
 }
@@ -134,16 +134,16 @@
 }
 
 .admin-seat-details strong {
-  color: #0f172a;
+  color: var(--tt-slate-900);
 }
 
 .admin-btn-review-ticket {
-  background: linear-gradient(135deg, #0045af 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, var(--tt-blue) 0%, var(--tt-blue) 100%);
   color: #fff;
   border: none;
   font-weight: 700;
   padding: 0.4rem 0.75rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   cursor: pointer;
   font-family: inherit;
 }
@@ -160,12 +160,12 @@
   max-width: 260px;
   font-size: 0.84rem;
   line-height: 1.35;
-  color: #334155;
+  color: var(--tt-slate-700);
 }
 
 .admin-seller-contact-name {
   font-weight: 700;
-  color: #0f172a;
+  color: var(--tt-slate-900);
 }
 
 .admin-seller-contact-line,
@@ -177,7 +177,7 @@
 }
 
 .admin-seller-contact-link {
-  color: #1d4ed8;
+  color: var(--tt-blue);
   text-decoration: none;
   word-break: break-all;
 }
@@ -187,7 +187,7 @@
 }
 
 .admin-seller-contact-missing {
-  color: #94a3b8;
+  color: var(--tt-slate-400);
   font-size: 0.78rem;
 }
 
@@ -212,12 +212,12 @@
 }
 
 .admin-btn-approve-ticket {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  background: linear-gradient(135deg, var(--tt-green) 0%, #047857 100%);
   color: #fff;
   border: none;
   font-weight: 700;
   padding: 0.4rem 0.75rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   cursor: pointer;
   font-family: inherit;
 }
@@ -226,18 +226,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--tt-blue-50);
+  color: var(--tt-blue);
   border: 1px solid #bfdbfe;
   font-weight: 700;
   padding: 0.4rem 0.75rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   text-decoration: none;
   white-space: nowrap;
 }
 
 .admin-btn-view-file:hover {
-  background: #dbeafe;
+  background: var(--tt-blue-100);
   border-color: #93c5fd;
 }
 
@@ -259,11 +259,11 @@
 
 .admin-btn-reject-ticket {
   background: #fef2f2;
-  color: #b91c1c;
+  color: var(--tt-red-dark);
   border: 1px solid #fecaca;
   font-weight: 700;
   padding: 0.4rem 0.75rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   cursor: pointer;
   font-family: inherit;
 }
@@ -276,7 +276,7 @@
 .admin-dash-loading {
   text-align: center;
   padding: 3rem;
-  color: #64748b;
+  color: var(--tt-slate-500);
   font-weight: 600;
 }
 
@@ -289,10 +289,10 @@
 
 .admin-stats-section {
   background: #fff;
-  border-radius: 14px;
+  border-radius: var(--tt-r-lg);
   padding: 1.25rem 1.35rem;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+  border: 1px solid var(--tt-slate-200);
+  box-shadow: var(--tt-shadow-md);
 }
 
 .admin-stats-section--accent {
@@ -304,7 +304,7 @@
   margin: 0 0 1rem;
   font-size: 1.05rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--tt-slate-900);
 }
 
 .admin-stats-row {
@@ -314,9 +314,9 @@
 }
 
 .admin-stat-card {
-  background: linear-gradient(145deg, #f8fafc, #fff);
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+  background: linear-gradient(145deg, var(--tt-slate-50), #fff);
+  border: 1px solid var(--tt-slate-200);
+  border-radius: var(--tt-r-lg);
   padding: 1.1rem 1.15rem;
 }
 
@@ -328,7 +328,7 @@
 .admin-stat-label {
   font-size: 0.8rem;
   font-weight: 700;
-  color: #64748b;
+  color: var(--tt-slate-500);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   margin-bottom: 0.45rem;
@@ -337,30 +337,30 @@
 .admin-stat-value {
   font-size: 1.65rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--tt-slate-900);
   line-height: 1.2;
 }
 
 .admin-stat-sub {
   margin-top: 0.5rem;
   font-size: 0.82rem;
-  color: #64748b;
+  color: var(--tt-slate-500);
   line-height: 1.35;
 }
 
 .admin-table-section {
   background: #fff;
-  border-radius: 14px;
+  border-radius: var(--tt-r-lg);
   padding: 1.25rem 1rem 1.5rem;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+  border: 1px solid var(--tt-slate-200);
+  box-shadow: var(--tt-shadow-md);
 }
 
 .admin-table-title {
   margin: 0 0 1rem;
   font-size: 1.2rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--tt-slate-900);
   padding: 0 0.25rem;
 }
 
@@ -379,18 +379,18 @@
 .admin-transactions-table td {
   padding: 0.65rem 0.75rem;
   text-align: right;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--tt-slate-100);
 }
 
 .admin-transactions-table th {
   font-weight: 800;
-  color: #475569;
-  background: #f8fafc;
+  color: var(--tt-slate-600);
+  background: var(--tt-slate-50);
   white-space: nowrap;
 }
 
 .admin-transactions-table tbody tr:hover {
-  background: #f8fafc;
+  background: var(--tt-slate-50);
 }
 
 .admin-td-clip {
@@ -421,22 +421,22 @@
 }
 
 .admin-status--cancelled {
-  color: #64748b;
+  color: var(--tt-slate-500);
 }
 
 .admin-payout {
   font-size: 0.72rem;
-  color: #94a3b8;
+  color: var(--tt-slate-400);
 }
 
 .admin-btn-cancel {
   background: #fff;
-  color: #b91c1c;
+  color: var(--tt-red-dark);
   border: 1px solid #fecaca;
   font-weight: 700;
   font-size: 0.8rem;
   padding: 0.4rem 0.65rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.15s ease, border-color 0.15s ease;
@@ -455,7 +455,7 @@
 .admin-empty {
   text-align: center;
   padding: 2rem;
-  color: #94a3b8;
+  color: var(--tt-slate-400);
 }
 
 @media (max-width: 768px) {
@@ -466,8 +466,8 @@
   .admin-transactions-table tr {
     display: block;
     margin-bottom: 1rem;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
+    border: 1px solid var(--tt-slate-200);
+    border-radius: var(--tt-r-md);
     padding: 0.5rem 0;
   }
 
@@ -482,7 +482,7 @@
   .admin-transactions-table td::before {
     content: attr(data-label);
     font-weight: 700;
-    color: #64748b;
+    color: var(--tt-slate-500);
     flex-shrink: 0;
   }
 
@@ -510,7 +510,7 @@
   border: none;
   padding: 0;
   cursor: pointer;
-  color: #0045af;
+  color: var(--tt-blue);
   font-weight: 600;
   text-decoration: underline;
   font-size: 0.88rem;
@@ -519,7 +519,7 @@
 
 .admin-muted {
   font-size: 0.82rem;
-  color: #64748b;
+  color: var(--tt-slate-500);
 }
 
 .admin-bank-cell {
@@ -528,13 +528,13 @@
 }
 
 .admin-bank-meta {
-  color: #64748b;
+  color: var(--tt-slate-500);
   font-size: 0.8rem;
 }
 
 .admin-action-btn {
   border: none;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   padding: 0.45rem 0.85rem;
   font-weight: 700;
   font-size: 0.85rem;
@@ -542,7 +542,7 @@
 }
 
 .admin-action-btn--success {
-  background: #16a34a;
+  background: var(--tt-green);
   color: #fff;
 }
 

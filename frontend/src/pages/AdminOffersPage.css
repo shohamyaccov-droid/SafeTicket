@@ -4,7 +4,7 @@
 }
 
 .admin-offer-metric .admin-stat-value {
-  color: #0f172a;
+  color: var(--tt-slate-900);
 }
 
 .admin-offer-section-heading,
@@ -25,10 +25,10 @@
 
 .admin-offer-currencies span {
   padding: 0.45rem 0.7rem;
-  border: 1px solid #dbeafe;
+  border: 1px solid var(--tt-blue-100);
   border-radius: 999px;
-  background: #eff6ff;
-  color: #1e40af;
+  background: var(--tt-blue-50);
+  color: var(--tt-blue);
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -40,7 +40,7 @@
   height: 210px;
   margin-top: 1.5rem;
   padding: 1rem 0.5rem 0;
-  border-bottom: 1px solid #cbd5e1;
+  border-bottom: 1px solid var(--tt-slate-300);
   overflow-x: auto;
 }
 
@@ -56,7 +56,7 @@
 
 .admin-offer-chart-value,
 .admin-offer-chart-date {
-  color: #64748b;
+  color: var(--tt-slate-500);
   font-size: 0.72rem;
 }
 
@@ -66,7 +66,7 @@
   max-height: 135px;
   align-self: end;
   border-radius: 6px 6px 2px 2px;
-  background: linear-gradient(180deg, #2563eb 0%, #60a5fa 100%);
+  background: linear-gradient(180deg, var(--tt-blue) 0%, #60a5fa 100%);
 }
 
 .admin-offer-filter-group,
@@ -84,7 +84,7 @@
 .admin-offer-toolbar label {
   display: grid;
   gap: 0.35rem;
-  color: #475569;
+  color: var(--tt-slate-600);
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -93,10 +93,10 @@
 .admin-offer-search input {
   min-height: 42px;
   padding: 0.55rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 9px;
+  border: 1px solid var(--tt-slate-300);
+  border-radius: var(--tt-r-md);
   background: #fff;
-  color: #0f172a;
+  color: var(--tt-slate-900);
 }
 
 .admin-offer-search input {
@@ -108,8 +108,8 @@
   min-height: 42px;
   padding: 0.55rem 1rem;
   border: 0;
-  border-radius: 9px;
-  background: #1d4ed8;
+  border-radius: var(--tt-r-md);
+  background: var(--tt-blue);
   color: #fff;
   font-weight: 800;
   cursor: pointer;
@@ -118,7 +118,7 @@
 .admin-offer-pagination {
   justify-content: center;
   margin-top: 1rem;
-  color: #475569;
+  color: var(--tt-slate-600);
 }
 
 .admin-offer-pagination button:disabled {
@@ -155,8 +155,8 @@
 }
 
 .admin-offer-status--countered {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--tt-blue-100);
+  color: var(--tt-blue);
 }
 
 .admin-offer-warning {

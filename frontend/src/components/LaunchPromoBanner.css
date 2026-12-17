@@ -3,7 +3,7 @@
   margin: 1rem auto 0;
   padding: 0.9rem 1.25rem;
   border: 1px solid #f6c453;
-  border-radius: 14px;
+  border-radius: var(--tt-r-lg);
   background: linear-gradient(135deg, #fff8dc 0%, #fff1b8 100%);
   box-shadow: 0 8px 24px rgba(146, 91, 0, 0.1);
   color: #713f12;

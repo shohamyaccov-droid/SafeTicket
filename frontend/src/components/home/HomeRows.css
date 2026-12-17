@@ -44,7 +44,7 @@
   justify-content: center;
   border: 1px solid var(--hl-line);
   padding: 0;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   background: var(--hl-paper);
   color: var(--hl-ink);
   cursor: pointer;
@@ -91,7 +91,7 @@
   position: relative;
   display: block;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   background: var(--hl-night);
   aspect-ratio: 4 / 3;
 }
@@ -106,25 +106,28 @@
 }
 .hr-card:hover .hr-card__img { transform: scale(1.03); }
 .hr-card__ph {
+  --hue: 222;
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(145deg, var(--hl-night) 0%, #10246b 60%, var(--hl-acc) 130%);
+  overflow: hidden;
+  background:
+    radial-gradient(60% 55% at 50% 0%, hsla(var(--hue), 85%, 72%, 0.42) 0%, transparent 70%),
+    conic-gradient(from 160deg at 50% -10%, transparent 0deg, hsla(var(--hue), 90%, 80%, 0.14) 12deg, transparent 24deg,
+      transparent 36deg, hsla(var(--hue), 90%, 80%, 0.1) 46deg, transparent 58deg),
+    radial-gradient(120% 90% at 50% 115%, hsl(var(--hue), 60%, 34%) 0%, hsl(var(--hue), 55%, 15%) 55%, var(--tt-ink) 100%);
 }
+/* Big, quiet initial in the background instead of a tiny boxed letter. */
 .hr-card__ph-l {
-  font-family: var(--hl-serif);
-  font-size: 22px;
+  font-family: var(--tt-font-serif);
+  font-size: clamp(88px, 12vw, 140px);
+  font-weight: 500;
   line-height: 1;
-  color: var(--hl-sky);
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(169, 200, 255, 0.4);
-  border-radius: 3px;
+  color: hsla(var(--hue), 80%, 88%, 0.16);
+  transform: translateY(-8%);
+  user-select: none;
 }
 .hr-badges {
   position: absolute;
@@ -137,7 +140,7 @@
 }
 .hr-badge {
   padding: 2px 7px;
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   background: rgba(4, 11, 31, 0.82);
   color: #fff;
   font-size: 12px;
@@ -199,7 +202,7 @@
   min-height: 96px;
   aspect-ratio: 4 / 3;
   padding: 12px;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   background: linear-gradient(150deg, var(--hl-night) 0%, #10246b 65%, var(--hl-acc) 140%);
   border-bottom: 3px solid var(--hl-cu);
   color: #fff;
@@ -207,7 +210,7 @@
 }
 .hr-tile__ic { flex: none; color: #e8a870; }
 .hr-tile__l { margin-top: auto; font-family: var(--hl-serif); font-size: 19px; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
-.hr-tile:hover { background: linear-gradient(150deg, #0a1633 0%, #1a3590 65%, #2f55c9 140%); }
+.hr-tile:hover { background: linear-gradient(150deg, var(--tt-ink-2) 0%, #1a3590 65%, #2f55c9 140%); }
 
 @media (min-width: 760px) {
   .home-lux .hr { --hr-gap: 14px; --hr-pad: 24px; padding-top: 30px; }

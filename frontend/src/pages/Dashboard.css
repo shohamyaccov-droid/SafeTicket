@@ -1,8 +1,8 @@
 /* Dashboard - Enterprise Style - Compact & Centered */
 .dashboard-container {
-  --primary-blue: #1f3fa8;
-  --primary-blue-hover: #0a1633;
-  --text-primary: #0a1430;
+  --primary-blue: var(--tt-blue);
+  --primary-blue-hover: var(--tt-ink-2);
+  --text-primary: var(--tt-ink-2);
   --text-secondary: #4a5572;
   min-height: calc(100vh - 200px);
   min-height: calc(100dvh - 200px);
@@ -43,7 +43,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #10b981;
+  background: var(--tt-green-light);
   animation: live-pulse 2s ease-in-out infinite;
 }
 
@@ -186,16 +186,16 @@
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  background: #dc2626;
+  background: var(--tt-red);
   color: white;
   font-size: 0.7rem;
   font-weight: 700;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   display: flex;
   align-items: center;
   justify-content: center;
   line-height: 1;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--tt-shadow-sm);
 }
 
 /* Action Required Banner */
@@ -275,7 +275,7 @@
   padding: 1rem 1.25rem;
   margin-bottom: 1rem;
   background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
-  border: 2px solid #10b981;
+  border: 2px solid var(--tt-green-light);
   border-radius: var(--radius-md);
   box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
 }
@@ -316,7 +316,7 @@
 .accepted-offer-profile-gate {
   margin-top: 0.35rem;
   padding: 0.65rem 0.75rem;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   background: rgba(255, 255, 255, 0.75);
   border: 1px solid rgba(185, 28, 28, 0.28);
 }
@@ -333,7 +333,7 @@
   border: none;
   background: none;
   padding: 0;
-  color: #1d4ed8;
+  color: var(--tt-blue);
   font-weight: 700;
   text-decoration: underline;
   cursor: pointer;
@@ -392,7 +392,7 @@
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--tt-shadow-sm);
   overflow: hidden;
   transition: all 0.2s ease;
   display: flex;
@@ -452,7 +452,7 @@
 }
 
 .enterprise-card:hover {
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--tt-shadow-md);
 }
 
 .card-image {
@@ -508,7 +508,7 @@
   background: rgba(251, 146, 60, 0.08);
   border: 1px solid rgba(251, 146, 60, 0.2);
   border-radius: var(--radius-sm);
-  color: #ea580c;
+  color: var(--tt-copper-light);
   font-size: 0.85rem;
   line-height: 1.5;
 }
@@ -523,7 +523,7 @@
 /* Status Badges */
 .status-badge {
   padding: 0.4rem 0.8rem;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
@@ -532,7 +532,7 @@
 .status-paid,
 .status-completed {
   background: rgba(16, 185, 129, 0.1);
-  color: #059669;
+  color: var(--tt-green);
   border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
@@ -545,10 +545,10 @@
 .status-pending-verification,
 .status-pending_approval {
   background: rgba(251, 146, 60, 0.15);
-  color: #ea580c;
+  color: var(--tt-copper-light);
   border: 1px solid rgba(251, 146, 60, 0.4);
   padding: 0.4rem 0.8rem;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
@@ -557,7 +557,7 @@
 
 .status-cancelled {
   background: rgba(239, 68, 68, 0.1);
-  color: #dc2626;
+  color: var(--tt-red);
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
@@ -568,10 +568,10 @@
 }
 
 .live-badge {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: linear-gradient(135deg, var(--tt-green-light) 0%, var(--tt-green) 100%);
   color: white;
   padding: 0.4rem 0.8rem;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   font-size: 0.85rem;
   font-weight: 700;
   box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
@@ -672,7 +672,7 @@
   right: 0;
   transform: translateY(-50%);
   height: 2px;
-  background-color: #e5e7eb;
+  background-color: var(--tt-slate-200);
   z-index: -1;
 }
 
@@ -693,7 +693,7 @@
   z-index: 2;
   width: 24px;
   height: 24px;
-  border: 2px solid #e5e7eb;
+  border: 2px solid var(--tt-slate-200);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -705,14 +705,14 @@
 }
 
 .timeline-step.completed .step-circle {
-  border-color: #10b981;
-  background-color: #10b981 !important;
+  border-color: var(--tt-green-light);
+  background-color: var(--tt-green-light) !important;
   color: white;
 }
 
 .timeline-step.current .step-circle,
 .timeline-step.active .step-circle {
-  border-color: #3b82f6;
+  border-color: var(--tt-blue);
   background-color: white !important;
   box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
 }
@@ -720,8 +720,8 @@
 /* Current step that is already completed (e.g. ready for download): keep green check, not empty blue ring */
 .timeline-step.completed.current .step-circle,
 .timeline-step.completed.active .step-circle {
-  border-color: #10b981;
-  background-color: #10b981 !important;
+  border-color: var(--tt-green-light);
+  background-color: var(--tt-green-light) !important;
   box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12);
   color: #fff;
 }
@@ -794,7 +794,7 @@
   width: 100%;
   min-height: 48px;
   font-size: 1.05rem;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   font-weight: 800;
 }
 
@@ -803,7 +803,7 @@
 .buyer-download-ticket-btn.primary-button {
   min-height: 48px;
   padding: 0.75rem 1rem;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   font-size: 1.05rem;
   flex: 1 1 auto;
 }
@@ -845,16 +845,16 @@
   min-height: 48px !important;
   padding: 0.75rem 1rem !important;
   font-size: 1.05rem !important;
-  border-radius: 3px !important;
+  border-radius: var(--tt-r-sm) !important;
 }
 
 .primary-button {
-  background: #a65d25;
+  background: var(--tt-copper);
   color: white;
 }
 
 .primary-button:hover {
-  background: #8f4f1f;
+  background: var(--tt-copper-dark);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(166, 93, 37, 0.3);
 }
@@ -925,14 +925,14 @@
 }
 
 .dashboard-compact-row:hover {
-  background-color: #f8f9fa;
+  background-color: var(--tt-slate-50);
 }
 
 .dashboard-compact-row .row-thumbnail,
 .row-thumbnail {
   width: 36px !important;
   height: 36px !important;
-  border-radius: 4px;
+  border-radius: var(--tt-r-sm);
   overflow: hidden;
   background: var(--bg-primary);
   flex-shrink: 0;
@@ -947,7 +947,7 @@
 .row-thumbnail-placeholder {
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #e5e7eb 0%, #d1d5db 100%);
+  background: linear-gradient(135deg, var(--tt-slate-200) 0%, var(--tt-slate-300) 100%);
 }
 
 .dashboard-compact-row .row-text {
@@ -999,7 +999,7 @@
 
 .dashboard-compact-row .status-badge {
   padding: 0.2rem 0.4rem;
-  border-radius: 4px;
+  border-radius: var(--tt-r-sm);
   font-size: 0.68rem;
   font-weight: 600;
   white-space: nowrap;
@@ -1027,7 +1027,7 @@
 }
 
 .dashboard-row:hover {
-  background-color: #f8f9fa;
+  background-color: var(--tt-slate-50);
 }
 
 .row-main-left {
@@ -1041,7 +1041,7 @@
 .row-thumbnail {
   width: 40px;
   height: 40px;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   overflow: hidden;
   background: var(--bg-primary);
   flex-shrink: 0;
@@ -1084,7 +1084,7 @@
 .row-right .primary-button {
   height: 44px !important;
   width: 140px !important;
-  border-radius: 3px !important;
+  border-radius: var(--tt-r-sm) !important;
   display: flex !important;
   justify-content: center !important;
   align-items: center !important;
@@ -1116,8 +1116,8 @@
   min-width: 70px;
   padding: 0 0.75rem;
   border: none;
-  border-radius: 3px;
-  background: #10b981;
+  border-radius: var(--tt-r-sm);
+  background: var(--tt-green-light);
   color: white;
   font-weight: 600;
   font-size: 0.85rem;
@@ -1130,7 +1130,7 @@
 }
 
 .offer-actions .accept-button:hover:not(:disabled) {
-  background: #059669;
+  background: var(--tt-green);
 }
 
 .offer-actions .accept-button:disabled {
@@ -1144,8 +1144,8 @@
   min-width: 36px;
   padding: 0;
   border: none;
-  border-radius: 3px;
-  background: #ef4444;
+  border-radius: var(--tt-r-sm);
+  background: var(--tt-red-light);
   color: white;
   font-size: 1.1rem;
   cursor: pointer;
@@ -1156,7 +1156,7 @@
 }
 
 .offer-actions .reject-button:hover {
-  background: #dc2626;
+  background: var(--tt-red);
 }
 
 .offer-actions .counter-button {
@@ -1260,7 +1260,7 @@
 }
 
 .save-button:hover {
-  background: #059669;
+  background: var(--tt-green);
 }
 
 .cancel-button {
@@ -1401,7 +1401,7 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: 1.25rem 1.5rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--tt-shadow-sm);
 }
 
 .settings-section-title {
@@ -1423,7 +1423,7 @@
 .kyc-warning {
   font-size: 0.9rem;
   font-weight: 600;
-  color: #b91c1c;
+  color: var(--tt-red-dark);
   background: #fef2f2;
   border: 1px solid #fecaca;
   border-radius: var(--radius-sm);
@@ -1433,8 +1433,8 @@
 }
 
 .settings-input-readonly {
-  background: #f3f4f6 !important;
-  color: #6b7280 !important;
+  background: var(--tt-slate-100) !important;
+  color: var(--tt-slate-500) !important;
   cursor: not-allowed;
 }
 
@@ -1475,7 +1475,7 @@
 }
 
 .settings-field input::placeholder {
-  color: #9ca3af;
+  color: var(--tt-slate-400);
 }
 
 .settings-security {
@@ -1502,7 +1502,7 @@
 }
 
 .offers-ticket-row-clickable:hover {
-  background: #f8fafc !important;
+  background: var(--tt-slate-50) !important;
   border-color: var(--primary-blue) !important;
 }
 
@@ -1520,7 +1520,7 @@
 .unread-dot {
   width: 10px;
   height: 10px;
-  background: #dc2626;
+  background: var(--tt-red);
   border-radius: 50%;
   display: inline-block;
   margin-inline-end: 8px;
@@ -1535,7 +1535,7 @@
 .accepted-dot {
   width: 10px;
   height: 10px;
-  background: #10b981;
+  background: var(--tt-green-light);
   border-radius: 50%;
   display: inline-block;
   margin-inline-end: 8px;
@@ -1607,7 +1607,7 @@
 
 .countdown-text {
   font-size: 0.8rem;
-  color: #64748b;
+  color: var(--tt-slate-500);
 }
 
 /* Counter-Offer Ping-Pong UI */
@@ -1618,19 +1618,19 @@
   color: var(--primary-blue);
   background: rgba(0, 69, 175, 0.08);
   padding: 0.15rem 0.5rem;
-  border-radius: 4px;
+  border-radius: var(--tt-r-sm);
   margin-top: 0.25rem;
 }
 
 .offer-expiry {
   display: block;
   font-size: 0.75rem;
-  color: #64748b;
+  color: var(--tt-slate-500);
   margin-top: 0.15rem;
 }
 
 .offer-expiry.expiring-soon {
-  color: #dc2626;
+  color: var(--tt-red);
   font-weight: 600;
 }
 
@@ -1641,7 +1641,7 @@
   gap: 10px;
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--tt-slate-100);
   align-items: center;
   flex-wrap: wrap;
 }
@@ -1666,7 +1666,7 @@
   gap: 0.5rem;
   align-items: center;
   padding: 0.5rem 1rem;
-  background: #f8f9fa;
+  background: var(--tt-slate-50);
   border-top: 1px solid var(--border-light);
 }
 
@@ -1684,7 +1684,7 @@
   border: 1px solid var(--primary-blue);
   background: transparent;
   color: var(--primary-blue);
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   font-weight: 600;
   font-size: 0.85rem;
   cursor: pointer;
@@ -1797,7 +1797,7 @@
     height: 44px;
     width: 140px;
     border: none;
-    border-radius: 3px;
+    border-radius: var(--tt-r-sm);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -1805,14 +1805,14 @@
     font-size: 14px;
     box-sizing: border-box;
     padding: 0;
-    background: #10b981;
+    background: var(--tt-green-light);
     color: white;
     cursor: pointer;
     transition: all 0.2s ease;
   }
 
   .accept-button:hover:not(:disabled) {
-    background: #059669;
+    background: var(--tt-green);
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
   }
@@ -1827,13 +1827,13 @@
     height: 44px;
     width: 44px;
     border: none;
-    border-radius: 3px;
+    border-radius: var(--tt-r-sm);
     display: flex;
     justify-content: center;
     align-items: center;
     box-sizing: border-box;
     padding: 0;
-    background: #ef4444;
+    background: var(--tt-red-light);
     color: white;
     font-size: 1.2rem;
     cursor: pointer;
@@ -1841,7 +1841,7 @@
   }
 
   .reject-button:hover {
-    background: #dc2626;
+    background: var(--tt-red);
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
   }
@@ -1852,17 +1852,17 @@
   }
 
   .status-badge.status-accepted {
-    background: #10b981;
+    background: var(--tt-green-light);
     color: white;
   }
 
   .status-badge.status-rejected {
-    background: #ef4444;
+    background: var(--tt-red-light);
     color: white;
   }
 
   .status-badge.status-expired {
-    background: #6b7280;
+    background: var(--tt-slate-500);
     color: white;
   }
 
@@ -1904,7 +1904,7 @@
   }
 
   .enterprise-card.dashboard-compact-card {
-    border-radius: 3px;
+    border-radius: var(--tt-r-sm);
   }
 
   .pending-verification-info {
@@ -1953,7 +1953,7 @@
   .dashboard-compact-row .row-thumbnail {
     width: 42px !important;
     height: 42px !important;
-    border-radius: 3px;
+    border-radius: var(--tt-r-sm);
     flex-shrink: 0;
   }
 
@@ -2158,7 +2158,7 @@
 .sales-listing-title {
   font-size: 0.95rem !important;
   font-weight: 700;
-  color: var(--text-primary, #0f172a);
+  color: var(--text-primary, var(--tt-slate-900));
   white-space: nowrap !important;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2172,7 +2172,7 @@
 .sales-listing-seat {
   font-size: 0.8rem;
   line-height: 1.35;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary, var(--tt-slate-500));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2214,7 +2214,7 @@
 
 .status-badge.status-active {
   background: rgba(100, 116, 139, 0.12);
-  color: #475569;
+  color: var(--tt-slate-600);
   border: 1px solid rgba(100, 116, 139, 0.28);
 }
 
@@ -2229,7 +2229,7 @@
   flex-shrink: 0;
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary, var(--tt-slate-500));
   white-space: nowrap;
 }
 
@@ -2237,7 +2237,7 @@
   flex-shrink: 0;
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--text-primary, #0f172a);
+  color: var(--text-primary, var(--tt-slate-900));
   white-space: nowrap;
 }
 
@@ -2256,7 +2256,7 @@
 
 .sales-listing-qty {
   font-size: 0.8rem;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary, var(--tt-slate-500));
   font-weight: 600;
 }
 
@@ -2318,8 +2318,8 @@
 
 .modal-content {
   background: white;
-  border-radius: 3px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  border-radius: var(--tt-r-sm);
+  box-shadow: var(--tt-shadow-lg);
   padding: 1.5rem;
   max-width: 420px;
   width: 90%;
@@ -2329,20 +2329,20 @@
 .remove-ticket-modal h3 {
   margin: 0 0 1rem 0;
   font-size: 1.1rem;
-  color: #1f2937;
+  color: var(--tt-slate-800);
   font-weight: 600;
 }
 
 .remove-ticket-modal p {
   margin: 0 0 0.75rem 0;
-  color: #4b5563;
+  color: var(--tt-slate-600);
   line-height: 1.5;
   font-size: 0.95rem;
 }
 
 .remove-ticket-modal .small-text {
   font-size: 0.85rem;
-  color: #64748b;
+  color: var(--tt-slate-500);
   margin-top: 0.5rem;
 }
 
@@ -2357,7 +2357,7 @@
 .modal-confirm-btn {
   flex: 1;
   padding: 0.7rem 1rem;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   font-weight: 600;
   cursor: pointer;
   border: none;
@@ -2366,21 +2366,21 @@
 }
 
 .modal-cancel-btn {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--tt-slate-100);
+  color: var(--tt-slate-600);
 }
 
 .modal-cancel-btn:hover:not(:disabled) {
-  background: #e2e8f0;
+  background: var(--tt-slate-200);
 }
 
 .modal-confirm-btn--danger {
-  background: #ef4444;
+  background: var(--tt-red-light);
   color: white;
 }
 
 .modal-confirm-btn--danger:hover:not(:disabled) {
-  background: #dc2626;
+  background: var(--tt-red);
 }
 
 .modal-cancel-btn:disabled,
@@ -2393,7 +2393,7 @@
 .remove-listing-btn {
   padding: 0.4rem 0.6rem;
   font-size: 0.9rem;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   border: 1px solid #fecaca;
   background: #fef2f2;
   color: #991b1b;
@@ -2417,12 +2417,12 @@
 
 /* ── TradeTix lux pass ── */
 .dashboard-header h1 {
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-family: var(--tt-font-serif);
   font-size: clamp(2rem, 6vw, 3rem);
   line-height: 1.15;
-  color: #040b1f;
+  color: var(--tt-ink);
 }
 .dashboard-container .section-title {
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
-  color: #040b1f;
+  font-family: var(--tt-font-serif);
+  color: var(--tt-ink);
 }

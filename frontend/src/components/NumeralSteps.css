@@ -6,17 +6,17 @@
   direction: rtl;
   background: #fff;
   border: 1px solid #d6e4ff;
-  border-radius: 16px;
+  border-radius: var(--tt-r-xl);
 }
 
 .numeral-steps__title {
   margin: 0 0 0.85rem;
-  font-family: 'Heebo', 'Assistant', sans-serif;
+  font-family: var(--tt-font-sans);
   font-size: 1.35rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.12;
-  color: #0b1b4a;
+  color: var(--tt-ink-3);
 }
 
 .numeral-steps__tabs {
@@ -30,28 +30,28 @@
   min-height: 64px;
   padding: 0.55rem 0.65rem;
   border: 1px solid #d6e4ff;
-  border-radius: 12px;
+  border-radius: var(--tt-r-lg);
   background: #f8fbff;
-  color: #0b1b4a;
+  color: var(--tt-ink-3);
   text-align: start;
   cursor: pointer;
   font-family: inherit;
 }
 
 .numeral-steps__tab.is-active {
-  border-color: #0045af;
+  border-color: var(--tt-blue);
   background: #f3f7ff;
 }
 
 .numeral-steps__num {
   display: block;
-  font-family: 'Space Grotesk', 'Heebo', sans-serif;
+  font-family: var(--tt-font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.1;
-  color: #0045af;
+  color: var(--tt-blue);
 }
 
 .numeral-steps__label {
@@ -74,7 +74,7 @@
   height: 100%;
   width: 100%;
   transform-origin: right center;
-  background: #0045af;
+  background: var(--tt-blue);
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -84,7 +84,7 @@
 
 .numeral-steps__panel p {
   margin: 0;
-  color: #1f2937;
+  color: var(--tt-slate-800);
   font-size: 1rem;
   line-height: 1.45;
 }

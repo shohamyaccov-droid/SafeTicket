@@ -7,10 +7,10 @@
   min-height: 0;
   direction: ltr;
   background: #ffffff;
-  border-radius: 12px;
-  border: 1px solid #e5e7eb;
+  border-radius: var(--tt-r-lg);
+  border: 1px solid var(--tt-slate-200);
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  box-shadow: var(--tt-shadow-sm);
 }
 
 .interactive-stadium-map__canvas-wrap {
@@ -35,9 +35,9 @@
   z-index: 6;
   display: flex;
   flex-direction: column;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+  box-shadow: var(--tt-shadow-md);
 }
 
 .interactive-stadium-map__zoom-btn {
@@ -47,7 +47,7 @@
   min-width: 44px;
   border: none;
   background: #fff;
-  color: #0f172a;
+  color: var(--tt-slate-900);
   font-size: 1.2rem;
   font-weight: 700;
   cursor: pointer;
@@ -58,11 +58,11 @@
 }
 
 .interactive-stadium-map__zoom-btn + .interactive-stadium-map__zoom-btn {
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--tt-slate-200);
 }
 
 .interactive-stadium-map__zoom-btn:hover {
-  background: #f8fafc;
+  background: var(--tt-slate-50);
   color: #0284c7;
 }
 
@@ -111,7 +111,7 @@
 }
 
 .interactive-stadium-map__bg {
-  fill: #f8fafc;
+  fill: var(--tt-slate-50);
 }
 
 .interactive-stadium-map__labels-layer {
@@ -131,7 +131,7 @@
 
 .interactive-stadium-map__price-bubble-bg {
   fill: #ffffff;
-  stroke: #e2e8f0;
+  stroke: var(--tt-slate-200);
   stroke-width: 1.5;
   filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.12));
   transition: stroke 0.2s ease, filter 0.2s ease;
@@ -139,14 +139,14 @@
 
 .interactive-stadium-map__price-bubble-pin {
   fill: #ffffff;
-  stroke: #e2e8f0;
+  stroke: var(--tt-slate-200);
   stroke-width: 1.5;
   pointer-events: none;
 }
 
 .interactive-stadium-map__price-bubble-text {
-  fill: #0f172a;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  fill: var(--tt-slate-900);
+  font-family: var(--tt-font-sans);
   pointer-events: none;
   user-select: none;
 }
@@ -158,16 +158,16 @@
 
 .interactive-stadium-map__price-bubble:hover .interactive-stadium-map__price-bubble-bg,
 .interactive-stadium-map__price-bubble.is-selected .interactive-stadium-map__price-bubble-bg {
-  stroke: #ea580c;
+  stroke: var(--tt-copper-light);
   filter: drop-shadow(0 3px 10px rgba(234, 88, 12, 0.35));
 }
 
 .interactive-stadium-map__price-bubble.is-best-deal .interactive-stadium-map__price-bubble-bg {
-  stroke: #f97316;
+  stroke: var(--tt-copper-light);
 }
 
 .interactive-stadium-map__price-bubble.is-best-deal .interactive-stadium-map__price-bubble-text {
-  fill: #c2410c;
+  fill: var(--tt-copper);
 }
 
 @keyframes interactive-stadium-map-bubble-in {
@@ -188,7 +188,7 @@
 }
 
 .interactive-stadium-map__section--stage {
-  stroke: #64748b;
+  stroke: var(--tt-slate-500);
 }
 
 .interactive-stadium-map__section--taken,
@@ -201,23 +201,23 @@
 }
 
 .interactive-stadium-map__price-bubble.is-taken .interactive-stadium-map__price-bubble-bg {
-  fill: #e5e7eb;
-  stroke: #9ca3af;
+  fill: var(--tt-slate-200);
+  stroke: var(--tt-slate-400);
 }
 
 .interactive-stadium-map__price-bubble.is-taken .interactive-stadium-map__price-bubble-text {
-  fill: #6b7280;
+  fill: var(--tt-slate-500);
 }
 
 .interactive-stadium-map__price-bubble.is-taken .interactive-stadium-map__price-bubble-pin {
-  fill: #e5e7eb;
-  stroke: #9ca3af;
+  fill: var(--tt-slate-200);
+  stroke: var(--tt-slate-400);
 }
 
 .interactive-stadium-map__section-id-label {
-  fill: #0f172a;
+  fill: var(--tt-slate-900);
   font-weight: 800;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--tt-font-sans);
   letter-spacing: 0.02em;
   pointer-events: none;
   user-select: none;
@@ -240,7 +240,7 @@
 
 .interactive-stadium-map__section-group[data-tier='1'] .interactive-stadium-map__section-id-label,
 .interactive-stadium-map__section-group[data-tier='2'] .interactive-stadium-map__section-id-label {
-  fill: #040b1f;
+  fill: var(--tt-ink);
   stroke: rgba(255, 255, 255, 0.9);
 }
 
@@ -253,7 +253,7 @@
   fill: #ffffff;
   font-size: 20px;
   font-weight: 800;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--tt-font-sans);
   letter-spacing: 0.12em;
   pointer-events: none;
   user-select: none;
@@ -262,7 +262,7 @@
 .interactive-stadium-map__price-label {
   fill: #ffedd5;
   font-weight: 700;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--tt-font-sans);
   pointer-events: none;
   user-select: none;
   stroke: rgba(124, 45, 18, 0.35);
@@ -280,7 +280,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.85rem 1rem;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--tt-slate-200);
   background: #ffffff;
   min-height: 64px;
   flex-shrink: 0;
@@ -301,25 +301,25 @@
 
 .interactive-stadium-map__bar-section {
   font-weight: 700;
-  color: #111827;
+  color: var(--tt-slate-900);
   font-size: 0.95rem;
 }
 
 .interactive-stadium-map__bar-price {
   font-weight: 800;
-  color: #c2410c;
+  color: var(--tt-copper);
   font-size: 1.1rem;
 }
 
 .interactive-stadium-map__bar-tickets {
   font-size: 0.85rem;
-  color: #4b5563;
+  color: var(--tt-slate-600);
 }
 
 .interactive-stadium-map__bar-hint {
   margin: 0;
   font-size: 0.875rem;
-  color: #6b7280;
+  color: var(--tt-slate-500);
   direction: ltr;
   text-align: left;
 }
@@ -328,8 +328,8 @@
   flex-shrink: 0;
   padding: 0.6rem 1.1rem;
   border: none;
-  border-radius: 8px;
-  background: #ea580c;
+  border-radius: var(--tt-r-md);
+  background: var(--tt-copper-light);
   color: #fff;
   font-weight: 700;
   font-size: 0.9rem;
@@ -338,7 +338,7 @@
 }
 
 .interactive-stadium-map__bar-cta:hover {
-  background: #c2410c;
+  background: var(--tt-copper);
 }
 
 .interactive-stadium-map__bar-cta:focus-visible {

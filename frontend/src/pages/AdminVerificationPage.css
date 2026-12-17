@@ -3,7 +3,7 @@
   margin: 0 auto;
   padding: 2rem;
   direction: rtl;
-  font-family: 'Heebo', 'Assistant', sans-serif;
+  font-family: var(--tt-font-sans);
 }
 
 .admin-verification-header {
@@ -21,19 +21,19 @@
 }
 
 .admin-verification-header .subtitle {
-  color: #666;
+  color: var(--tt-slate-500);
   font-size: 1rem;
   margin: 0;
 }
 
 .back-button {
   background: none;
-  border: 1px solid #ddd;
+  border: 1px solid var(--tt-slate-300);
   padding: 0.5rem 1rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   cursor: pointer;
   font-size: 0.9rem;
-  color: #333;
+  color: var(--tt-slate-700);
   transition: all 0.2s;
 }
 
@@ -47,7 +47,7 @@
   border: 1px solid #fcc;
   color: #c33;
   padding: 1rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   margin-bottom: 1.5rem;
 }
 
@@ -64,12 +64,12 @@
 
 .empty-state h3 {
   font-size: 1.5rem;
-  color: #333;
+  color: var(--tt-slate-700);
   margin: 0 0 0.5rem 0;
 }
 
 .empty-state p {
-  color: #666;
+  color: var(--tt-slate-500);
   margin: 0;
 }
 
@@ -82,14 +82,14 @@
 .pending-ticket-card {
   background: white;
   border: 1px solid #e0e0e0;
-  border-radius: 12px;
+  border-radius: var(--tt-r-lg);
   padding: 1.5rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--tt-shadow-sm);
   transition: box-shadow 0.2s;
 }
 
 .pending-ticket-card:hover {
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--tt-shadow-md);
 }
 
 .ticket-card-header {
@@ -98,7 +98,7 @@
   align-items: flex-start;
   margin-bottom: 1rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--tt-slate-100);
 }
 
 .ticket-card-header h3 {
@@ -111,7 +111,7 @@
 
 .status-badge {
   padding: 0.25rem 0.75rem;
-  border-radius: 12px;
+  border-radius: var(--tt-r-lg);
   font-size: 0.85rem;
   font-weight: 500;
   white-space: nowrap;
@@ -140,7 +140,7 @@
 
 .detail-label {
   font-weight: 500;
-  color: #666;
+  color: var(--tt-slate-500);
   font-size: 0.9rem;
 }
 
@@ -152,7 +152,7 @@
 
 .detail-value.price-value {
   font-weight: 600;
-  color: #0045af;
+  color: var(--tt-blue);
 }
 
 .ticket-actions {
@@ -163,10 +163,10 @@
 
 .preview-button {
   width: 100%;
-  background: #f8f9fa;
+  background: var(--tt-slate-50);
   border: 1px solid #dee2e6;
   padding: 0.75rem 1rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   cursor: pointer;
   font-size: 0.9rem;
   color: #495057;
@@ -209,7 +209,7 @@
 .reject-button {
   padding: 0.75rem 1rem;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
@@ -226,12 +226,12 @@
 }
 
 .reject-button {
-  background: #dc3545;
+  background: var(--tt-red);
   color: white;
 }
 
 .reject-button:hover:not(:disabled) {
-  background: #c82333;
+  background: var(--tt-red-dark);
 }
 
 .approve-button:disabled,
@@ -243,10 +243,10 @@
 
 .save-seating-button {
   background: #fff;
-  color: #0f172a;
-  border: 1px solid #cbd5e1;
+  color: var(--tt-slate-900);
+  border: 1px solid var(--tt-slate-300);
   padding: 0.5rem 1rem;
-  border-radius: 8px;
+  border-radius: var(--tt-r-md);
   font-weight: 700;
   cursor: pointer;
   font-family: inherit;

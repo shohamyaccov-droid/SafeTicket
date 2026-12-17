@@ -22,13 +22,13 @@
   gap: 0.45rem;
   flex-wrap: wrap;
   padding: 0.55rem 0.65rem;
-  border-radius: 10px;
+  border-radius: var(--tt-r-md);
   background: #fff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  border: 1px solid var(--tt-slate-200);
+  box-shadow: var(--tt-shadow-md);
   font-size: 0.74rem;
   font-weight: 700;
-  color: #334155;
+  color: var(--tt-slate-700);
   width: 100%;
   box-sizing: border-box;
 }

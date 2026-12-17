@@ -10,10 +10,10 @@
   gap: 0.35rem 1rem;
   padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
   padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
-  background: #0b1b4a;
-  color: #f8fafc;
+  background: var(--tt-ink-3);
+  color: var(--tt-slate-50);
   border-top: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 -8px 24px rgba(11, 27, 74, 0.18);
+  box-shadow: var(--tt-shadow-lg);
 }
 
 .cookie-banner__text {
@@ -31,7 +31,7 @@
   min-height: 44px;
   min-width: 44px;
   padding-inline: 0.35rem;
-  color: #a9c8ff;
+  color: var(--tt-blue-200);
   font-weight: 700;
   white-space: nowrap;
   vertical-align: middle;
@@ -47,7 +47,7 @@
 .cookie-banner__secondary {
   min-height: 44px;
   padding: 0.4rem 1rem;
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   font-size: 0.9375rem;
   font-weight: 800;
   font-family: inherit;
@@ -58,13 +58,13 @@
 .cookie-banner__primary {
   border: 1px solid transparent;
   background: #fff;
-  color: #0b1b4a;
+  color: var(--tt-ink-3);
 }
 
 .cookie-banner__secondary {
   border: 1px solid rgba(255, 255, 255, 0.45);
   background: transparent;
-  color: #f1f5f9;
+  color: var(--tt-slate-100);
 }
 
 @media (max-width: 520px) {
@@ -120,7 +120,7 @@
 
 .privacy-notice-snippet {
   margin: 0.75rem 0 0;
-  color: #64748b;
+  color: var(--tt-slate-500);
   font-size: 0.82rem;
   line-height: 1.55;
 }

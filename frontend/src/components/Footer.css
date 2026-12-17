@@ -1,6 +1,6 @@
-/* Footer — navy. Brand: navy #040b1f, sky #a9c8ff, copper #c9773a. Link contrast >= 4.5:1 on navy. */
+/* Footer — navy. Brand: navy var(--tt-ink), sky var(--tt-blue-200), copper var(--tt-copper-light). Link contrast >= 4.5:1 on navy. */
 .footer {
-  background: #040b1f;
+  background: var(--tt-ink);
   color: #e6edfb;
   margin-top: auto;
   direction: rtl;
@@ -23,7 +23,7 @@
 
 .footer-section h3 {
   margin: 0 0 1rem;
-  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-family: var(--tt-font-serif);
   font-size: 1.2rem;
   font-weight: 500;
   color: #fff;
@@ -54,7 +54,7 @@
 }
 
 .footer-section ul li a:hover {
-  color: #a9c8ff;
+  color: var(--tt-blue-200);
 }
 
 /* Desktop: columns are always open, summary is a plain heading */
@@ -92,7 +92,7 @@
   background: transparent;
   color: #e6edfb;
   border: 1px solid rgba(169, 200, 255, 0.35);
-  border-radius: 2px;
+  border-radius: var(--tt-r-sm);
   min-height: 44px;
   padding: 0.4rem 0.8rem;
   font-family: inherit;
@@ -102,8 +102,8 @@
 }
 
 .footer-cookie-settings:hover {
-  border-color: #a9c8ff;
-  color: #a9c8ff;
+  border-color: var(--tt-blue-200);
+  color: var(--tt-blue-200);
 }
 
 .footer-shabbat {
@@ -119,7 +119,7 @@
 }
 
 .footer-entity a {
-  color: #a9c8ff;
+  color: var(--tt-blue-200);
   text-decoration: underline;
 }
 
@@ -130,7 +130,7 @@
 }
 
 .footer-buyer-protection a {
-  color: #a9c8ff;
+  color: var(--tt-blue-200);
 }
 
 .footer-legal-links {
@@ -145,7 +145,7 @@
 }
 
 .footer-legal-links a:hover {
-  color: #a9c8ff;
+  color: var(--tt-blue-200);
   text-decoration: underline;
 }
 
@@ -186,7 +186,7 @@
     content: '+';
     font-size: 1.5rem;
     line-height: 1;
-    color: #a9c8ff;
+    color: var(--tt-blue-200);
   }
 
   .footer-column[open] > .footer-column__summary::after {
@@ -225,6 +225,6 @@
 .footer a:focus-visible,
 .footer button:focus-visible,
 .footer summary:focus-visible {
-  outline: 2px solid #a9c8ff;
+  outline: 2px solid var(--tt-blue-200);
   outline-offset: 2px;
 }

@@ -17,8 +17,8 @@
 
 .sell-success-screen .listing-success-cta-secondary {
   background: transparent;
-  color: #1f3fa8;
-  border: 2px solid #1f3fa8;
+  color: var(--tt-blue);
+  border: 2px solid var(--tt-blue);
   box-shadow: none;
 }
 
@@ -32,7 +32,7 @@
   max-width: 28rem;
   background: #fef3c7;
   border: 2px solid #fcd34d;
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   direction: rtl;
   box-shadow: 0 4px 12px rgba(251, 191, 36, 0.15);
 }
@@ -75,7 +75,7 @@
   line-height: 1.5;
   padding: 0.75rem;
   background: rgba(255, 255, 255, 0.6);
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   border-right: 3px solid #d97706;
 }
 

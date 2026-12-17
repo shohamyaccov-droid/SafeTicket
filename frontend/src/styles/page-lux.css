@@ -4,17 +4,17 @@
 .page-lux,
 .auth-lux,
 .lux-scope {
-  --pl-navy: #040b1f;
-  --pl-royal: #1f3fa8;
-  --pl-sky: #a9c8ff;
-  --pl-copper: #c9773a;
-  --pl-copper-text: #a65d25;
-  --pl-cream: #f1ebdf;
-  --pl-line: #d9e1f2;
-  --pl-ink: #0a1430;
+  --pl-navy: var(--tt-ink);
+  --pl-royal: var(--tt-blue);
+  --pl-sky: var(--tt-blue-200);
+  --pl-copper: var(--tt-copper-light);
+  --pl-copper-text: var(--tt-copper);
+  --pl-cream: var(--tt-paper);
+  --pl-line: var(--tt-blue-100);
+  --pl-ink: var(--tt-ink-2);
   --pl-ink2: #4a5572;
   --pl-serif: 'Frank Ruhl Libre', 'Times New Roman', serif;
-  --pl-sans: 'Heebo', 'Assistant', system-ui, sans-serif;
+  --pl-sans: var(--tt-font-sans);
 }
 
 .page-lux {
@@ -85,7 +85,7 @@
 .page-lux-card {
   background: #fff;
   border: 1px solid var(--pl-line);
-  border-radius: 3px;
+  border-radius: var(--tt-r-sm);
   box-shadow: none;
   padding: 20px 18px;
 }

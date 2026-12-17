@@ -51,7 +51,7 @@
 
 .caesarea-section-path.caesarea-section--taken,
 .caesarea-section-path.caesarea-section--taken:hover {
-  fill: #d1d5db !important;
+  fill: var(--tt-slate-300) !important;
   stroke: #ffffff !important;
   stroke-width: 2 !important;
   filter: none !important;

@@ -19,15 +19,15 @@
 
 .ga4-dash-sub {
   margin: 0;
-  color: #64748b;
+  color: var(--tt-slate-500);
   font-size: 0.9rem;
 }
 
 .ga4-dash-status {
   padding: 1.5rem;
   background: #fff;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border-radius: var(--tt-r-lg);
+  border: 1px solid var(--tt-slate-200);
 }
 
 .ga4-dash-status--error {
@@ -43,24 +43,24 @@
 .ga4-stat-card,
 .ga4-panel {
   background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border: 1px solid var(--tt-slate-200);
+  border-radius: var(--tt-r-lg);
   padding: 1rem 1.1rem;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--tt-shadow-sm);
 }
 
 .ga4-stat-card h3,
 .ga4-panel h3 {
   margin: 0 0 0.35rem;
   font-size: 0.85rem;
-  color: #475569;
+  color: var(--tt-slate-600);
 }
 
 .ga4-stat-value {
   margin: 0;
   font-size: 1.6rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--tt-slate-900);
 }
 
 .ga4-stat-hint,
@@ -68,7 +68,7 @@
   margin: 0.45rem 0 0;
   font-size: 0.8rem;
   line-height: 1.45;
-  color: #64748b;
+  color: var(--tt-slate-500);
 }
 
 .ga4-split {
@@ -87,10 +87,10 @@
 }
 
 .ga4-funnel-step {
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border: 1px solid var(--tt-slate-200);
+  border-radius: var(--tt-r-md);
   padding: 0.65rem 0.75rem;
-  background: #f8fafc;
+  background: var(--tt-slate-50);
 }
 
 .ga4-funnel-step-main {
@@ -105,7 +105,7 @@
 }
 
 .ga4-funnel-path {
-  color: #64748b;
+  color: var(--tt-slate-500);
   font-size: 0.78rem;
 }
 
@@ -132,13 +132,13 @@
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
-  background: #e2e8f0;
-  color: #334155;
+  background: var(--tt-slate-200);
+  color: var(--tt-slate-700);
 }
 
 .ga4-kind--event {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--tt-blue-100);
+  color: var(--tt-blue);
 }
 
 .ga4-kind--artist {

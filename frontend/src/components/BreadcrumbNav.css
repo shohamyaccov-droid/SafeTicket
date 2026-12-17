@@ -2,7 +2,7 @@
   margin: 0 0 0.75rem;
   font-size: 0.85rem;
   line-height: 1.4;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary, var(--tt-slate-500));
 }
 
 .seo-breadcrumbs ol {
@@ -33,5 +33,5 @@
 }
 
 .seo-breadcrumbs a:hover {
-  color: var(--primary-blue, #0045af);
+  color: var(--primary-blue, var(--tt-blue));
 }
