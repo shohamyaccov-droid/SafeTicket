@@ -1061,9 +1061,11 @@ export const adminAPI = {
   getGa4Overview: () => api.get('/users/admin/ga4-overview/'),
   getGa4Behavior: () => api.get('/users/admin/ga4-behavior/'),
   getPayouts: (params) => api.get('/users/admin/payouts/', { params }),
-  markPayoutPaid: async (payoutId) => {
+  exportPayoutsCsv: (params) =>
+    api.get('/users/admin/payouts/export/', { params, responseType: 'blob' }),
+  markPayoutPaid: async (payoutId, data = {}) => {
     await ensureCsrfToken();
-    return api.post(`/users/admin/payouts/${payoutId}/mark-paid/`, {});
+    return api.post(`/users/admin/payouts/${payoutId}/mark-paid/`, data);
   },
   cancelOrder: async (orderId, data = {}) => {
     await ensureCsrfToken();

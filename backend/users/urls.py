@@ -8,7 +8,7 @@ from users.admin_tracking_views import admin_god_mode_dashboard
 from users.ga4_views import admin_ga4_behavior, admin_ga4_overview
 from .password_reset import password_reset_confirm, password_reset_request
 from .payme_views import payme_init_checkout
-from .payout_views import admin_payout_mark_paid, admin_payouts_list, user_wallet
+from .payout_views import admin_payout_mark_paid, admin_payouts_export, admin_payouts_list, user_wallet
 from .shabbat import shabbat_status_view
 from .views import (
     RegisterView,
@@ -91,6 +91,7 @@ urlpatterns = [
     path('admin/dashboard/stats/', admin_dashboard_stats, name='admin_dashboard_stats'),
     path('admin/transactions/', admin_transactions, name='admin_transactions'),
     path('admin/payouts/', admin_payouts_list, name='admin_payouts_list'),
+    path('admin/payouts/export/', admin_payouts_export, name='admin_payouts_export'),
     path('admin/offers/', admin_offers_dashboard, name='admin_offers_dashboard'),
     path('admin/god-mode/', admin_god_mode_dashboard, name='admin_god_mode_dashboard'),
     path('admin/ga4-overview/', admin_ga4_overview, name='admin_ga4_overview'),

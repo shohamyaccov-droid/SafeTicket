@@ -1074,6 +1074,33 @@ class SellerPayout(models.Model):
         blank=True,
         help_text='When the net payout was transferred to the seller',
     )
+    # Audit trail of the manual transfer (who / how / bank reference). Written once by
+    # wallets.services.mark_seller_payout_paid; additive + nullable so it is safe on existing rows.
+    transferred_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='payouts_marked_transferred',
+        help_text='Staff user who marked this payout as transferred',
+    )
+    transfer_method = models.CharField(
+        max_length=10,
+        blank=True,
+        default='',
+        help_text='How the money was sent (bank / bit)',
+    )
+    transfer_reference = models.CharField(
+        max_length=120,
+        blank=True,
+        default='',
+        help_text='Bank / Bit confirmation number (אסמכתא), optional',
+    )
+    transfer_note = models.TextField(
+        blank=True,
+        default='',
+        help_text='Free-text staff note about the transfer, optional',
+    )
 
     class Meta:
         ordering = ['-created_at']

@@ -3,10 +3,15 @@ Admin payout management and seller wallet APIs.
 """
 from __future__ import annotations
 
+import csv
+import io
+import logging
+import re
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db.models import Sum
+from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -16,7 +21,17 @@ from rest_framework.response import Response
 from .models import Order, SellerPayout
 from .pricing import compute_payout_eligible_date
 from .views import _admin_staff_or_superuser, csrf_required
-from wallets.services import mark_seller_payout_paid, release_eligible_wallet_payouts
+from wallets.services import (
+    TRANSFER_METHODS,
+    _payout_event_blocks_release,
+    _payout_is_past_escrow_release_threshold,
+    mark_seller_payout_paid,
+    release_eligible_wallet_payouts,
+)
+
+logger = logging.getLogger(__name__)
+
+PAID_ORDER_STATUSES = ('paid', 'completed')
 
 
 def _quantize(value) -> Decimal:
@@ -36,6 +51,105 @@ def _seller_bank_payload(user) -> dict:
         'account_number': (user.account_number or '').strip() or None,
         'email': (user.email or '').strip() or None,
         'phone': (user.phone_number or '').strip() or None,
+        'payout_method': _seller_payout_method(user),
+        'bit_phone_number': (user.bit_phone_number or '').strip() or None,
+    }
+
+
+def _seller_payout_method(user) -> str:
+    method = (getattr(user, 'payout_method', '') or 'bank').strip().lower()
+    return method if method in TRANSFER_METHODS else 'bank'
+
+
+def _payout_destination_text(user) -> str:
+    """One-line transfer destination (bank account or Bit phone) for copy / CSV."""
+    if user is None:
+        return ''
+    if _seller_payout_method(user) == 'bit':
+        return (user.bit_phone_number or '').strip()
+    parts = []
+    holder = (user.account_holder_name or '').strip()
+    if holder:
+        parts.append(holder)
+    bank = (user.bank_name or '').strip()
+    if bank:
+        parts.append(f'בנק {bank}')
+    branch = (user.branch_number or '').strip()
+    if branch:
+        parts.append(f'סניף {branch}')
+    acct = (user.account_number or '').strip()
+    if acct:
+        parts.append(f'חשבון {acct}')
+    return ' · '.join(parts)
+
+
+def _payout_blocked_reason(payout: SellerPayout) -> str | None:
+    """
+    Why staff should NOT transfer this pending payout right now (None = nothing blocks it).
+
+    Reuses the same rules as wallets.services.mark_seller_payout_paid (dispute, order paid state,
+    event cancelled/rejected) plus missing seller payout details. Display only: it never changes
+    eligibility or amounts.
+    """
+    if payout.payout_status != SellerPayout.PayoutStatus.PENDING:
+        return None
+    order = payout.order
+    if order is not None:
+        if order.dispute_open:
+            return 'dispute_open'
+        if order.status not in PAID_ORDER_STATUSES:
+            return 'order_not_paid'
+        if _payout_event_blocks_release(order):
+            return 'event_cancelled'
+    seller = payout.seller
+    if seller is None or not getattr(seller, 'has_payout_details', False):
+        return 'missing_payout_details'
+    return None
+
+
+def _payout_is_due(payout: SellerPayout) -> bool:
+    """
+    "To pay today": pending, escrow released (order eligible and past the 36h threshold),
+    order paid/completed, no open dispute and the event not cancelled/rejected.
+    Rows missing seller payout details are still due (shown with blocked_reason).
+    """
+    if payout.payout_status != SellerPayout.PayoutStatus.PENDING:
+        return False
+    order = payout.order
+    if order is None:
+        return False
+    if (order.payout_status or 'locked') != 'eligible':
+        return False
+    if order.status not in PAID_ORDER_STATUSES or order.dispute_open:
+        return False
+    if _payout_event_blocks_release(order):
+        return False
+    return _payout_is_past_escrow_release_threshold(payout)
+
+
+def _due_payouts():
+    """Pending payouts that are due today, oldest eligible first."""
+    qs = (
+        SellerPayout.objects.select_related('seller', 'order', 'order__ticket__event', 'transferred_by')
+        .filter(
+            payout_status=SellerPayout.PayoutStatus.PENDING,
+            order__payout_status='eligible',
+            order__status__in=PAID_ORDER_STATUSES,
+            order__dispute_open=False,
+        )
+        .order_by('order__payout_eligible_date', 'created_at')
+    )
+    return [p for p in qs if _payout_is_due(p)]
+
+
+def _due_summary(rows) -> dict:
+    payable = [p for p in rows if _payout_blocked_reason(p) is None]
+    total = sum((Decimal(p.total_seller_payout) for p in payable), Decimal('0.00'))
+    return {
+        'due_count': len(rows),
+        'due_payable_count': len(payable),
+        'due_blocked_count': len(rows) - len(payable),
+        'due_payable_total': str(_quantize(total)),
     }
 
 
@@ -145,6 +259,17 @@ def _serialize_admin_payout(payout: SellerPayout) -> dict:
         'payout_status': payout.payout_status,
         'created_at': payout.created_at.isoformat() if payout.created_at else None,
         'transferred_at': payout.transferred_at.isoformat() if payout.transferred_at else None,
+        'payout_method': _seller_payout_method(seller) if seller else None,
+        'payout_destination': _payout_destination_text(seller) if seller else '',
+        'payout_eligible_date': (
+            order.payout_eligible_date.isoformat() if order and order.payout_eligible_date else None
+        ),
+        'is_due': _payout_is_due(payout),
+        'blocked_reason': _payout_blocked_reason(payout),
+        'transferred_by_username': payout.transferred_by.username if payout.transferred_by_id else None,
+        'transfer_method': payout.transfer_method or None,
+        'transfer_reference': payout.transfer_reference or None,
+        'transfer_note': payout.transfer_note or None,
     }
 
 
@@ -245,22 +370,106 @@ def admin_payouts_list(request):
     release_eligible_wallet_payouts()
 
     status_filter = (request.query_params.get('status') or 'pending').strip().lower()
-    qs = (
-        SellerPayout.objects.select_related('seller', 'order')
-        .order_by('-created_at')
-    )
-    if status_filter and status_filter != 'all':
-        qs = qs.filter(payout_status=status_filter)
-
-    limit = int(request.query_params.get('limit') or 500)
+    try:
+        limit = int(request.query_params.get('limit') or 500)
+    except (TypeError, ValueError):
+        limit = 500
     limit = max(1, min(limit, 2000))
-    rows = [_serialize_admin_payout(p) for p in qs[:limit]]
+
+    summary = _admin_payout_summary()
+    due_rows = _due_payouts()
+    summary.update(_due_summary(due_rows))
+
+    if status_filter == 'due':
+        payouts = due_rows[:limit]
+    else:
+        qs = (
+            SellerPayout.objects.select_related('seller', 'order', 'order__ticket__event', 'transferred_by')
+            .order_by('-created_at')
+        )
+        if status_filter and status_filter != 'all':
+            qs = qs.filter(payout_status=status_filter)
+        payouts = qs[:limit]
+    rows = [_serialize_admin_payout(p) for p in payouts]
 
     return Response({
-        'summary': _admin_payout_summary(),
+        'summary': summary,
         'payouts': rows,
         'count': len(rows),
     })
+
+
+_CSV_FORMULA_PREFIXES = ('=', '+', '-', '@', '\t', '\r')
+_CSV_PLAIN_NUMBER = re.compile(r'^\+?[0-9][0-9 \-]*$')
+
+
+def _csv_safe(value) -> str:
+    """Neutralise spreadsheet formula injection in seller-controlled cells (OWASP CSV injection)."""
+    text = '' if value is None else str(value)
+    if text and text.startswith(_CSV_FORMULA_PREFIXES) and not _CSV_PLAIN_NUMBER.match(text):
+        return "'" + text
+    return text
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def admin_payouts_export(request):
+    """CSV (UTF-8 with BOM, opens in Excel) of payouts to transfer. Staff only, never cached/logged."""
+    if not _admin_staff_or_superuser(request):
+        return Response({'error': 'Permission denied. Admin access required.'}, status=status.HTTP_403_FORBIDDEN)
+
+    _promote_orders_past_escrow_threshold()
+    release_eligible_wallet_payouts()
+
+    status_filter = (request.query_params.get('status') or 'due').strip().lower()
+    if status_filter == 'due':
+        payouts = _due_payouts()
+    else:
+        qs = SellerPayout.objects.select_related('seller', 'order', 'order__ticket__event').order_by('-created_at')
+        if status_filter != 'all':
+            qs = qs.filter(payout_status=status_filter)
+        payouts = list(qs[:2000])
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        'מוכר', 'שם בעל החשבון', 'אמצעי תשלום', 'יעד ההעברה', 'סכום (₪)',
+        'מספר הזמנה', 'אירוע', 'תאריך זכאות', 'חסימה',
+    ])
+    blocked_labels = {
+        'dispute_open': 'מחלוקת פתוחה',
+        'order_not_paid': 'ההזמנה לא במצב שולם',
+        'event_cancelled': 'האירוע בוטל',
+        'missing_payout_details': 'חסרים פרטי תשלום',
+    }
+    for p in payouts:
+        seller = p.seller
+        order = p.order
+        eligible = order.payout_eligible_date if order else None
+        reason = _payout_blocked_reason(p)
+        writer.writerow([_csv_safe(cell) for cell in (
+            seller.username if seller else '',
+            (seller.account_holder_name or '').strip() if seller else '',
+            'ביט' if seller and _seller_payout_method(seller) == 'bit' else 'בנק',
+            _payout_destination_text(seller),
+            str(p.total_seller_payout),
+            p.order_id,
+            (order.event_name or '').strip() if order else '',
+            timezone.localtime(eligible).strftime('%d/%m/%Y %H:%M') if eligible else '',
+            blocked_labels.get(reason, '') if reason else '',
+        )])
+
+    # Log only counts and who exported: never bank details.
+    logger.info(
+        'admin payouts CSV export status=%s rows=%s by_user_id=%s',
+        status_filter, len(payouts), getattr(request.user, 'pk', None),
+    )
+    stamp = timezone.localtime().strftime('%Y%m%d')
+    response = HttpResponse('\ufeff' + buf.getvalue(), content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="payouts-{status_filter}-{stamp}.csv"'
+    response['Cache-Control'] = 'no-store, private'
+    response['Pragma'] = 'no-cache'
+    return response
 
 
 @csrf_required
@@ -284,16 +493,35 @@ def admin_payout_mark_paid(request, payout_id: int):
     if payout.payout_status == SellerPayout.PayoutStatus.CANCELLED:
         return Response({'error': 'Cannot mark a cancelled payout as paid.'}, status=status.HTTP_400_BAD_REQUEST)
 
+    data = request.data if isinstance(request.data, dict) else {}
+    transfer_method = str(data.get('transfer_method') or '').strip().lower()
+    if transfer_method and transfer_method not in TRANSFER_METHODS:
+        return Response({'error': 'אמצעי העברה לא תקין.'}, status=status.HTTP_400_BAD_REQUEST)
+    transfer_reference = str(data.get('transfer_reference') or '').strip()
+    if len(transfer_reference) > 120:
+        return Response({'error': 'האסמכתא ארוכה מדי (עד 120 תווים).'}, status=status.HTTP_400_BAD_REQUEST)
+    transfer_note = str(data.get('transfer_note') or '').strip()
+    if len(transfer_note) > 2000:
+        return Response({'error': 'ההערה ארוכה מדי.'}, status=status.HTTP_400_BAD_REQUEST)
+
     try:
-        payout = mark_seller_payout_paid(payout, acting_user=request.user)
+        payout = mark_seller_payout_paid(
+            payout,
+            acting_user=request.user,
+            transfer_method=transfer_method,
+            transfer_reference=transfer_reference,
+            transfer_note=transfer_note,
+        )
     except ValidationError as exc:
         return Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
     payout.refresh_from_db()
+    summary = _admin_payout_summary()
+    summary.update(_due_summary(_due_payouts()))
     return Response({
         'message': 'Payout marked as paid.',
         'payout': _serialize_admin_payout(payout),
-        'summary': _admin_payout_summary(),
+        'summary': summary,
     })
 
 

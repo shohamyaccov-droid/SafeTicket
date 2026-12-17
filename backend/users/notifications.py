@@ -254,6 +254,34 @@ def _staff_notification_emails() -> list[str]:
     return out
 
 
+def notify_staff_new_pending_listing(ticket, *, quantity: int = 1) -> None:
+    """Staff only: a new listing is waiting for manual approval. One short email. Never raises."""
+    try:
+        if ticket is None or getattr(ticket, 'status', '') != 'pending_approval':
+            return
+        seller = getattr(ticket, 'seller', None)
+        cur = iso4217_for_ticket_listing(ticket)
+        base = _frontend_origin()
+        ctx = {
+            'event_name': _event_name_from_ticket(ticket),
+            'seller_name': (
+                (seller.get_full_name() or seller.username or '').strip() if seller else ''
+            ) or '—',
+            'asking_price_display': format_money_for_email(ticket.asking_price, cur),
+            'quantity': max(1, int(quantity or 1)),
+            'ticket_id': ticket.id,
+            'cta_url': f'{base}/admin/verification' if base else '',
+            'cta_label': 'למסך אישור המודעות',
+        }
+        subject = f'TradeTix — מודעה חדשה לאישור: {ctx["event_name"]}'
+        for staff_email in _staff_notification_emails():
+            _send_notification(subject, 'staff_new_listing', staff_email, ctx)
+    except Exception:
+        logger.error(
+            'notify_staff_new_pending_listing failed ticket_id=%s', getattr(ticket, 'id', None), exc_info=True
+        )
+
+
 def notify_late_payment_needs_refund(order) -> None:
     """
     PayMe confirmed a payment after the reservation expired and the tickets are gone.
