@@ -180,3 +180,21 @@ class B13PaymeStatusNotOverwrittenTests(_SaleFixtureMixin, TestCase):
         order.refresh_from_db()
         self.assertEqual(order.status, 'refunded')
         self.assertEqual(order.payme_status, 'refunded')
+
+
+class S17StatusTokenTests(TestCase):
+    def test_completed_uses_whole_tokens(self):
+        from users.order_cleanup import payme_status_looks_completed as done
+
+        for ok in ('success', 'completed', 'sale_completed', 'Paid', 'authorized', 'pre-auth', 'admin_force_paid'):
+            self.assertTrue(done(ok), ok)
+        for bad in ('', None, 'unauthorized', 'incomplete', 'unpaid', 'prepaid', 'initialized', 'failed', 'payment_failed'):
+            self.assertFalse(done(bad), bad)
+
+    def test_failed_uses_whole_tokens(self):
+        from users.order_cleanup import payme_status_looks_failed as failed
+
+        for ok in ('fail', 'failed', 'failure', 'sale_failed', 'DECLINED', 'payment-error'):
+            self.assertTrue(failed(ok), ok)
+        for bad in ('', None, 'success', 'failover', 'errors_none_x_terror', 'initialized'):
+            self.assertFalse(failed(bad), bad)
