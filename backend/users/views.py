@@ -319,9 +319,27 @@ def _maybe_claim_coupon_on_order(order, *, coupon_code, user=None, guest_email='
         raise ValueError(f'coupon:{exc.code}:{exc.message}') from exc
 
 
-def _apply_order_pricing_fields(order, negotiated_offer, ticket, order_quantity):
-    """Persist breakdown after order row exists (create_order / guest_checkout)."""
+def _apply_order_pricing_fields(order, negotiated_offer, ticket, order_quantity, *, preserve_existing=False):
+    """Persist breakdown after order row exists (create_order / guest_checkout).
+
+    ``preserve_existing`` (used at finalize): when the order already carries the pricing
+    fixed at creation, keep it (the live ticket price may have changed since the buyer was
+    quoted) and only refresh payout eligibility.
+    """
     from users.currency import iso4217_for_ticket_listing
+
+    if (
+        preserve_existing
+        and order.final_negotiated_price is not None
+        and order.net_seller_revenue is not None
+    ):
+        ped = compute_payout_eligible_date(ticket)
+        order.payout_eligible_date = ped
+        order.payout_status = 'locked'
+        if ped is not None and timezone.now() > ped:
+            order.payout_status = 'eligible'
+        order.save(update_fields=['payout_eligible_date', 'payout_status', 'updated_at'])
+        return
 
     breakdown = compute_order_price_breakdown(
         order.total_amount,
@@ -3254,7 +3272,9 @@ def confirm_order_payment(request, order_id):
             order.status = 'paid'
             order.payment_confirm_token = None
             order.save(update_fields=['status', 'payment_confirm_token', 'updated_at'])
-            _apply_order_pricing_fields(order, negotiated_offer, ticket_ref, order.quantity)
+            _apply_order_pricing_fields(
+                order, negotiated_offer, ticket_ref, order.quantity, preserve_existing=True
+            )
             from users.coupons import finalize_coupon_redemption
 
             finalize_coupon_redemption(order)

@@ -2144,7 +2144,9 @@ def finalize_pending_order_to_paid(
                     order.payme_status = 'admin_force_paid'
                     update_fields.append('payme_status')
             order.save(update_fields=list(dict.fromkeys(update_fields)))
-            _apply_order_pricing_fields(order, negotiated_offer, ticket_ref, order.quantity)
+            _apply_order_pricing_fields(
+                order, negotiated_offer, ticket_ref, order.quantity, preserve_existing=True
+            )
             from users.coupons import finalize_coupon_redemption
 
             finalize_coupon_redemption(order)
