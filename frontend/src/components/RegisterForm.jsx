@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { toastError, toastSuccess } from '../utils/toast';
@@ -9,6 +9,8 @@ import MarketingConsentCheckbox from './MarketingConsentCheckbox';
 import PrivacyNoticeSnippet from './PrivacyNoticeSnippet';
 import './MarketingConsentCheckbox.css';
 import '../pages/Auth.css';
+
+const MIN_PASSWORD_LENGTH = 8; // Django MinimumLengthValidator default (see AUTH_PASSWORD_VALIDATORS)
 
 export default function RegisterForm({ onSuccess, onRequestLogin, idPrefix = 'register' } = {}) {
   const [formData, setFormData] = useState({
@@ -24,9 +26,32 @@ export default function RegisterForm({ onSuccess, onRequestLogin, idPrefix = 're
   const [fieldErrors, setFieldErrors] = useState({});
   const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const errorRef = useRef(null);
   const { register } = useAuth();
   const navigate = useNavigate();
   const fieldId = (name) => `${idPrefix}-${name}`;
+  const errorId = (name) => `${fieldId(name)}-error`;
+  const a11yProps = (name, extraDescribedBy) => {
+    const describedBy = [fieldErrors[name] ? errorId(name) : null, extraDescribedBy].filter(Boolean).join(' ');
+    return {
+      'aria-invalid': fieldErrors[name] ? 'true' : undefined,
+      'aria-describedby': describedBy || undefined,
+    };
+  };
+
+  useEffect(() => {
+    if (error && errorRef.current && typeof errorRef.current.scrollIntoView === 'function') {
+      errorRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }, [error]);
+
+  const missing = [];
+  if (!isValidRequiredEmail(formData.email)) missing.push('אימייל תקין');
+  if (!isValidRequiredPhone(formData.phone_number)) missing.push('מספר טלפון תקין');
+  if (!formData.password) missing.push('סיסמה');
+  if (!formData.password2) missing.push('אימות סיסמה');
+  if (!acceptedLegal) missing.push('אישור התקנון ומדיניות הפרטיות');
 
   const handleChange = (e) => {
     const { name, type, checked, value } = e.target;
@@ -54,6 +79,9 @@ export default function RegisterForm({ onSuccess, onRequestLogin, idPrefix = 're
     if (emailErr) nextFieldErrors.email = emailErr;
     const phoneErr = validateRequiredPhone(formData.phone_number);
     if (phoneErr) nextFieldErrors.phone_number = phoneErr;
+    if (formData.password && formData.password.length < MIN_PASSWORD_LENGTH) {
+      nextFieldErrors.password = `הסיסמה חייבת להכיל לפחות ${MIN_PASSWORD_LENGTH} תווים`;
+    }
     if (formData.password !== formData.password2) {
       nextFieldErrors.password2 = 'הסיסמאות אינן תואמות';
     }
@@ -62,7 +90,7 @@ export default function RegisterForm({ onSuccess, onRequestLogin, idPrefix = 're
     }
     if (Object.keys(nextFieldErrors).length) {
       setFieldErrors(nextFieldErrors);
-      const firstMsg = nextFieldErrors.phone_number || nextFieldErrors.email || nextFieldErrors.password2;
+      const firstMsg = nextFieldErrors.phone_number || nextFieldErrors.email || nextFieldErrors.password || nextFieldErrors.password2;
       if (firstMsg) setError(firstMsg);
       return;
     }
@@ -111,35 +139,41 @@ export default function RegisterForm({ onSuccess, onRequestLogin, idPrefix = 're
 
   return (
     <>
-      {error && <div className="error-message">{error}</div>}
+      {error && (
+        <div className="error-message" role="alert" ref={errorRef}>
+          {error}
+        </div>
+      )}
       <form onSubmit={handleSubmit} noValidate>
         <div className="form-group">
-          <label htmlFor={fieldId('first_name')}>שם פרטי</label>
+          <label htmlFor={fieldId('first_name')}>שם פרטי <span className="form-optional">(אופציונלי)</span></label>
           <input
             type="text"
             id={fieldId('first_name')}
             name="first_name"
+            {...a11yProps('first_name')}
             value={formData.first_name}
             onChange={handleChange}
             placeholder="הזן שם פרטי"
             dir="rtl"
             autoComplete="given-name"
           />
-          {fieldErrors.first_name ? <span className="field-error-text">{fieldErrors.first_name}</span> : null}
+          {fieldErrors.first_name ? <span className="field-error-text" id={errorId('first_name')}>{fieldErrors.first_name}</span> : null}
         </div>
         <div className="form-group">
-          <label htmlFor={fieldId('last_name')}>שם משפחה</label>
+          <label htmlFor={fieldId('last_name')}>שם משפחה <span className="form-optional">(אופציונלי)</span></label>
           <input
             type="text"
             id={fieldId('last_name')}
             name="last_name"
+            {...a11yProps('last_name')}
             value={formData.last_name}
             onChange={handleChange}
             placeholder="הזן שם משפחה"
             dir="rtl"
             autoComplete="family-name"
           />
-          {fieldErrors.last_name ? <span className="field-error-text">{fieldErrors.last_name}</span> : null}
+          {fieldErrors.last_name ? <span className="field-error-text" id={errorId('last_name')}>{fieldErrors.last_name}</span> : null}
         </div>
         <div className="form-group">
           <label htmlFor={fieldId('email')}>אימייל *</label>
@@ -147,6 +181,7 @@ export default function RegisterForm({ onSuccess, onRequestLogin, idPrefix = 're
             type="email"
             id={fieldId('email')}
             name="email"
+            {...a11yProps('email')}
             value={formData.email}
             onChange={handleChange}
             required
@@ -157,7 +192,7 @@ export default function RegisterForm({ onSuccess, onRequestLogin, idPrefix = 're
             autoCorrect="off"
             spellCheck="false"
           />
-          {fieldErrors.email ? <span className="field-error-text">{fieldErrors.email}</span> : null}
+          {fieldErrors.email ? <span className="field-error-text" id={errorId('email')}>{fieldErrors.email}</span> : null}
         </div>
         <div className="form-group">
           <label htmlFor={fieldId('phone_number')}>מספר טלפון *</label>
@@ -165,6 +200,7 @@ export default function RegisterForm({ onSuccess, onRequestLogin, idPrefix = 're
             type="tel"
             id={fieldId('phone_number')}
             name="phone_number"
+            {...a11yProps('phone_number')}
             value={formData.phone_number}
             onChange={handleChange}
             required
@@ -173,43 +209,69 @@ export default function RegisterForm({ onSuccess, onRequestLogin, idPrefix = 're
             autoComplete="tel"
             dir="ltr"
           />
-          {fieldErrors.phone_number ? <span className="field-error-text">{fieldErrors.phone_number}</span> : null}
+          {fieldErrors.phone_number ? <span className="field-error-text" id={errorId('phone_number')}>{fieldErrors.phone_number}</span> : null}
         </div>
         <div className="form-group">
           <label htmlFor={fieldId('password')}>סיסמה</label>
-          <input
-            type="password"
-            id={fieldId('password')}
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            required
-            placeholder="הזן סיסמה"
-            autoComplete="new-password"
-            autoCapitalize="none"
-          />
-          {fieldErrors.password ? <span className="field-error-text">{fieldErrors.password}</span> : null}
+          <div className="password-field">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              id={fieldId('password')}
+              name="password"
+              {...a11yProps('password', `${fieldId('password')}-hint`)}
+              value={formData.password}
+              onChange={handleChange}
+              required
+              placeholder="הזן סיסמה"
+              autoComplete="new-password"
+              autoCapitalize="none"
+            />
+            <button
+              type="button"
+              className="password-field__toggle"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'הסתר סיסמה' : 'הצג סיסמה'}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? 'הסתר' : 'הצג'}
+            </button>
+          </div>
+          <span className="form-hint" id={`${fieldId('password')}-hint`}>לפחות {MIN_PASSWORD_LENGTH} תווים, לא רק ספרות</span>
+          {fieldErrors.password ? <span className="field-error-text" id={errorId('password')}>{fieldErrors.password}</span> : null}
         </div>
         <div className="form-group">
           <label htmlFor={fieldId('password2')}>אימות סיסמה</label>
-          <input
-            type="password"
-            id={fieldId('password2')}
-            name="password2"
-            value={formData.password2}
-            onChange={handleChange}
-            required
-            placeholder="הזן סיסמה שוב"
-            autoComplete="new-password"
-            autoCapitalize="none"
-          />
-          {fieldErrors.password2 ? <span className="field-error-text">{fieldErrors.password2}</span> : null}
+          <div className="password-field">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              id={fieldId('password2')}
+              name="password2"
+              {...a11yProps('password2')}
+              value={formData.password2}
+              onChange={handleChange}
+              required
+              placeholder="הזן סיסמה שוב"
+              autoComplete="new-password"
+              autoCapitalize="none"
+            />
+            <button
+              type="button"
+              className="password-field__toggle"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'הסתר סיסמה' : 'הצג סיסמה'}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? 'הסתר' : 'הצג'}
+            </button>
+          </div>
+          {fieldErrors.password2 ? <span className="field-error-text" id={errorId('password2')}>{fieldErrors.password2}</span> : null}
         </div>
         <div className="register-legal-consent" dir="rtl">
           <label className="register-legal-consent__label" htmlFor={fieldId('accepted_legal')}>
             <input
               id={fieldId('accepted_legal')}
               name="accepted_legal"
+              {...a11yProps('accepted_legal')}
               type="checkbox"
               className="register-legal-consent__checkbox"
               checked={acceptedLegal}
@@ -234,7 +296,7 @@ export default function RegisterForm({ onSuccess, onRequestLogin, idPrefix = 're
             </span>
           </label>
           {fieldErrors.accepted_legal ? (
-            <span className="field-error-text">{fieldErrors.accepted_legal}</span>
+            <span className="field-error-text" id={errorId('accepted_legal')}>{fieldErrors.accepted_legal}</span>
           ) : null}
         </div>
         <MarketingConsentCheckbox
@@ -254,9 +316,15 @@ export default function RegisterForm({ onSuccess, onRequestLogin, idPrefix = 're
             !acceptedLegal
           }
           className="auth-button"
+          aria-describedby={missing.length > 0 ? fieldId('submit-hint') : undefined}
         >
           {loading ? 'נרשם...' : 'הרשמה'}
         </button>
+        {!loading && missing.length > 0 ? (
+          <p className="form-hint form-hint--submit" id={fieldId('submit-hint')}>
+            כדי להמשיך חסר: {missing.join(', ')}.
+          </p>
+        ) : null}
       </form>
       {loginFooter}
     </>
