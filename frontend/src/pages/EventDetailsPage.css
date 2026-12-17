@@ -109,6 +109,7 @@ html:has(.event-details-container) {
   margin-bottom: var(--spacing-md);
   padding: 0.5rem 0.35rem;
   min-height: 44px;
+  min-width: 44px;
   display: inline-flex;
   align-items: center;
   text-decoration: none;
@@ -3230,6 +3231,7 @@ html.a11y-no-animations .event-details-container--map-sheet .venue-map-recede-ov
 .event-details-container .event-header .back-button {
   margin: 0 8px 4px;
   min-height: 44px;
+  min-width: 44px;
   padding: 0.25rem 0.5rem;
   font: 400 0.875rem/1 var(--ev-sans);
   color: var(--ev-sky);
@@ -3708,7 +3710,8 @@ html.a11y-no-animations .event-details-container--map-sheet .venue-map-recede-ov
     padding-bottom: 10px;
   }
   .event-details-container--map-sheet .event-sheet-cap .event-sheet-handle {
-    min-height: 28px;
+    min-height: 44px;
+    margin-block: -8px;
     padding: 0.3rem 0 0.2rem;
   }
   .event-details-container--map-sheet .event-sheet-cap .mobile-filter-toggle {

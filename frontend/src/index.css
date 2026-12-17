@@ -182,9 +182,15 @@ body {
   text-align: right;
   padding-block-start: 0;
   padding-inline: 0;
-  padding-bottom: var(--tt-cookie-offset, 0px);
   overflow-x: hidden;
   overflow-x: clip;
+}
+
+/* The cookie banner is fixed: reserve its height on pages with no footer (footer pages carry it in .footer padding). */
+@media (min-width: 769px) {
+  .App > main:not(:has(+ .footer)) {
+    padding-bottom: var(--tt-cookie-offset, 0px);
+  }
 }
 
 html.tt-scroll-lock,

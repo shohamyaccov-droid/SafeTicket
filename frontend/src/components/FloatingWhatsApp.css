@@ -54,7 +54,7 @@ html.tt-scroll-lock .floating-whatsapp {
 /* Only pages without a footer (seller funnel) need this room; otherwise the footer carries the padding. */
 @media (max-width: 768px) {
   .App > main:not(:has(+ .footer)) {
-    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(5.5rem + var(--tt-cookie-offset, 0px) + env(safe-area-inset-bottom, 0px));
   }
 }
 
