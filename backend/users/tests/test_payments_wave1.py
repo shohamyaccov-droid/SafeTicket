@@ -198,3 +198,24 @@ class S17StatusTokenTests(TestCase):
             self.assertTrue(failed(ok), ok)
         for bad in ('', None, 'success', 'failover', 'errors_none_x_terror', 'initialized'):
             self.assertFalse(failed(bad), bad)
+
+
+class S18LogPiiTests(TestCase):
+    def test_webhook_rejection_log_has_no_raw_pii(self):
+        from users.payme_views import _log_payme_webhook_rejection
+
+        with self.assertLogs('users.payme_views', level='WARNING') as cm:
+            _log_payme_webhook_rejection(
+                'x', order_id=1,
+                payload={'buyer_email': 'victim@example.com', 'buyer_phone': '0501234567', 'status': 'completed'},
+            )
+        out = '\n'.join(cm.output)
+        self.assertNotIn('victim@example.com', out)
+        self.assertNotIn('0501234567', out)
+
+    def test_mask_email_for_log(self):
+        from users.views import _mask_email_for_log
+
+        self.assertEqual(_mask_email_for_log('victim@example.com'), 'v***@example.com')
+        self.assertEqual(_mask_email_for_log('garbage'), '<redacted>')
+        self.assertEqual(_mask_email_for_log(None), '<redacted>')

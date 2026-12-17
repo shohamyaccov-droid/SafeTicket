@@ -35,6 +35,7 @@ from .payments import (
     build_payme_webhook_idempotency_key,
     _extract_payme_status_raw,
     _record_late_payment_needs_refund,
+    _sanitize_payme_log_payload,
     extract_payme_raw_sign_fields,
     finalize_payme_webhook_once,
     log_payme,
@@ -316,7 +317,12 @@ def _payme_ids_for_api_confirm(payload: dict[str, Any], order: Order) -> tuple[s
 
 
 def _log_payme_webhook_rejection(reason: str, *, order_id: int | None = None, payload: dict[str, Any] | None = None):
-    logger.warning('PayMe webhook rejection reason: %s order_id=%s payload=%s', reason, order_id, payload)
+    logger.warning(
+        'PayMe webhook rejection reason: %s order_id=%s payload=%s',
+        reason,
+        order_id,
+        _sanitize_payme_log_payload(payload),
+    )
     log_payme('webhook_rejected', order_id=order_id, payload={'reason': reason, 'payload': payload or {}})
 
 
@@ -528,7 +534,7 @@ def payme_webhook(request):
                 'PayMe webhook verify/normalize crashed order_id=%s: %s payload=%s',
                 order_id,
                 verify_exc,
-                payload,
+                _sanitize_payme_log_payload(payload),
             )
             outcome['error_message'] = 'verify_exception'
             _log_payme_webhook_rejection(
@@ -955,7 +961,7 @@ def payme_webhook(request):
             'PayMe webhook failed unexpectedly: %s order_id=%s payload=%s',
             exc,
             order_id,
-            payload,
+            _sanitize_payme_log_payload(payload),
         )
         _log_payme_webhook_rejection(
             'unexpected_exception',

@@ -319,6 +319,14 @@ def _maybe_claim_coupon_on_order(order, *, coupon_code, user=None, guest_email='
         raise ValueError(f'coupon:{exc.code}:{exc.message}') from exc
 
 
+def _mask_email_for_log(email):
+    """a***@example.com — keeps logs useful without storing the full address."""
+    local, sep, domain = str(email or '').partition('@')
+    if not sep:
+        return '<redacted>'
+    return f'{local[:1]}***@{domain}'
+
+
 def _apply_order_pricing_fields(order, negotiated_offer, ticket, order_quantity, *, preserve_existing=False):
     """Persist breakdown after order row exists (create_order / guest_checkout).
 
@@ -4910,7 +4918,11 @@ class TicketViewSet(viewsets.ModelViewSet):
                     if request.user.is_authenticated:
                         logger.info('Ticket %s reservation released by user %s', t.id, request.user.id)
                     else:
-                        logger.info('Ticket %s reservation released by guest email %s', t.id, guest_email)
+                        logger.info(
+                            'Ticket %s reservation released by guest email %s',
+                            t.id,
+                            _mask_email_for_log(guest_email),
+                        )
                     t.status = 'active'
                     clear_cart_hold_fields(t)
                     t.save(
