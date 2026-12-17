@@ -5,7 +5,10 @@
 הרכישה עבור {{ event_name }} הושלמה בהצלחה.
 
 מספר הזמנה: #{{ order_id }}
-כמות: {{ quantity }}
+{% if event_date_display %}מועד: {{ event_date_display }}{% if event_time_display %}, {{ event_time_display }}{% endif %}
+{% endif %}{% if doors_open_display %}פתיחת דלתות: {{ doors_open_display }}
+{% endif %}{% if venue_display %}מקום: {{ venue_display }}
+{% endif %}כמות: {{ quantity }}
 סכום כולל: {{ total_display }} ({{ currency_code }})
 
 הכרטיסים מצורפים למייל זה, אם קיימים.
@@ -13,6 +16,8 @@
 {% if download_links %}קישורי הורדה חתומים:
 {% for link in download_links %}- {{ link.label }}: {{ link.url }}
 {% endfor %}{% endif %}
+
+{% include "emails/partials/event_day_tips.txt" %}
 
 {% if recipient_is_guest %}רכשתם כאורחים? שמרו את המייל הזה. הקישורים חתומים ומוגבלים בזמן.
 {% elif dashboard_url %}ניתן לצפות בהזמנה באזור האישי:

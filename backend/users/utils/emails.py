@@ -48,6 +48,9 @@ def _site_context(extra: dict | None = None) -> dict:
         'login_url': _login_url(),
         'support_email': getattr(settings, 'SUPPORT_EMAIL', '') or getattr(settings, 'DEFAULT_FROM_EMAIL', ''),
     }
+    from users.support_contact import support_context
+
+    ctx.update(support_context())
     if extra:
         ctx.update(extra)
     return ctx
@@ -475,6 +478,50 @@ def _build_download_link_rows(order):
     return rows
 
 
+_HEBREW_WEEKDAYS = ('יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת', 'יום ראשון')
+
+
+def format_event_datetime_he(value) -> tuple[str, str]:
+    """(date, time) in Israel time, e.g. ('יום שישי, 18.12.2026', '20:30'). Empty strings if unknown."""
+    if not value:
+        return '', ''
+    from zoneinfo import ZoneInfo
+
+    from django.utils import timezone as dj_tz
+
+    try:
+        if dj_tz.is_naive(value):
+            value = dj_tz.make_aware(value, ZoneInfo('Asia/Jerusalem'))
+        local = value.astimezone(ZoneInfo('Asia/Jerusalem'))
+    except Exception:
+        return '', ''
+    date_disp = f"{_HEBREW_WEEKDAYS[local.weekday()]}, {local.strftime('%d.%m.%Y')}"
+    return date_disp, local.strftime('%H:%M')
+
+
+def order_event_details(order) -> dict:
+    """Event name/date/time/venue for buyer emails. Works when the event row or ticket FK is missing."""
+    ticket = getattr(order, 'ticket', None) if getattr(order, 'ticket_id', None) else None
+    event = getattr(ticket, 'event', None) if ticket is not None else None
+    name = ((event.name if event else '') or getattr(order, 'event_name', '') or
+            (getattr(ticket, 'event_name', '') if ticket else '') or 'האירוע').strip()
+    when = (event.date if event else None) or (getattr(ticket, 'event_date', None) if ticket else None)
+    date_disp, time_disp = format_event_datetime_he(when)
+    if event is not None:
+        venue_parts = [event.venue or '', event.city or '']
+    else:
+        venue_parts = [getattr(ticket, 'venue', '') or '' if ticket else '']
+    venue = ', '.join(p.strip() for p in venue_parts if p and p.strip())
+    doors = getattr(event, 'doors_open', None) if event is not None else None
+    return {
+        'event_name': name,
+        'event_date_display': date_disp,
+        'event_time_display': time_disp,
+        'venue_display': venue,
+        'doors_open_display': doors.strftime('%H:%M') if doors else '',
+    }
+
+
 def _receipt_email_context(order, recipient_is_guest: bool):
     from ..notifications import format_money_for_email
 
@@ -489,7 +536,9 @@ def _receipt_email_context(order, recipient_is_guest: bool):
 
     link_rows = _build_download_link_rows(order)
     subject = f'TradeTix — הקבלה והכרטיסים שלך עבור {raw_event} (הזמנה #{order_id})'
+    details = order_event_details(order)
     return subject, {
+        **details,
         'event_name': raw_event,
         'quantity': qty,
         'currency_code': cur,
@@ -676,4 +725,31 @@ def send_review_request_email(to_email: str, recipient_name: str, event_name: st
         return int(sent or 0) > 0
     except Exception:
         logger.exception('send_review_request_email failed recipient=%s', to_email)
+        return False
+
+
+def send_buyer_event_reminder_email(order, recipient: str) -> bool:
+    """Event-day reminder for a paid order. Returns False instead of raising."""
+    try:
+        details = order_event_details(order)
+        recipient_is_guest = not getattr(order, 'user_id', None)
+        context = {
+            **details,
+            'order_id': order.pk,
+            'download_links': [{'label': label, 'url': url} for label, url in _build_download_link_rows(order)],
+            'recipient_is_guest': recipient_is_guest,
+        }
+        if not recipient_is_guest and _dashboard_url():
+            context['cta_url'] = _dashboard_url()
+            context['cta_label'] = 'לכרטיסים שלי'
+        sent = send_branded_email(
+            subject=f'תזכורת TradeTix: {details["event_name"]} מתקרב — כל מה שצריך לכניסה',
+            to_email=recipient,
+            template_basename='buyer_event_reminder',
+            context=context,
+            fail_silently=True,
+        )
+        return int(sent or 0) > 0
+    except Exception:
+        logger.exception('send_buyer_event_reminder_email failed order_id=%s', getattr(order, 'pk', None))
         return False
