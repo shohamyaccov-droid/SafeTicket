@@ -819,6 +819,7 @@ def stuck_paid_order_ids():
         Order.objects.filter(status='pending_payment')
         .exclude(payme_status__isnull=True)
         .exclude(payme_status='')
+        .order_by('-pk')
         .values_list('pk', 'payme_status')[:2000]
     )
     return [pk for pk, st in rows if payme_status_looks_completed(st)]

@@ -347,10 +347,21 @@ class StuckPaidOrderReconcileTests(TestCase):
         for i in range(order_cleanup.MAX_PAYME_LOOKUPS_PER_RUN + 2):
             t = self._ticket()
             self._pending_order(ticket=t, ticket_ids=[t.id], payme_status='success', payme_transaction_id=f'SALE-CAP-{i}')
-        with patch('users.payments.reconcile_pending_payme_order_via_api') as rec:
+        # An ordinary expired hold with a sale id, created after the stuck ones (higher id).
+        t = self._ticket()
+        normal = self._pending_order(
+            ticket=t, ticket_ids=[t.id], payme_status='initialized', payme_transaction_id='SALE-NORMAL'
+        )
+        with patch('users.payments.reconcile_pending_payme_order_via_api') as rec, patch(
+            'services.payme_service.confirm_payme_sale_status',
+            return_value={'ok': True, 'found': False, 'status': None, 'raw': {}, 'error': None},
+        ):
             result = cancel_abandoned_pending_payment_orders(older_than_minutes=60)
-        self.assertEqual(rec.call_count, order_cleanup.MAX_PAYME_LOOKUPS_PER_RUN)
-        self.assertEqual(result.cancelled, 0)
+        self.assertEqual(rec.call_count, order_cleanup.MAX_STUCK_PAID_RECONCILES_PER_RUN)
+        # Stuck orders must not starve the ordinary cleanup of its lookups.
+        self.assertEqual(result.cancelled, 1)
+        normal.refresh_from_db()
+        self.assertEqual(normal.status, 'cancelled')
 
     def test_normal_abandoned_order_still_cancelled_alongside_stuck_one(self):
         t1 = self._ticket()

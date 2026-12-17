@@ -156,6 +156,28 @@ class CleanupReconcileTests(_SaleFixtureMixin, TestCase):
         self.assertEqual(order.status, 'cancelled')
         self.assertEqual(set(seen), {'SALE-CL-4', 'SALE-CL-OLD4'})
 
+    def test_stuck_stored_success_finalizes_once_via_cron(self):
+        """Order 135: payme_status='success' saved but order left pending_payment."""
+        from users.models import SellerPayout
+
+        order, ticket = self._expired('SALE-CL-135')
+        Order.objects.filter(pk=order.pk).update(payme_status='success')
+        order.refresh_from_db()
+        paid = self._fake_payme({'SALE-CL-135'}, order.total_paid_by_buyer)
+        self._run(paid)
+        self._run(paid)  # second cron tick must be a no-op
+        order.refresh_from_db()
+        self.assertEqual(order.status, 'paid')
+        self.assertEqual(SellerPayout.objects.filter(order=order).count(), 1)
+
+    def test_stuck_stored_success_amount_mismatch_is_not_cancelled(self):
+        order, _t = self._expired('SALE-CL-136')
+        Order.objects.filter(pk=order.pk).update(payme_status='success')
+        order.refresh_from_db()
+        self._run(self._fake_payme({'SALE-CL-136'}, order.total_paid_by_buyer + 50))
+        order.refresh_from_db()
+        self.assertEqual(order.status, 'pending_payment')
+
 
 @override_settings(**SETTINGS)
 class DuplicateChargeTests(_SaleFixtureMixin, TestCase):

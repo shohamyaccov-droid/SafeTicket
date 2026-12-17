@@ -204,6 +204,9 @@ def mark_pending_payment_cancelled(order: Order, *, clear_confirm_token: bool = 
 
 # Network lookups per cleanup run (cleanup is called lazily from request paths).
 MAX_PAYME_LOOKUPS_PER_RUN = 10
+# Separate budget for stuck-paid reconciles so permanently stuck orders cannot starve
+# ordinary expired holds of their lookups.
+MAX_STUCK_PAID_RECONCILES_PER_RUN = 3
 
 
 def _payme_sale_payment_state(order: Order) -> str:
@@ -289,6 +292,7 @@ def cancel_abandoned_pending_payment_orders(
     skipped_payme_completed = 0
     skipped_payme_sale_pending = 0
     lookups = 0
+    stuck_reconciles = 0
 
     for order_id in candidate_ids:
         # PayMe lookup happens OUTSIDE the row-locking transaction (network latency).
@@ -302,11 +306,12 @@ def cancel_abandoned_pending_payment_orders(
             # finish it through the single idempotent reconcile path (exact-match PayMe
             # lookup of this order's own sale ids), within the per-run lookup cap.
             skipped_payme_completed += 1
-            has_sale_id = bool((snapshot.payme_transaction_id or '').strip())
-            if has_sale_id and lookups < MAX_PAYME_LOOKUPS_PER_RUN and not dry_run:
-                lookups += 1
+            from users.payments import order_payme_sale_ids, reconcile_pending_payme_order_via_api
+
+            has_sale_id = bool(order_payme_sale_ids(snapshot))
+            if has_sale_id and stuck_reconciles < MAX_STUCK_PAID_RECONCILES_PER_RUN and not dry_run:
+                stuck_reconciles += 1
                 try:
-                    from users.payments import reconcile_pending_payme_order_via_api
 
                     reconcile_pending_payme_order_via_api(snapshot)
                 except Exception:

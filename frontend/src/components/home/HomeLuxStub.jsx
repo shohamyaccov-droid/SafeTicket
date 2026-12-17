@@ -44,7 +44,7 @@ export function HomeLuxGroupStub({ events, index = 0 }) {
   }
   const waits = list.reduce((s, e) => s + eventWaitlistCount(e), 0);
   const places = new Set(list.map((e) => eventPlaceLine(e)).filter(Boolean));
-  const count = `${list.length} הופעות`;
+  const count = list.length === 1 ? 'הופעה אחת' : `${list.length} הופעות`;
   const meta = places.size === 1 ? `${count} · ${[...places][0]}` : count;
   return (
     <StubCard
@@ -66,13 +66,15 @@ function StubCard({ href, index, title, src, waits, when, meta, price, grouped =
   useEffect(() => setFailed(''), [src]);
   const showImg = Boolean(src) && failed !== src;
   const initial = Array.from(title)[0] || '';
+  const style = { '--i': index };
+  if (!showImg) style['--hue'] = titleHue(title);
 
   return (
     <Link
       to={href}
       className={`hl-stub${grouped ? ' hl-stub--group' : ''}`}
       data-testid={grouped ? 'hl-stub-group' : 'hl-stub'}
-      style={{ '--i': index }}
+      style={style}
     >
       <div className={`hl-stub__img${showImg ? '' : ' hl-stub__img--fallback'}`}>
         {showImg ? (
@@ -92,14 +94,18 @@ function StubCard({ href, index, title, src, waits, when, meta, price, grouped =
           {when ? <p className="hl-stub__when">{when}</p> : null}
         </div>
       </div>
-      {meta ? <p className="hl-stub__place">{meta}</p> : null}
+      {meta ? (
+        <p className="hl-stub__place" title={meta}>
+          {meta}
+        </p>
+      ) : null}
       <div className="hl-stub__perf" aria-hidden="true" />
       <div className="hl-stub__foot">
         {price ? (
           <>
             <span>החל מ-</span>
             <b>{price.text}</b>
-            {price.withFee ? <span>, כולל עמלה</span> : null}
+            {price.withFee ? <span className="hl-stub__fee">, כולל עמלה</span> : null}
           </>
         ) : (
           <span className="hl-stub__cta">{grouped ? 'לכל ההופעות' : 'לרכישת כרטיסים'}</span>
@@ -112,4 +118,13 @@ function StubCard({ href, index, title, src, waits, when, meta, price, grouped =
       </div>
     </Link>
   );
+}
+
+/** Stable per-artist hue so cards without a photo do not all look the same. */
+export function titleHue(title) {
+  let h = 0;
+  for (const ch of String(title || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  // Stay in the brand's cool-to-warm band (blue, violet, teal, copper), skip greens.
+  const bands = [218, 232, 248, 266, 284, 196, 18, 338];
+  return bands[h % bands.length];
 }
