@@ -870,7 +870,8 @@ class OrderAdmin(admin.ModelAdmin):
     ]
     actions = ['resend_ticket_email', 'finalize_stuck_payme_orders', 'reconcile_paid_order_inventory']
     list_per_page = 50
-    show_full_result_count = True
+    list_select_related = ['user']
+    show_full_result_count = False
     ordering = ['-id']
 
     _FINALIZE_MAX_ORDERS = 10
@@ -1333,7 +1334,8 @@ class SellerPayoutAdmin(admin.ModelAdmin):
         'payout_status',
         'transferred_at',
     ]
-    list_select_related = ['seller', 'order']
+    # order__user: Order.__str__ renders the buyer username in the 'order' column.
+    list_select_related = ['seller', 'order', 'order__user']
     ordering = ['-created_at']
     actions = ['mark_transferred', 'mark_cancelled']
     fieldsets = (
@@ -1508,6 +1510,7 @@ PayoutAdmin = SellerPayoutAdmin
 class OfferAdmin(admin.ModelAdmin):
     list_display = ['id', 'buyer', 'ticket', 'amount', 'currency', 'status', 'expires_at', 'accepted_at', 'created_at']
     list_filter = ['status', 'created_at', 'expires_at']
+    list_select_related = ['buyer', 'ticket__event', 'ticket__seller']
     search_fields = ['buyer__username', 'ticket__event_name', 'ticket__seller__username']
     readonly_fields = ['created_at', 'updated_at', 'expires_at', 'accepted_at', 'checkout_expires_at']
     fieldsets = (
