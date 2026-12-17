@@ -966,6 +966,32 @@ def payme_webhook(request):
         )
 
 
+def _allowed_return_url(url: str) -> str:
+    """Return ``url`` only if it is https (http for localhost in DEBUG) on an allowed frontend origin."""
+    from urllib.parse import urlsplit
+
+    url = (url or '').strip()
+    if not url:
+        return ''
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+        port = parts.port
+    except ValueError:
+        return ''
+    if not host or parts.username or parts.password:
+        return ''
+    allowed = {str(o).strip().rstrip('/').lower() for o in getattr(settings, 'CORS_ALLOWED_ORIGINS', []) or []}
+    fe = (getattr(settings, 'FRONTEND_ORIGIN', '') or '').strip().rstrip('/').lower()
+    if fe:
+        allowed.add(fe)
+    origin = f'{parts.scheme}://{host}' + (f':{port}' if port else '')
+    if parts.scheme == 'https' or (settings.DEBUG and parts.scheme == 'http' and host in ('localhost', '127.0.0.1')):
+        if origin.lower() in allowed:
+            return url
+    return ''
+
+
 @csrf_exempt
 @api_view(['POST'])
 @permission_classes([AllowAny])
@@ -1121,6 +1147,10 @@ def payme_init_checkout(request):
     if not success_url or not failure_url:
         return Response({'error': 'success_url and failure_url required'}, status=status.HTTP_400_BAD_REQUEST)
 
+    # Only same-origin (frontend) redirect targets; anything else falls back to defaults.
+    success_url = _allowed_return_url(success_url)
+    failure_url = _allowed_return_url(failure_url)
+
     try:
         result = generate_payme_sale_for_order(
             order,
@@ -1173,16 +1203,18 @@ def payme_init_checkout(request):
 
     # Re-init creates a NEW sale; keep the old one on this order so paying the first
     # PayMe tab still matches (exact id, this order only) instead of being dropped.
-    previous_ids = list(order.payme_previous_sale_ids or [])
-    old_sale = (order.payme_transaction_id or '').strip()
-    if old_sale and old_sale != p_tid and old_sale not in previous_ids:
-        previous_ids.append(old_sale)
-    order.payme_transaction_id = p_tid
-    order.payme_previous_sale_ids = previous_ids or None
-    order.payme_status = 'initialized'
+    # Merge against the locked row so a concurrent init cannot lose a sale id.
     try:
         with transaction.atomic():
-            order.save(
+            locked = Order.objects.select_for_update().get(pk=order.pk)
+            previous_ids = list(locked.payme_previous_sale_ids or [])
+            old_sale = (locked.payme_transaction_id or '').strip()
+            if old_sale and old_sale != p_tid and old_sale not in previous_ids:
+                previous_ids.append(old_sale)
+            locked.payme_transaction_id = p_tid
+            locked.payme_previous_sale_ids = previous_ids or None
+            locked.payme_status = 'initialized'
+            locked.save(
                 update_fields=[
                     'payme_transaction_id',
                     'payme_previous_sale_ids',
@@ -1190,6 +1222,9 @@ def payme_init_checkout(request):
                     'updated_at',
                 ]
             )
+        order.payme_transaction_id = locked.payme_transaction_id
+        order.payme_previous_sale_ids = locked.payme_previous_sale_ids
+        order.payme_status = locked.payme_status
     except IntegrityError:
         # The sale id is already bound to a different order (unique constraint): never share it.
         log_payme('init_duplicate_transaction_id', order_id=oid, response={'transaction_id': p_tid})

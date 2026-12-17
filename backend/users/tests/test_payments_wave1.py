@@ -81,3 +81,81 @@ class B2AmountMismatchTests(_Base):
         notify.assert_called_once()
         self.ticket.refresh_from_db()
         self.assertNotEqual(self.ticket.status, 'active')
+
+
+from unittest.mock import MagicMock, patch  # noqa: E402
+
+from django.test import override_settings  # noqa: E402
+from rest_framework.test import APIClient  # noqa: E402
+
+from users.tests.payme_ipn_test_helpers import PAYME_IPN_TEST_SETTINGS  # noqa: E402
+from users.tests.test_payme_sale_binding import _SaleFixtureMixin  # noqa: E402
+
+_INIT_SETTINGS = {
+    **PAYME_IPN_TEST_SETTINGS,
+    'DEBUG': True,
+    'PAYME_IS_SANDBOX': True,
+    'PAYME_SELLER_ID': 'MPL-TEST',
+    'PAYME_API_KEY': 'MPL-TEST',
+    'PAYME_GENERATE_SALE_URL': 'https://sandbox.payme.test/api/generate-sale',
+}
+
+
+def _gen(sale_id):
+    resp = MagicMock()
+    resp.status_code = 200
+    resp.text = '{}'
+    resp.json.return_value = {'status_code': 0, 'sale_url': f'https://pay.example/{sale_id}', 'payme_sale_id': sale_id}
+    return resp
+
+
+@override_settings(**_INIT_SETTINGS)
+class InitCheckoutTests(_SaleFixtureMixin, TestCase):
+    def setUp(self):
+        self.order, self.ticket = self._make_pending_order('w1i', None)
+        Order.objects.filter(pk=self.order.pk).update(payment_deadline=timezone.now() + timedelta(minutes=9))
+        self.client = APIClient()
+        self.client.force_authenticate(self.order.user)
+
+    def _init(self, post_mock, success='https://x.test/ok', failure='https://x.test/no'):
+        with patch('services.payme_service.requests.post', post_mock):
+            return self.client.post(
+                '/api/users/payments/payme/init/',
+                {'order_id': self.order.id, 'success_url': success, 'failure_url': failure,
+                 'buyer_phone': '0501234567'},
+                format='json',
+            )
+
+    def test_B5_concurrent_init_keeps_both_previous_sale_ids(self):
+        Order.objects.filter(pk=self.order.pk).update(payme_transaction_id='SALE-A')
+
+        def racing_post(*a, **kw):
+            # A concurrent init commits SALE-B while this request is waiting on PayMe.
+            Order.objects.filter(pk=self.order.pk).update(
+                payme_transaction_id='SALE-B', payme_previous_sale_ids=['SALE-A'])
+            return _gen('SALE-C')
+
+        res = self._init(MagicMock(side_effect=racing_post))
+        self.assertEqual(res.status_code, 200, res.data)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.payme_transaction_id, 'SALE-C')
+        self.assertEqual(sorted(self.order.payme_previous_sale_ids), ['SALE-A', 'SALE-B'])
+
+    def test_B12_untrusted_return_urls_replaced_by_defaults(self):
+        post = MagicMock(return_value=_gen('SALE-U'))
+        res = self._init(post, success='https://evil.example/steal', failure='http://tradetix.co.il/x')
+        self.assertEqual(res.status_code, 200, res.data)
+        body = post.call_args.kwargs['json']
+        self.assertNotIn('evil.example', body['sale_return_url'])
+        self.assertNotIn('evil.example', body['sale_cancel_url'])
+        self.assertIn('/checkout/success', body['sale_return_url'])
+        self.assertIn('/checkout/failure', body['sale_cancel_url'])
+
+    def test_B12_allowed_origin_urls_kept(self):
+        post = MagicMock(return_value=_gen('SALE-K'))
+        res = self._init(post, success='https://tradetix.co.il/checkout/success?order_id=1',
+                         failure='https://www.tradetix.co.il/checkout/failure?order_id=1')
+        self.assertEqual(res.status_code, 200, res.data)
+        body = post.call_args.kwargs['json']
+        self.assertEqual(body['sale_return_url'], 'https://tradetix.co.il/checkout/success?order_id=1')
+        self.assertEqual(body['sale_cancel_url'], 'https://www.tradetix.co.il/checkout/failure?order_id=1')
