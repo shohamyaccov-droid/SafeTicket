@@ -1,3 +1,4 @@
+from functools import partial
 import logging
 from decimal import Decimal
 from datetime import timedelta
@@ -747,6 +748,7 @@ class EventAdmin(admin.ModelAdmin):
                 orders = Order.objects.select_for_update().filter(
                     ticket__event=event, status__in=('paid', 'completed')
                 )
+                cancelled_order_ids = []
                 for order in list(orders):
                     order.status = 'needs_refund'
                     order.dispute_open = True
@@ -776,6 +778,13 @@ class EventAdmin(admin.ModelAdmin):
                             fields += _add_order_marker(order, clawback)
                             clawbacks += 1
                     order.save(update_fields=sorted(set(fields)))
+                    cancelled_order_ids.append(order.pk)
+                if cancelled_order_ids:
+                    # Tell buyers/sellers only after the cancel is durable; email failures are logged,
+                    # never raised into the admin action.
+                    transaction.on_commit(
+                        partial(_notify_event_cancelled_safely, event.pk, tuple(cancelled_order_ids))
+                    )
                 # Pull every unsold listing of the cancelled event off the market (incl. live holds,
                 # so an expiring hold can't bounce back to 'active' and be bought).
                 delisted += Ticket.objects.filter(
@@ -787,6 +796,38 @@ class EventAdmin(admin.ModelAdmin):
             f'{payouts_cancelled} תשלומי מוכר בוטלו; {clawbacks} דורשים השבה ידנית מהמוכר.',
             level=messages.SUCCESS if not clawbacks else messages.WARNING,
         )
+
+
+def _notify_event_cancelled_safely(event_id, order_ids):
+    """Send event-cancelled emails off the admin request thread (sync under tests). Never raises."""
+    import threading
+
+    from django.conf import settings as dj_settings
+    from django.db import close_old_connections
+
+    def _run():
+        try:
+            from users.notifications import notify_event_cancelled
+
+            notify_event_cancelled(event_id, order_ids)
+        except Exception:
+            _admin_log.exception('cancel_event: notification emails failed event=%s', event_id)
+
+    if getattr(dj_settings, 'TESTING', False):
+        _run()
+        return
+
+    def _threaded():
+        close_old_connections()
+        try:
+            _run()
+        finally:
+            close_old_connections()
+
+    try:
+        threading.Thread(target=_threaded, name=f'tradetix-event-cancel-{event_id}', daemon=False).start()
+    except Exception:
+        _admin_log.exception('cancel_event: could not start notification thread event=%s', event_id)
 
 
 class OrderAttentionFilter(admin.SimpleListFilter):
