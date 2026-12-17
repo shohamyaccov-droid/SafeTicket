@@ -63,6 +63,7 @@ import BuyerListingPrice from '../components/BuyerListingPrice';
 import { formatExactAmountForCurrency } from '../utils/priceFormat';
 import { waitlistBadgeLabel } from '../components/home/homeLuxUtils';
 import { titleHue } from '../components/home/HomeLuxStub';
+import { withSectionPrefix } from '../utils/sectionLabel';
 import { getFullImageUrl } from '../utils/formatters';
 import { toastError } from '../utils/toast';
 import { apiErrorMessageHe } from '../utils/apiErrors';
@@ -241,11 +242,11 @@ const EventDetailsPage = () => {
     const firstTicket = tickets[0];
     if (firstTicket.section && firstTicket.row) {
       const formattedSection = formatSectionDisplay(firstTicket.section);
-      return `גוש ${formattedSection}, שורה ${firstTicket.row}`;
+      return `${withSectionPrefix(formattedSection)}, שורה ${firstTicket.row}`;
     }
     if (firstTicket.section) {
       const formattedSection = formatSectionDisplay(firstTicket.section);
-      return `גוש ${formattedSection}`;
+      return withSectionPrefix(formattedSection);
     }
     if (firstTicket.row) {
       return `שורה ${firstTicket.row}`;

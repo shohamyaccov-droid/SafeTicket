@@ -1,3 +1,4 @@
+import { withSectionPrefix } from '../utils/sectionLabel';
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -280,9 +281,9 @@ const Profile = () => {
                           <div className="event-details">
                             {(ticket?.section || ticket?.row) ? (
                             <p>מיקום ישיבה: {ticket?.section && ticket?.row 
-                              ? `גוש ${translateSectionDisplay(ticket?.section)}, שורה ${ticket?.row}`
+                              ? `${withSectionPrefix(translateSectionDisplay(ticket?.section))}, שורה ${ticket?.row}`
                               : ticket?.section 
-                                ? `גוש ${translateSectionDisplay(ticket?.section)}`
+                                ? withSectionPrefix(translateSectionDisplay(ticket?.section))
                                 : `שורה ${ticket?.row}`
                             }</p>
                           ) : ticket?.seat_row ? (
@@ -354,9 +355,9 @@ const Profile = () => {
                           <div className="event-details">
                             {(listing?.section || listing?.row) ? (
                               <p>מיקום ישיבה: {listing?.section && listing?.row 
-                                ? `גוש ${translateSectionDisplay(listing?.section)}, שורה ${listing?.row}`
+                                ? `${withSectionPrefix(translateSectionDisplay(listing?.section))}, שורה ${listing?.row}`
                                 : listing?.section 
-                                  ? `גוש ${translateSectionDisplay(listing?.section)}`
+                                  ? withSectionPrefix(translateSectionDisplay(listing?.section))
                                   : `שורה ${listing?.row}`
                               }</p>
                             ) : listing?.seat_row ? (
