@@ -90,6 +90,7 @@ test.describe('iPhone Safari login debug', () => {
     await page.locator('#register-phone_number').fill(uniqueIsraeliPhone());
     await page.locator('#register-password').fill(password);
     await page.locator('#register-password2').fill(password);
+    await page.locator('#register-accepted_legal').check();
 
     const regPost = page.waitForResponse(
       (r) => r.url().includes('/users/register') && r.request().method() === 'POST',
