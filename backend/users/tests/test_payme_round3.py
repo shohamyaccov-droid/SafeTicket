@@ -171,12 +171,14 @@ class CleanupReconcileTests(_SaleFixtureMixin, TestCase):
         self.assertEqual(SellerPayout.objects.filter(order=order).count(), 1)
 
     def test_stuck_stored_success_amount_mismatch_is_not_cancelled(self):
+        """Never cancelled/released: a paid-but-mismatched sale is flagged needs_refund for staff."""
         order, _t = self._expired('SALE-CL-136')
         Order.objects.filter(pk=order.pk).update(payme_status='success')
         order.refresh_from_db()
         self._run(self._fake_payme({'SALE-CL-136'}, order.total_paid_by_buyer + 50))
         order.refresh_from_db()
-        self.assertEqual(order.status, 'pending_payment')
+        self.assertEqual(order.status, 'needs_refund')
+        self.assertIn('amount_mismatch', order.needs_refund_reason)
 
 
 @override_settings(**SETTINGS)
