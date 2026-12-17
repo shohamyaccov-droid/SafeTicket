@@ -19,6 +19,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from users.models import Artist, Event, Offer, Ticket, TicketAlert, Venue, VenueSection
+from users.catalog_cleanup import delete_artists, delete_events, delete_tickets
 from users.production_safety import refuse_destructive
 
 TZ_IL = ZoneInfo('Asia/Jerusalem')
@@ -222,9 +223,9 @@ class Command(BaseCommand):
             if 'users_ticketalert' in tables:
                 cursor.execute('DELETE FROM users_ticketalert')
         Offer.objects.all().delete()
-        Ticket.objects.all().delete()
-        Event.objects.all().delete()
-        Artist.objects.all().delete()
+        delete_tickets(Ticket.objects.all())
+        delete_events(Event.objects.all())
+        delete_artists(Artist.objects.all())
 
     def _strip_all_images(self, dry_run: bool) -> None:
         artists = list(Artist.objects.all())
@@ -247,7 +248,7 @@ class Command(BaseCommand):
         self.stdout.write(_console(f'Pruning extra artists ({len(names)}): {", ".join(names)}'))
         if dry_run:
             return
-        extras.delete()
+        delete_artists(extras)
 
     def _seed(self, dry_run: bool) -> None:
         if dry_run:
@@ -456,7 +457,7 @@ class Command(BaseCommand):
         leftover_n = leftover.count()
         if leftover_n:
             self.stdout.write(f'Pruning {leftover_n} events not in the approved catalog')
-            leftover.delete()
+            delete_events(leftover)
 
         Event.objects.filter(pk__in=keep_pks).update(image='')
         Artist.objects.filter(name__in=ALLOWED_ARTISTS).update(image='', cover_image='')

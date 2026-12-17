@@ -11,6 +11,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from users.models import Event, Offer, Order, Ticket, TicketAlert
+from users.catalog_cleanup import delete_events, delete_orders, delete_tickets
 from users.production_safety import refuse_destructive
 
 
@@ -35,11 +36,11 @@ class Command(BaseCommand):
             n_alerts = TicketAlert.objects.count()
             n_events = Event.objects.count()
 
-            Order.objects.all().delete()
+            delete_orders(Order.objects.all())
             Offer.objects.all().delete()
-            Ticket.objects.all().delete()
+            delete_tickets(Ticket.objects.all())
             TicketAlert.objects.all().delete()
-            Event.objects.all().delete()
+            delete_events(Event.objects.all())
 
         self.stdout.write(
             f"Removed: orders={n_orders}, offers={n_offers}, tickets={n_tickets}, "

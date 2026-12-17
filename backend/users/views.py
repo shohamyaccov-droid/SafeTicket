@@ -4962,6 +4962,8 @@ class TicketViewSet(viewsets.ModelViewSet):
                     },
                     status=status.HTTP_409_CONFLICT,
                 )
+            # Offer.ticket is PROTECT: drop the listing's offers explicitly (previously cascaded).
+            Offer.objects.filter(ticket_id=locked.pk).delete()
             locked.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
     

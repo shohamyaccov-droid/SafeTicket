@@ -22,6 +22,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from users.models import Artist, Event, Offer, Order, Ticket, TicketAlert, Venue, VenueSection
+from users.catalog_cleanup import delete_events, delete_orders, delete_tickets
 
 User = get_user_model()
 
@@ -124,11 +125,11 @@ class Command(BaseCommand):
     def _wipe_catalog(self) -> None:
         self.stdout.write(self.style.WARNING("Wiping Order, Offer, Ticket, TicketAlert, Event…"))
         with transaction.atomic():
-            Order.objects.all().delete()
+            delete_orders(Order.objects.all())
             Offer.objects.all().delete()
-            Ticket.objects.all().delete()
+            delete_tickets(Ticket.objects.all())
             TicketAlert.objects.all().delete()
-            Event.objects.all().delete()
+            delete_events(Event.objects.all())
         self.stdout.write(self.style.SUCCESS("Wipe complete."))
 
     def _get_seller(self) -> User:

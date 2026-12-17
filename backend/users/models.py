@@ -270,7 +270,7 @@ class Event(models.Model):
     
     artist = models.ForeignKey(
         'Artist',
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name='events',
         null=True,
         blank=True,
@@ -478,14 +478,14 @@ class Ticket(models.Model):
     
     seller = models.ForeignKey(
         User,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name='tickets'
     )
     
     # Link to Event model
     event = models.ForeignKey(
         'Event',
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name='tickets',
         null=True,
         blank=True,
@@ -1345,13 +1345,13 @@ class Offer(models.Model):
     
     buyer = models.ForeignKey(
         User,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name='offers_sent',
         help_text="The buyer making the offer"
     )
     ticket = models.ForeignKey(
         Ticket,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name='offers',
         help_text="The ticket being offered on"
     )
@@ -1958,7 +1958,7 @@ class PayMeWebhookIdempotency(models.Model):
     idempotency_key = models.CharField(max_length=191, unique=True, db_index=True)
     order = models.ForeignKey(
         Order,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name='payme_idempotency_rows',
     )
     payme_sale_id = models.CharField(max_length=128, blank=True, default='')

@@ -88,3 +88,49 @@ class QueryBudgetTests(APITestCase):
             self.assertEqual(self.api.get('/api/users/tickets/').status_code, 200)
             self.assertEqual(self.api.get('/api/users/tickets/').status_code, 200)
         self.assertEqual(rel.call_count, 1)
+
+
+@override_settings(DEBUG=True, SECRET_KEY='test-secret-key-for-local')
+class ProtectedDeletesTests(APITestCase):
+    def setUp(self):
+        self.seller = User.objects.create_user(username='pd_seller', email='pd@example.com', password='x12345678')
+        self.buyer = User.objects.create_user(username='pd_buyer', email='pdb@example.com', password='x12345678')
+        self.event = Event.objects.create(
+            name='PD Show', date=timezone.now() + timedelta(days=5), venue='V', city='TLV',
+            country='IL', category='concert', status='פעיל',
+        )
+        self.ticket = Ticket.objects.create(
+            seller=self.seller, event=self.event, original_price=Decimal('100'),
+            asking_price=Decimal('100'), available_quantity=1, status='active',
+        )
+        from users.models import Offer
+        self.offer = Offer.objects.create(
+            buyer=self.buyer, ticket=self.ticket, amount=Decimal('90'),
+            expires_at=timezone.now() + timedelta(hours=1),
+        )
+
+    def test_parents_are_protected_from_cascade(self):
+        from django.db.models import ProtectedError
+        with self.assertRaises(ProtectedError):
+            self.event.delete()
+        with self.assertRaises(ProtectedError):
+            self.ticket.delete()
+        with self.assertRaises(ProtectedError):
+            self.seller.delete()
+        with self.assertRaises(ProtectedError):
+            self.buyer.delete()
+
+    def test_cleanup_helpers_delete_children_first(self):
+        from users.catalog_cleanup import delete_events
+        from users.models import Offer
+        delete_events(Event.objects.filter(pk=self.event.pk))
+        self.assertFalse(Event.objects.filter(pk=self.event.pk).exists())
+        self.assertFalse(Ticket.objects.filter(pk=self.ticket.pk).exists())
+        self.assertFalse(Offer.objects.filter(pk=self.offer.pk).exists())
+
+    def test_seller_can_still_delete_listing_with_offers(self):
+        api = APIClient()
+        api.force_authenticate(self.seller)
+        resp = api.delete(f'/api/users/tickets/{self.ticket.pk}/')
+        self.assertEqual(resp.status_code, 204)
+        self.assertFalse(Ticket.objects.filter(pk=self.ticket.pk).exists())

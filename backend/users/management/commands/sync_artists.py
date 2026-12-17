@@ -201,7 +201,9 @@ class Command(BaseCommand):
             self.stdout.write(self.style.NOTICE('DRY-RUN: no database changes.'))
         else:
             with transaction.atomic():
-                to_delete.delete()
+                from users.catalog_cleanup import delete_artists
+
+                delete_artists(to_delete)
             self.stdout.write(self.style.SUCCESS(f'Deleted {del_count} artist(s).'))
 
         # Collect file specs: field, slug, path

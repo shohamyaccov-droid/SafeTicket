@@ -332,7 +332,9 @@ def prune_stadium_catalog_refresh_targets(*, dry_run: bool = False) -> list[dict
 
     deleted_ids = [m['id'] for m in matches]
     if deleted_ids:
-        Event.objects.filter(pk__in=deleted_ids).delete()
+        from users.catalog_cleanup import delete_events
+
+        delete_events(Event.objects.filter(pk__in=deleted_ids))
         _seed_log(f'[seed] stadium prune: deleted {len(deleted_ids)} events (ids={deleted_ids})')
     else:
         _seed_log('[seed] stadium prune: no matching events')
@@ -363,16 +365,18 @@ def prune_legacy_placeholder_events() -> None:
         _seed_log('[seed] prune_legacy_placeholder_events: skipped (orders exist — refusing destructive prune)')
         return
 
+    from users.catalog_cleanup import delete_events
+
     deleted = 0
     for ev in Event.objects.all().iterator():
         name = (ev.name or '').strip()
         low = name.lower()
         if any(s in low for s in _LEGACY_EVENT_NAME_SUBSTRINGS):
-            ev.delete()
+            delete_events(Event.objects.filter(pk=ev.pk))
             deleted += 1
             continue
         if name in _LEGACY_EVENT_NAMES_EXACT:
-            ev.delete()
+            delete_events(Event.objects.filter(pk=ev.pk))
             deleted += 1
     if deleted:
         _seed_log(f'[seed] pruned {deleted} legacy / placeholder events')

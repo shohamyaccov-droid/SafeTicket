@@ -330,7 +330,9 @@ class Command(BaseCommand):
                     stats,
                 )
             else:
-                Ticket.objects.filter(event=ev).delete()
+                from users.catalog_cleanup import delete_tickets
+
+                delete_tickets(Ticket.objects.filter(event=ev))
 
         eyal = artists['אייל גולן']
         for day in (11, 13, 14, 18):

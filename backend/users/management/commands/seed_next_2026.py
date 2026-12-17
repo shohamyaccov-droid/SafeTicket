@@ -23,7 +23,9 @@ from zoneinfo import ZoneInfo
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from users.catalog_cleanup import delete_events
 from users.models import Artist, Event
+from users.production_safety import refuse_destructive
 
 TZ_IL = ZoneInfo("Asia/Jerusalem")
 
@@ -57,9 +59,10 @@ class Command(BaseCommand):
             if dry_run:
                 self.stdout.write(self.style.WARNING('[DRY-RUN] Would delete all NEXT events'))
             else:
+                refuse_destructive('seed_next_2026 --wipe')
                 next_events = Event.objects.filter(name__contains='NEXT 2026')
                 count = next_events.count()
-                next_events.delete()
+                delete_events(next_events)
                 self.stdout.write(self.style.WARNING(f'🗑️  Wiped {count} existing NEXT events'))
 
         # Ensure NEXT artist exists
