@@ -767,7 +767,12 @@ def payme_webhook(request):
 
         idem_key = build_payme_webhook_idempotency_key(order, payload)
         sale_for_key = str(sale_for_confirm or txn_for_confirm or order.payme_transaction_id or '')[:128]
-        for attempt in range(8):
+        # Never stamp 'success' over a refunded / needs_refund order (it would hide the refund).
+        write_status = (
+            order.status in ('pending_payment', 'paid', 'completed')
+            or webhook_success_requires_reclaim(order.status)
+        )
+        for attempt in range(8 if write_status else 0):
             try:
                 order.payme_status = norm
                 order.save(update_fields=['payme_status', 'updated_at'])
@@ -867,7 +872,8 @@ def payme_webhook(request):
             )
 
         update_fields = ['payme_status', 'updated_at']
-        order.payme_status = norm or payload.get('status') or 'unknown'
+        if write_status:
+            order.payme_status = norm or payload.get('status') or 'unknown'
         # Keep the init-time sale id stable; Apple Pay may send a different TRAN first.
         if tid and tid != payme_ref and payme_ref and tid in possible_payme_refs:
             logger.info(

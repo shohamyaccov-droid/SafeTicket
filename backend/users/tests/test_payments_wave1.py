@@ -159,3 +159,24 @@ class InitCheckoutTests(_SaleFixtureMixin, TestCase):
         body = post.call_args.kwargs['json']
         self.assertEqual(body['sale_return_url'], 'https://tradetix.co.il/checkout/success?order_id=1')
         self.assertEqual(body['sale_cancel_url'], 'https://www.tradetix.co.il/checkout/failure?order_id=1')
+
+
+@override_settings(**_INIT_SETTINGS)
+class B13PaymeStatusNotOverwrittenTests(_SaleFixtureMixin, TestCase):
+    def test_success_webhook_does_not_overwrite_refunded_order_payme_status(self):
+        from users.tests.payme_ipn_test_helpers import payme_ipn_json_request
+
+        order, _t = self._make_pending_order('b13', 'SALE-B13')
+        Order.objects.filter(pk=order.pk).update(status='refunded', payme_status='refunded')
+        order.refresh_from_db()
+        payload = {
+            'merchant_order_id': str(order.pk), 'payme_sale_id': 'SALE-B13',
+            'sale_price': int(order.total_paid_by_buyer * 100), 'currency': 'ILS', 'status': 'completed',
+        }
+        _r, _s, body = payme_ipn_json_request(payload)
+        fake = self._fake_payme({'SALE-B13'}, order.total_paid_by_buyer)
+        with patch('users.payme_views.confirm_payme_sale_status', side_effect=fake):
+            APIClient().generic('POST', '/api/payments/webhook/payme/', body, content_type='application/json')
+        order.refresh_from_db()
+        self.assertEqual(order.status, 'refunded')
+        self.assertEqual(order.payme_status, 'refunded')
