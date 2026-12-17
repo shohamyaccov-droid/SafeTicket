@@ -54,13 +54,15 @@ const FAQ = () => {
       </header>
 
       <div className="faq-list">
-        {faqs.map((faq) => (
-          <section key={faq.question} className="faq-item open">
-            <h2 className="faq-question-heading"><Bidi>{faq.question}</Bidi></h2>
+        {faqs.map((faq, index) => (
+          <details key={faq.question} className="faq-item" open={index === 0}>
+            <summary className="faq-summary">
+              <h2 className="faq-question-heading"><Bidi>{faq.question}</Bidi></h2>
+            </summary>
             <div className="faq-answer">
               <p><Bidi>{faq.answer}</Bidi></p>
             </div>
-          </section>
+          </details>
         ))}
       </div>
       <p className="faq-related">
