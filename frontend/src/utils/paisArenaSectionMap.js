@@ -31,7 +31,7 @@ export function extractPaisArenaSectionId(ticket) {
     }
   }
 
-  const isUpper = /עליון|יציע|upper/i.test(compact);
+  const isUpper = /עליון|יציע|גלריה|upper/i.test(compact);
   const isLower = /תחתון|אולם|lower/i.test(compact);
 
   const m3 = compact.match(/\b([13]\d{2})\b/);

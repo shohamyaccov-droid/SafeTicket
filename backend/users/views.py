@@ -6814,6 +6814,9 @@ _VALID_ANALYTICS_TYPES = frozenset(
 )
 
 
+ANALYTICS_TRACK_MAX_BODY_BYTES = 8192
+
+
 @api_view(['POST'])
 @authentication_classes([])
 @permission_classes([AllowAny])
@@ -6832,6 +6835,14 @@ def track_analytics_event(request):
     """
     import hashlib
     import json
+
+    # sendBeacon payloads are tiny; drop anything big before DRF parses it.
+    try:
+        content_length = int(request.META.get('CONTENT_LENGTH') or 0)
+    except (TypeError, ValueError):
+        content_length = 0
+    if content_length > ANALYTICS_TRACK_MAX_BODY_BYTES:
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     session_id = str(request.data.get('session_id', '') or '')[:64].strip()
     path = str(request.data.get('path', '') or '')[:500].strip()

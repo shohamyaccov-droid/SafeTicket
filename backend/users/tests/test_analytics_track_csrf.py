@@ -57,3 +57,9 @@ class AnalyticsTrackCsrfTests(TestCase):
         res = APIClient().post(URL, dict(PAYLOAD, event_data=big), format='json')
         self.assertEqual(res.status_code, 204)
         self.assertEqual(AnalyticsEvent.objects.get().event_data, {})
+
+    def test_huge_body_is_dropped_before_parsing(self):
+        huge = {'k': 'x' * 20000}
+        res = APIClient().post(URL, dict(PAYLOAD, event_data=huge), format='json')
+        self.assertEqual(res.status_code, 204)
+        self.assertEqual(AnalyticsEvent.objects.count(), 0)

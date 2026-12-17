@@ -25,7 +25,7 @@ import {
   genericZoneIdFromTicket,
   genericZoneLabel,
 } from '../utils/genericVenueMaps';
-import { VENUE_MAPS, VENUE_BLOOMFIELD_CONCERT, VENUE_RAMAT_GAN, VENUE_CAESAREA, VENUE_MENORA, getVenueConfig, isMenoraVenueName, normalizeSection } from '../utils/venueMaps';
+import { VENUE_MAPS, VENUE_BLOOMFIELD_CONCERT, VENUE_RAMAT_GAN, VENUE_CAESAREA, VENUE_MENORA, getVenueConfig, isMenoraVenueName, menoraZoneFromLabel, normalizeSection } from '../utils/venueMaps';
 import {
   VENUE_SULTANS_POOL,
   SULTANS_POOL_ZONE_LABELS,
@@ -319,15 +319,8 @@ const EventDetailsPage = () => {
         !/פיס\s*ארנה|ארנה\s*ירושלים/i.test(venueHay) &&
         !(venueHay.includes('ירושלים') && venueHay.includes('ארנה'));
       if (isMenoraHall) {
-        if (/^vip$/i.test(section.trim()) || /\bvip\b/i.test(section)) {
-          return 'VIP';
-        }
-        const m3 = section.match(/^(\d{3})$/);
-        if (m3) {
-          const n = parseInt(m3[1], 10);
-          if (n >= 101 && n <= 112) return `${n - 100} Lower`;
-          if (n >= 301 && n <= 312) return `${n - 300} Upper`;
-        }
+        const menoraZone = menoraZoneFromLabel(section);
+        if (menoraZone) return menoraZone;
       }
       
       // Normalize the section name - this returns "11 Lower" or "11 Upper" format

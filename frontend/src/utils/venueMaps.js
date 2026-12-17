@@ -208,6 +208,31 @@ export const VENUE_MAPS = {
 };
 
 /**
+ * Menora ticket labels the way Israeli ticket sites print them: "אולם 5" is the lower bowl,
+ * "יציע 5" the upper one; 101–112 / 301–312 are the seat-map numbers. Returns the SVG id
+ * ("5 Lower" / "5 Upper" / "VIP") or null when the label is not one of these shapes.
+ */
+export const menoraZoneFromLabel = (label) => {
+  const section = String(label || '').trim();
+  if (!section) return null;
+  if (/^vip\b/i.test(section) || /\bvip\b/i.test(section)) return 'VIP';
+  const m3 = section.match(/^(\d{3})$/);
+  if (m3) {
+    const n = parseInt(m3[1], 10);
+    if (n >= 101 && n <= 112) return `${n - 100} Lower`;
+    if (n >= 301 && n <= 312) return `${n - 300} Upper`;
+    return null;
+  }
+  const named = section.match(/^(?:גוש\s*)?(אולם|יציע)\s*(\d{1,2})$/);
+  if (named) {
+    const n = parseInt(named[2], 10);
+    if (n < 1 || n > 12) return null;
+    return `${n} ${named[1] === 'יציע' ? 'Upper' : 'Lower'}`;
+  }
+  return null;
+};
+
+/**
  * Section Name Normalizer
  * Removes words like 'גוש', 'שער', 'Section', 'Gate' and handles Lower/Upper tiers
  * Returns format: "11 Lower" or "11 Upper" for matching with SVG section IDs

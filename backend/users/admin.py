@@ -789,6 +789,41 @@ class EventAdmin(admin.ModelAdmin):
         )
 
 
+class OrderAttentionFilter(admin.SimpleListFilter):
+    """Orders that need a human: paid at PayMe but stuck, or refunds waiting too long."""
+
+    title = 'דורש טיפול'
+    parameter_name = 'attention'
+
+    def lookups(self, request, model_admin):
+        return [
+            ('stuck_paid', 'שולם ב-PayMe אבל תקוע בהמתנה לתשלום'),
+            ('refund_overdue', 'ממתין להחזר כספי יותר מ-24 שעות'),
+        ]
+
+    def queryset(self, request, queryset):
+        if self.value() == 'stuck_paid':
+            return queryset.filter(pk__in=stuck_paid_order_ids())
+        if self.value() == 'refund_overdue':
+            return queryset.filter(
+                status='needs_refund', needs_refund_at__lt=timezone.now() - timedelta(hours=24)
+            )
+        return queryset
+
+
+def stuck_paid_order_ids():
+    """pending_payment orders whose stored PayMe status already looks completed (e.g. order 135)."""
+    from .order_cleanup import payme_status_looks_completed
+
+    rows = (
+        Order.objects.filter(status='pending_payment')
+        .exclude(payme_status__isnull=True)
+        .exclude(payme_status='')
+        .values_list('pk', 'payme_status')[:2000]
+    )
+    return [pk for pk, st in rows if payme_status_looks_completed(st)]
+
+
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
     """
@@ -814,7 +849,7 @@ class OrderAdmin(admin.ModelAdmin):
         'created_at',
     ]
     # status includes 'needs_refund' (late PayMe payment, tickets gone): staff refund manually.
-    list_filter = ['status', 'dispute_open', 'needs_refund_at', 'created_at']
+    list_filter = [OrderAttentionFilter, 'status', 'dispute_open', 'needs_refund_at', 'created_at']
     search_fields = [
         'id',
         'user__username',
@@ -838,6 +873,22 @@ class OrderAdmin(admin.ModelAdmin):
     ordering = ['-id']
 
     _FINALIZE_MAX_ORDERS = 10
+
+    def changelist_view(self, request, extra_context=None):
+        try:
+            stuck = stuck_paid_order_ids()
+        except Exception:
+            _admin_log.exception('stuck-paid order check failed')
+            stuck = []
+        if stuck:
+            ids = ', '.join(f'#{pk}' for pk in stuck[:10])
+            self.message_user(
+                request,
+                f'שימו לב: {len(stuck)} הזמנות סומנו כמשולמות ב-PayMe אבל עדיין בהמתנה לתשלום ({ids}). '
+                'בדקו בלוח PayMe ובסינון "דורש טיפול".',
+                level=messages.WARNING,
+            )
+        return super().changelist_view(request, extra_context=extra_context)
 
     def save_model(self, request, obj, form, change):
         """

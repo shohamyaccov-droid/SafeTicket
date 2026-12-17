@@ -272,3 +272,93 @@ class ReleaseAbandonedCartsLockingTests(TestCase):
         ticket.refresh_from_db()
         self.assertEqual(ticket.status, 'reserved')
         self.assertIsNotNone(ticket.locked_until)
+
+
+class StuckPaidOrderReconcileTests(TestCase):
+    """Order 135: payme_status='success' saved but finalize failed -> cron must reconcile, never cancel."""
+
+    setUp = AbandonedOrderCleanupTests.setUp
+    _ticket = AbandonedOrderCleanupTests._ticket
+    _pending_order = AbandonedOrderCleanupTests._pending_order
+
+    def test_stuck_success_with_sale_id_is_reconciled_not_cancelled(self):
+        ticket = self._ticket()
+        order = self._pending_order(
+            ticket=ticket, ticket_ids=[ticket.id], payme_status='success', payme_transaction_id='SALE-STUCK'
+        )
+        with patch('users.payments.reconcile_pending_payme_order_via_api') as rec:
+            result = cancel_abandoned_pending_payment_orders(older_than_minutes=60)
+        rec.assert_called_once()
+        self.assertEqual(rec.call_args.args[0].pk, order.pk)
+        self.assertEqual(result.cancelled, 0)
+        self.assertEqual(result.skipped_payme_completed, 1)
+        order.refresh_from_db()
+        ticket.refresh_from_db()
+        self.assertEqual(order.status, 'pending_payment')
+        self.assertEqual(ticket.status, 'reserved')
+
+    def test_stuck_success_api_says_unpaid_is_still_not_cancelled(self):
+        ticket = self._ticket()
+        order = self._pending_order(
+            ticket=ticket, ticket_ids=[ticket.id], payme_status='success', payme_transaction_id='SALE-STUCK-2'
+        )
+        with patch(
+            'services.payme_service.confirm_payme_sale_status',
+            return_value={'ok': True, 'found': False, 'status': None, 'raw': {}, 'error': None},
+        ):
+            result = cancel_abandoned_pending_payment_orders(older_than_minutes=60)
+        self.assertEqual(result.cancelled, 0)
+        order.refresh_from_db()
+        self.assertEqual(order.status, 'pending_payment')
+
+    def test_stuck_success_reconcile_crash_keeps_order_pending(self):
+        ticket = self._ticket()
+        order = self._pending_order(
+            ticket=ticket, ticket_ids=[ticket.id], payme_status='success', payme_transaction_id='SALE-STUCK-3'
+        )
+        with patch('users.payments.reconcile_pending_payme_order_via_api', side_effect=RuntimeError('boom')):
+            result = cancel_abandoned_pending_payment_orders(older_than_minutes=60)
+        self.assertEqual(result.cancelled, 0)
+        order.refresh_from_db()
+        self.assertEqual(order.status, 'pending_payment')
+
+    def test_stuck_success_without_sale_id_is_skipped_without_lookup(self):
+        ticket = self._ticket()
+        order = self._pending_order(ticket=ticket, ticket_ids=[ticket.id], payme_status='success')
+        with patch('users.payments.reconcile_pending_payme_order_via_api') as rec:
+            result = cancel_abandoned_pending_payment_orders(older_than_minutes=60)
+        rec.assert_not_called()
+        self.assertEqual(result.cancelled, 0)
+        order.refresh_from_db()
+        self.assertEqual(order.status, 'pending_payment')
+
+    def test_dry_run_does_not_call_payme(self):
+        ticket = self._ticket()
+        self._pending_order(
+            ticket=ticket, ticket_ids=[ticket.id], payme_status='success', payme_transaction_id='SALE-DRY'
+        )
+        with patch('users.payments.reconcile_pending_payme_order_via_api') as rec:
+            cancel_abandoned_pending_payment_orders(older_than_minutes=60, dry_run=True)
+        rec.assert_not_called()
+
+    def test_lookup_cap_applies_to_stuck_paid_orders(self):
+        from users import order_cleanup
+
+        for i in range(order_cleanup.MAX_PAYME_LOOKUPS_PER_RUN + 2):
+            t = self._ticket()
+            self._pending_order(ticket=t, ticket_ids=[t.id], payme_status='success', payme_transaction_id=f'SALE-CAP-{i}')
+        with patch('users.payments.reconcile_pending_payme_order_via_api') as rec:
+            result = cancel_abandoned_pending_payment_orders(older_than_minutes=60)
+        self.assertEqual(rec.call_count, order_cleanup.MAX_PAYME_LOOKUPS_PER_RUN)
+        self.assertEqual(result.cancelled, 0)
+
+    def test_normal_abandoned_order_still_cancelled_alongside_stuck_one(self):
+        t1 = self._ticket()
+        self._pending_order(ticket=t1, ticket_ids=[t1.id], payme_status='success', payme_transaction_id='SALE-MIX')
+        t2 = self._ticket()
+        o2 = self._pending_order(ticket=t2, ticket_ids=[t2.id], payme_status='initialized')
+        with patch('users.payments.reconcile_pending_payme_order_via_api'):
+            result = cancel_abandoned_pending_payment_orders(older_than_minutes=60)
+        self.assertEqual(result.cancelled, 1)
+        o2.refresh_from_db()
+        self.assertEqual(o2.status, 'cancelled')

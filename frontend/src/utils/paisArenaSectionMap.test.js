@@ -38,3 +38,10 @@ describe('extractPaisArenaSectionId', () => {
     expect(extractPaisArenaSectionId({ section: 'VIP A' })).toBe('vip');
   });
 });
+
+describe('extractPaisArenaSectionId with ticket-site names', () => {
+  test('treats גלריה as the upper tier and אולם as the lower one', () => {
+    expect(extractPaisArenaSectionId({ section: 'גלריה 4' })).toBe('upper-4');
+    expect(extractPaisArenaSectionId({ section: 'אולם 4' })).toBe('lower-4');
+  });
+});

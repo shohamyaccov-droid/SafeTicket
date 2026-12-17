@@ -297,11 +297,26 @@ def cancel_abandoned_pending_payment_orders(
             continue
 
         if payme_status_looks_completed(snapshot.payme_status):
+            # Stored status says PayMe completed, yet the order never became paid (a
+            # finalize step failed after the status was saved). NEVER cancel it: try to
+            # finish it through the single idempotent reconcile path (exact-match PayMe
+            # lookup of this order's own sale ids), within the per-run lookup cap.
             skipped_payme_completed += 1
+            has_sale_id = bool((snapshot.payme_transaction_id or '').strip())
+            if has_sale_id and lookups < MAX_PAYME_LOOKUPS_PER_RUN and not dry_run:
+                lookups += 1
+                try:
+                    from users.payments import reconcile_pending_payme_order_via_api
+
+                    reconcile_pending_payme_order_via_api(snapshot)
+                except Exception:
+                    logger.exception('stuck-paid reconcile failed order_id=%s', snapshot.id)
             logger.warning(
-                'Skipping abandoned cleanup for order %s because PayMe status is %r',
+                'Order %s is pending_payment with PayMe status %r (sale id %s): '
+                'not cancelling; needs reconcile/admin review',
                 snapshot.id,
                 snapshot.payme_status,
+                'present' if has_sale_id else 'MISSING',
             )
             continue
 
@@ -337,6 +352,10 @@ def cancel_abandoned_pending_payment_orders(
             if order.payme_transaction_id != snapshot.payme_transaction_id:
                 # Re-initialised (new sale) while we were looking up: re-evaluate next run.
                 skipped_payme_sale_pending += 1
+                continue
+            if payme_status_looks_completed(order.payme_status):
+                # A webhook stored a completed status while we were looking up.
+                skipped_payme_completed += 1
                 continue
 
             if dry_run:
