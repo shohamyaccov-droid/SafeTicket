@@ -58,7 +58,7 @@ describe('seoShell injection helpers', () => {
   it('isKnownSpaRoute mirrors App.jsx routes', async () => {
     const { isKnownSpaRoute, KNOWN_SPA_ROUTE_PATTERNS } = await import('./seoShell');
     const fs = await import('fs');
-    const app = fs.readFileSync(new URL('../App.jsx', import.meta.url), 'utf8');
+    const app = fs.readFileSync(`${globalThis.process.cwd()}/src/App.jsx`, 'utf8');
     const declared = [...app.matchAll(/path="([^"]+)"/g)].map((m) => m[1]).filter((p) => p !== '*');
     const normalized = declared.map((p) => p.replace(/:[A-Za-z]+/g, ':p'));
     expect(new Set(KNOWN_SPA_ROUTE_PATTERNS)).toEqual(new Set(normalized));
