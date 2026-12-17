@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { adminAPI } from '../services/api';
 import { currencySymbol, formatAmountForCurrency } from '../utils/priceFormat';
 import { toastError } from '../utils/toast';
+import { apiErrorMessageHe } from '../utils/apiErrors';
 import './AdminDashboard.css';
 import './AdminOffersPage.css';
 
@@ -63,11 +64,7 @@ export default function AdminOffersPage() {
       setOffers(response.data?.results || []);
       setCount(Number(response.data?.count || 0));
     } catch (error) {
-      const message =
-        error?.response?.data?.error ||
-        error?.response?.data?.detail ||
-        'לא ניתן לטעון את נתוני ההצעות';
-      toastError(typeof message === 'string' ? message : 'לא ניתן לטעון את נתוני ההצעות');
+      toastError(apiErrorMessageHe(error, 'לא ניתן לטעון את נתוני ההצעות'));
     } finally {
       setLoading(false);
     }

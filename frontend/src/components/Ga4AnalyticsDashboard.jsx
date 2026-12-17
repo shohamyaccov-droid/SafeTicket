@@ -133,7 +133,7 @@ export default function Ga4AnalyticsDashboard() {
 
       <div className="ga4-stat-grid">
         <article className="ga4-stat-card">
-          <h3>Sessions</h3>
+          <h3>סשנים</h3>
           <p className="ga4-stat-value">{data.sessions ?? 0}</p>
           <p className="ga4-stat-hint">
             {/* If sessions rise but purchases stay flat, traffic quality or checkout is the constraint — not awareness. */}
@@ -141,7 +141,7 @@ export default function Ga4AnalyticsDashboard() {
           </p>
         </article>
         <article className="ga4-stat-card">
-          <h3>Bounce rate</h3>
+          <h3>שיעור נטישה</h3>
           <p className="ga4-stat-value">{formatPercent(engagement.bounce_rate_percent)}</p>
           <p className="ga4-stat-hint">
             {/* Bounce &gt; ~60% on homepage: hero/search is not matching intent. On an event URL it
@@ -158,7 +158,7 @@ export default function Ga4AnalyticsDashboard() {
           </p>
         </article>
         <article className="ga4-stat-card">
-          <h3>Engagement rate</h3>
+          <h3>שיעור מעורבות</h3>
           <p className="ga4-stat-value">{formatPercent(engagement.engagement_rate_percent)}</p>
           <p className="ga4-stat-hint">{engagement.engaged_sessions ?? 0} סשנים מעורבים</p>
         </article>
@@ -210,7 +210,7 @@ export default function Ga4AnalyticsDashboard() {
                 <th>סוג</th>
                 <th>צפיות</th>
                 <th>סשנים</th>
-                <th>Bounce</th>
+                <th>נטישה</th>
                 <th>משך</th>
               </tr>
             </thead>

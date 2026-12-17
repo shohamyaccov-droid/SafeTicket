@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { walletAPI } from '../services/api';
 import { formatAmountForCurrency } from '../utils/priceFormat';
 import { toastError } from '../utils/toast';
+import { apiErrorMessageHe } from '../utils/apiErrors';
 import BecomeSellerModal from '../components/BecomeSellerModal';
 import { availableFundsFromTransactions, pendingFundsFromTransactions } from '../utils/sellerWallet';
 import './ProfileWallet.css';
@@ -34,12 +35,7 @@ export default function ProfileWalletPage({ embedded = false }) {
       setTransactions(res.data.transactions || []);
       setNeedsPayoutDetails(Boolean(res.data.needs_payout_details));
     } catch (err) {
-      const msg =
-        err?.response?.data?.error ||
-        err?.response?.data?.detail ||
-        err?.message ||
-        'לא ניתן לטעון את הארנק';
-      toastError(typeof msg === 'string' ? msg : 'לא ניתן לטעון את הארנק');
+      toastError(apiErrorMessageHe(err, 'לא ניתן לטעון את הארנק'));
     } finally {
       setLoading(false);
     }

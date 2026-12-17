@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useState } from 'react';
 import { authAPI } from '../services/api';
+import { apiErrorMessageHe } from '../utils/apiErrors';
 import './BuyerIdentityInlineForm.css';
 
 /**
@@ -67,11 +68,8 @@ export default function BuyerIdentityInlineForm({
         user: savedUser,
       });
     } catch (err) {
-      const msg =
-        err?.response?.data?.error ||
-        err?.response?.data?.detail ||
-        'לא הצלחנו לשמור את הפרטים. נסו שוב.';
-      setError(typeof msg === 'string' ? msg : 'לא הצלחנו לשמור את הפרטים. נסו שוב.');
+      const fallback = 'לא הצלחנו לשמור את הפרטים. נסו שוב.';
+      setError(apiErrorMessageHe(err, fallback));
     } finally {
       setSaving(false);
     }

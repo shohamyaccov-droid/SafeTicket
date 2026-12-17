@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { adminAPI } from '../services/api';
 import { currencySymbol, formatAmountForCurrency } from '../utils/priceFormat';
 import { toastError } from '../utils/toast';
+import { apiErrorMessageHe } from '../utils/apiErrors';
 import './AdminDashboard.css';
 import './AdminGodModePage.css';
 
@@ -98,11 +99,7 @@ export default function AdminGodModePage() {
         meta: res.data?.meta || {},
       });
     } catch (error) {
-      const message =
-        error?.response?.data?.error ||
-        error?.response?.data?.detail ||
-        'לא ניתן לטעון את לוח הניהול';
-      toastError(typeof message === 'string' ? message : 'לא ניתן לטעון את לוח הניהול');
+      toastError(apiErrorMessageHe(error, 'לא ניתן לטעון את לוח הניהול'));
     } finally {
       setLoading(false);
     }
