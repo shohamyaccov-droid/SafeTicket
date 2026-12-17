@@ -39,6 +39,8 @@ import {
 import { buyerHasPaymeIdentity, buyerMissingPaymeFields } from '../utils/buyerPaymeIdentity';
 import BuyerIdentityInlineForm from '../components/BuyerIdentityInlineForm';
 import BuyerOrderDownloadBar from '../components/BuyerOrderDownloadBar';
+import BuyerRefundOrders from '../components/BuyerRefundOrders';
+import { buyerOrderStatusLabel } from '../utils/buyerOrderStatus';
 import {
   formatTicketsCountHe,
   groupSellerListings,
@@ -900,6 +902,7 @@ const Dashboard = () => {
   }
 
   const { purchases = [], listings = { active: [], sold: [] }, summary = {} } = dashboardData;
+  const refundPurchases = Array.isArray(dashboardData.purchases_refund) ? dashboardData.purchases_refund : [];
 
   /** Accepted-offer checkout: hide button after successful order or sold listing */
   const isOfferPurchaseComplete = (offer) => {
@@ -1103,7 +1106,7 @@ const Dashboard = () => {
         {activeTab === 'purchases' && (
           <div className="buying-tab">
             <h2 className="section-title">הרכישות שלי</h2>
-            {purchases.length === 0 ? (
+            {purchases.length === 0 && refundPurchases.length === 0 ? (
               <div className="empty-state">
                 <div className="empty-state-illustration">
                   <svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -1179,11 +1182,7 @@ const Dashboard = () => {
                         <div className="purchase-card-accordion-summary-end">
                           <span className="row-price purchase-card-accordion-price">{paySym}{formatAmountForCurrency(purchase.total_paid_by_buyer ?? purchase.total_amount, payCur)}</span>
                           <span className={`status-badge status-${purchase.status}`}>
-                            {purchase.status === 'paid'
-                              ? 'שולם'
-                              : purchase.status === 'completed'
-                              ? 'הושלם'
-                              : purchase.status}
+                            {buyerOrderStatusLabel(purchase.status)}
                           </span>
                           <span className={`purchase-accordion-chevron ${isExpanded ? 'purchase-accordion-chevron--open' : ''}`} aria-hidden>⌄</span>
                         </div>
@@ -1284,6 +1283,7 @@ const Dashboard = () => {
                     </div>
                   );
                 })}
+                <BuyerRefundOrders orders={refundPurchases} />
               </div>
             )}
           </div>
