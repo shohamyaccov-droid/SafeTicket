@@ -1855,7 +1855,7 @@ def user_activity(request):
         all_listings = list(
             Ticket.objects.filter(seller=user)
             .order_by('-created_at')
-            .select_related('event', 'event__artist', 'event__venue_place')
+            .select_related('event', 'event__artist', 'event__venue_place', 'venue_section')
             .prefetch_related(
                 Prefetch('orders', queryset=Order.objects.only('id', 'ticket_id', 'status'))
             )
@@ -1906,7 +1906,8 @@ def user_activity(request):
                 'expected_payout_by_currency': {k: round(v, 2) for k, v in payout_by_currency.items()},
             }
         })
-    except Exception as e:
+    except Exception:
+        logger.exception('user_dashboard failed; returning empty payload')
         return Response({
             'purchases': [],
             'listings': {'active': [], 'sold': []},
@@ -4086,8 +4087,14 @@ class TicketViewSet(viewsets.ModelViewSet):
         if getattr(self, 'action', None) in ('download_pdf', 'download_receipt'):
             # Receipt-email downloads must see sold / paid_out / reserved rows.
             return Ticket.objects.all()
-        # Lazy cart abandonment cleanup
-        release_abandoned_carts()
+        # Lazy cart abandonment cleanup (at most once per 30s)
+        from django.core.cache import cache
+        try:
+            should_release = cache.add('release_abandoned_carts_lock', 1, 30)
+        except Exception:  # cache backend down: keep old behaviour
+            should_release = True
+        if should_release:
+            release_abandoned_carts()
         now = timezone.now()
         # Only return tickets for upcoming events (event.date >= now or legacy event_date >= now)
         upcoming_filter = (
@@ -5037,12 +5044,11 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
             for_sell = for_sell_raw in ('1', 'true', 'yes', 'on')
             if for_sell:
                 # Sell catalog: no JOIN aggregates on tickets (Postgres COALESCE/GROUP BY 500s).
-                qs = (
+                qs = annotate_active_tickets_total(
                     Event.objects.filter(date__gte=now)
                     .select_related('artist', 'venue_place')
                     .prefetch_related(event_venue_sections_prefetch())
-                    .order_by('-ordering_priority', 'date', 'name', 'id')
-                )
+                ).order_by('-ordering_priority', 'date', 'name', 'id')
                 artist_raw = qp.get('artist')
                 if artist_raw not in (None, ''):
                     try:
@@ -5056,7 +5062,7 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
                 search = qp.get('search')
                 if search:
                     qs = qs.filter(name__icontains=search)
-                return annotate_waitlist_count(qs)
+                return qs  # annotate_active_tickets_total already adds _waitlist_count
 
         queryset = annotate_active_tickets_total(
             Event.objects.filter(date__gte=now)
