@@ -182,11 +182,10 @@ export default function BloomfieldTicketListPanel({
             /* ── section title ────────────────────────────────────────────── */
             const rawSection =
               firstTicket?.section != null ? String(firstTicket.section).trim() : '';
+            const hasRow = Boolean(bloomfield.row && bloomfield.row !== '—');
             const detailTitle =
               rawSection.length > 0
-                ? bloomfield.row && bloomfield.row !== '—'
-                  ? `${rawSection} — שורה ${bloomfield.row}`
-                  : rawSection
+                ? rawSection
                 : bloomfield.sectionId && bloomfield.sectionId !== '—'
                   ? `מקטע ${bloomfield.sectionId}`
                   : ZONE_HE[bloomfield.zone] || 'אזור כללי';
@@ -288,13 +287,17 @@ export default function BloomfieldTicketListPanel({
                           fontSize: '0.875rem',
                           fontWeight: 600,
                           color: '#1f2937',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          maxWidth: '160px',
+                          minWidth: 0,
+                          overflowWrap: 'anywhere',
                         }}
                       >
                         {detailTitle}
+                        {rawSection.length > 0 && hasRow ? (
+                          <>
+                            {' — '}
+                            <span style={{ whiteSpace: 'nowrap' }}>שורה {bloomfield.row}</span>
+                          </>
+                        ) : null}
                       </span>
                       <VerifiedTicketBadge compact />
                     </div>
@@ -309,12 +312,7 @@ export default function BloomfieldTicketListPanel({
                       <TakenBuyButton label="הכרטיס שלך" variant="own" />
                     ) : isTakenListing ? (
                       <TakenBuyButton label="נתפס" variant="taken" />
-                    ) : isCartLockedListing ? (
-                      <TicketLockCountdown
-                        lockedUntil={group.locked_until}
-                        onExpire={onLockExpire}
-                      />
-                    ) : (
+                    ) : isCartLockedListing ? null : (
                       <div style={{ flex: 1 }}>
                         <button
                           type="button"
@@ -333,6 +331,18 @@ export default function BloomfieldTicketListPanel({
 
                 </div>
                 {/* ── END HORIZONTAL ROW ─────────────────────────────────── */}
+
+                {isCartLockedListing && !sellerOwns && !isTakenListing ? (
+                  <div className="ticket-cart-lock-row px-4 pb-3" dir="rtl">
+                    <TicketLockCountdown
+                      lockedUntil={group.locked_until}
+                      onExpire={onLockExpire}
+                    />
+                    <p className="ticket-cart-lock-explain">
+                      הכרטיס נעול לשתי דקות בזמן שמישהו משלם. אם הרכישה לא תושלם, הוא יחזור לאתר.
+                    </p>
+                  </div>
+                ) : null}
 
                 {isTakenListing ? (
                   <p className="px-4 pb-2 text-xs text-slate-500" dir="rtl">
