@@ -388,3 +388,176 @@ class EventSlugAndSeoTests(TestCase):
         tickets = client.get(f'/api/users/events/{self.event.slug}/tickets/')
         self.assertEqual(tickets.status_code, 200)
         self.assertGreaterEqual(len(tickets.data), 2)
+
+
+@override_settings(
+    FRONTEND_ORIGIN='https://tradetix.co.il',
+    PUBLIC_SITE_ORIGIN='https://tradetix.co.il',
+)
+class EventSeoAuditFixTests(TestCase):
+    """SEO audit fixes: single <title>, JSON-LD hygiene, dated titles, honest sitemap lastmod."""
+
+    def setUp(self):
+        from datetime import datetime
+
+        self.artist = Artist.objects.create(name='אמן בדיקת סאו')
+        self.event = Event.objects.create(
+            artist=self.artist,
+            name='הופעת בדיקה',
+            date=timezone.make_aware(datetime(2027, 3, 4, 21, 0, 0)),
+            venue='היכל מנורה מבטחים',
+            city='תל אביב',
+            country='IL',
+            category='concert',
+            status='פעיל',
+        )
+        self.seller = User.objects.create_user(
+            username='seo_audit_seller',
+            email='seo_audit_seller@example.test',
+            password='SafePass123!',
+            role='seller',
+        )
+        self.ticket = Ticket.objects.create(
+            seller=self.seller,
+            event=self.event,
+            original_price=Decimal('200'),
+            asking_price=Decimal('180'),
+            available_quantity=1,
+            status='active',
+            verification_status='מאומת',
+            pdf_file='tickets/pdfs/seo-audit.pdf',
+        )
+        Ticket.objects.filter(pk=self.ticket.pk).update(asking_price=Decimal('180.00'))
+        self.empty_event = Event.objects.create(
+            artist=self.artist,
+            name='הופעה בלי כרטיסים',
+            date=timezone.make_aware(datetime(2027, 3, 5, 21, 0, 0)),
+            venue='אמפי קיסריה',
+            city='קיסריה',
+            country='IL',
+            category='concert',
+            status='סולד אאוט',
+        )
+
+    def test_inject_replaces_data_rh_title_exactly_once(self):
+        import re
+
+        seo = build_event_seo_payload(self.event)
+        html = inject_seo_into_html(
+            '<!doctype html><html><head><meta charset="UTF-8" />'
+            '<title data-rh="true">TradeTix - generic</title>'
+            '</head><body><div id="root"></div></body></html>',
+            seo,
+        )
+        titles = re.findall(r'<title[^>]*>([\s\S]*?)</title>', html, flags=re.I)
+        self.assertEqual(titles, [seo['seo_title']])
+        self.assertLess(html.index('charset'), html.index('<title>'))
+
+    def test_inject_adds_title_when_missing(self):
+        import re
+
+        seo = get_static_page_seo('/faq')
+        html = inject_seo_into_html('<html><head></head><body><div id="root"></div></body></html>', seo)
+        self.assertEqual(len(re.findall(r'<title', html)), 1)
+
+    def test_title_includes_date_and_city_within_limit(self):
+        title = build_seo_title(self.event)
+        self.assertIn('04.03.2027', title)
+        self.assertIn('תל אביב', title)
+        self.assertTrue(title.startswith('כרטיסים לאמן בדיקת סאו'))
+        self.assertTrue(title.endswith('- TradeTix'))
+        self.assertLessEqual(len(title), 65, title)
+
+    def test_title_trims_long_subject_and_keeps_date(self):
+        self.artist.name = 'אמן עם שם ארוך במיוחד שלא נגמר אף פעם ועוד קצת מילים'
+        self.artist.save()
+        self.event.refresh_from_db()
+        title = build_seo_title(self.event)
+        self.assertLessEqual(len(title), 65, title)
+        self.assertIn('04.03.2027', title)
+        self.assertIn('…', title)
+
+    def test_title_without_city_or_venue(self):
+        Event.objects.filter(pk=self.event.pk).update(venue='', city='')
+        self.event.refresh_from_db()
+        title = build_seo_title(self.event)
+        self.assertIn('04.03.2027', title)
+        self.assertNotIn(' ב |', title)
+
+    def test_description_has_from_price_in_shekels(self):
+        seo = build_event_seo_payload(self.event)
+        self.assertIn('החל מ-₪180', seo['seo_description'])
+        self.assertIn('04.03.2027', seo['seo_description'])
+        self.assertLessEqual(len(seo['seo_description']), 160)
+        empty = build_event_seo_payload(self.empty_event)
+        self.assertNotIn('החל מ-', empty['seo_description'])
+
+    def test_json_ld_has_no_fake_address_organizer_or_category(self):
+        data = build_event_json_ld(self.event)
+        self.assertNotIn('organizer', data)
+        self.assertNotIn('streetAddress', data['location']['address'])
+        self.assertEqual(data['location']['name'], 'היכל מנורה מבטחים')
+        self.assertEqual(data['location']['address']['addressLocality'], 'תל אביב')
+        offer = data['offers']
+        # Single listing collapses to a plain Offer.
+        self.assertEqual(offer['@type'], 'Offer')
+        self.assertNotIn('category', offer)
+        self.assertTrue(offer['url'].endswith(f'/event/{self.event.slug}'))
+        self.assertEqual(Decimal(offer['price']), Decimal('180.00'))
+
+    def test_zero_listings_omit_offers(self):
+        data = build_event_json_ld(self.empty_event)
+        self.assertNotIn('offers', data)
+        self.assertNotIn('availability', str(data))
+
+    def test_event_image_preferred_over_share_card(self):
+        default = build_event_json_ld(self.event)
+        self.assertTrue(default['image'][0].endswith('/og-share.png?v=2'))
+        Event.objects.filter(pk=self.event.pk).update(image='events/images/seo-audit.jpg')
+        self.event.refresh_from_db()
+        data = build_event_json_ld(self.event)
+        self.assertIn('seo-audit.jpg', data['image'][0])
+        self.assertTrue(data['image'][0].startswith('http'), data['image'][0])
+        payload = build_event_seo_payload(self.event)
+        self.assertIn('seo-audit.jpg', payload['og_image'])
+
+    def test_artist_image_used_for_artist_json_ld(self):
+        from users.seo import build_artist_json_ld
+
+        Artist.objects.filter(pk=self.artist.pk).update(image='artists/images/seo-artist.jpg')
+        self.artist.refresh_from_db()
+        data = build_artist_json_ld(self.artist, upcoming_events=[])
+        self.assertIn('seo-artist.jpg', data['image'])
+
+    def test_sitemap_static_pages_have_no_lastmod_and_events_sorted_by_listings(self):
+        import xml.etree.ElementTree as ET
+
+        xml = build_sitemap_xml()
+        ET.fromstring(xml)
+        ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9'}
+        root = ET.fromstring(xml)
+        by_loc = {u.find('s:loc', ns).text: u for u in root.findall('s:url', ns)}
+        faq = by_loc['https://tradetix.co.il/faq']
+        self.assertIsNone(faq.find('s:lastmod', ns))
+        self.assertIsNone(by_loc['https://tradetix.co.il/'].find('s:lastmod', ns))
+
+        locs = [u.find('s:loc', ns).text for u in root.findall('s:url', ns)]
+        with_listing = f'https://tradetix.co.il/event/{self.event.slug}'
+        without = f'https://tradetix.co.il/event/{self.empty_event.slug}'
+        self.assertLess(locs.index(with_listing), locs.index(without))
+
+    def test_sitemap_event_lastmod_tracks_latest_ticket_change(self):
+        import xml.etree.ElementTree as ET
+
+        old = timezone.now() - timedelta(days=40)
+        recent = timezone.now() - timedelta(days=2)
+        Event.objects.filter(pk=self.event.pk).update(updated_at=old)
+        Ticket.objects.filter(pk=self.ticket.pk).update(updated_at=recent)
+        ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9'}
+        root = ET.fromstring(build_sitemap_xml())
+        loc = f'https://tradetix.co.il/event/{self.event.slug}'
+        node = next(u for u in root.findall('s:url', ns) if u.find('s:loc', ns).text == loc)
+        self.assertEqual(
+            node.find('s:lastmod', ns).text,
+            timezone.localtime(recent).date().isoformat(),
+        )

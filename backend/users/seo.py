@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from django.conf import settings
-from django.db.models import Max, Min, Sum
+from django.db.models import Case, Count, IntegerField, Max, Min, Q, Sum, Value, When
 from django.utils import timezone
 from django.utils.text import slugify
 
@@ -311,46 +311,89 @@ def _active_ticket_price_stats(event) -> dict[str, Any]:
     }
 
 
+SEO_TITLE_MAX = 65
+
+
+def _event_venue_name(event) -> str:
+    try:
+        return (event.venue_display_name() or '').strip()
+    except Exception:
+        return (getattr(event, 'venue', None) or '').strip()
+
+
+def _event_date_label(event) -> str:
+    """DD.MM.YYYY in the site timezone, or '' when the event has no date."""
+    dt = getattr(event, 'date', None)
+    if not dt:
+        return ''
+    try:
+        if timezone.is_naive(dt):
+            dt = timezone.make_aware(dt, timezone.get_current_timezone())
+        return timezone.localtime(dt).strftime('%d.%m.%Y')
+    except Exception:
+        return ''
+
+
 def build_seo_title(event) -> str:
-    """SERP title: כרטיסים ל<artist> ב<venue> - TradeTix"""
+    """
+    SERP title: כרטיסים ל<artist> ב<venue>, <city> | DD.MM.YYYY - TradeTix
+
+    Kept under ~65 chars: the venue is dropped first, then the subject is trimmed.
+    """
     artist_name = ''
     if getattr(event, 'artist_id', None) and getattr(event, 'artist', None):
         artist_name = (event.artist.name or '').strip()
     name = (event.name or '').strip()
-    subject = artist_name or name or 'אירוע'
-    venue = ''
-    try:
-        venue = (event.venue_display_name() or '').strip()
-    except Exception:
-        venue = (event.venue or '').strip()
-    city = (event.city or '').strip()
-    place = venue or city
-    if place:
-        return _strip_html(f'כרטיסים ל{subject} ב{place} - TradeTix')[:70]
-    return _strip_html(f'כרטיסים ל{subject} - TradeTix')[:70]
+    subject = _strip_html(artist_name or name or 'אירוע')
+    venue = _strip_html(_event_venue_name(event))
+    city = _strip_html((event.city or '').strip())
+    date_label = _event_date_label(event)
+    suffix = (f' | {date_label}' if date_label else '') + ' - TradeTix'
+
+    def compose(subj: str, place: str) -> str:
+        return f'כרטיסים ל{subj}' + (f' ב{place}' if place else '') + suffix
+
+    places = []
+    if venue and city and city not in venue:
+        places.append(f'{venue}, {city}')
+    elif venue:
+        places.append(venue)
+    if city:
+        places.append(city)
+    places.append('')
+    for place in places:
+        title = compose(subject, place)
+        if len(title) <= SEO_TITLE_MAX:
+            return title
+    # Even "כרטיסים ל<subject>[ ב<city>] | date - TradeTix" is too long: trim the subject.
+    place = city
+    room = SEO_TITLE_MAX - len(compose('', place)) - 1
+    if room < 8:
+        place = ''
+        room = SEO_TITLE_MAX - len(compose('', place)) - 1
+    trimmed = subject[: max(room, 1)].rstrip() + '…'
+    return compose(trimmed, place)
 
 
 def build_seo_description(event, *, low_price: Any = None, currency: str = 'ILS') -> str:
     name = (event.name or '').strip() or 'אירוע'
-    try:
-        venue = (event.venue_display_name() or '').strip()
-    except Exception:
-        venue = (event.venue or '').strip()
+    venue = _event_venue_name(event)
     city = (event.city or '').strip()
-    place = ', '.join(p for p in (venue, city) if p)
+    place = ', '.join(p for p in (venue, city) if p and not (p == city and city in venue))
+    date_label = _event_date_label(event)
+    date_bit = f' ב-{date_label}' if date_label else ''
     price_bit = ''
     if low_price is not None:
         try:
-            price_bit = f' החל מ-{Decimal(str(low_price)):.0f} {currency}.'
+            amount = Decimal(str(low_price))
+            symbol = '₪' if (currency or 'ILS').upper() == 'ILS' else f'{currency} '
+            price_bit = f' החל מ-{symbol}{amount:.0f}.'
         except Exception:
             price_bit = ''
-    if place:
-        return _strip_html(
-            f'קנו או מכרו כרטיסים ל-{name} ב-{place} ב-TradeTix.{price_bit} '
-            f'תשלום מאובטח והגנה מלאה על הכסף.'
-        )[:160]
+    where = f' ב-{place}' if place else ''
     return _strip_html(
-        f'קנו או מכרו כרטיסים ל-{name} ב-TradeTix.{price_bit} תשלום מאובטח והגנה מלאה על הכסף.'
+        f'כרטיסים ל-{name}{where}{date_bit}.{price_bit} '
+        f'קנייה ומכירה בטוחה ב-TradeTix: תשלום מאובטח והכסף מוחזק עד אחרי האירוע.'
     )[:160]
 
 
@@ -389,10 +432,74 @@ def _ticket_offer_nodes(event, *, canonical: str, currency: str) -> list[dict[st
                 'price': price,
                 'priceCurrency': currency,
                 'availability': 'https://schema.org/InStock',
-                'category': 'ticket',
             }
         )
     return nodes
+
+
+def default_og_image_url() -> str:
+    return f'{frontend_origin()}/og-share.png?v=2'
+
+
+def _absolute_image_url(url: Optional[str]) -> Optional[str]:
+    """Only absolute http(s) URLs are usable in JSON-LD / og:image."""
+    if not url:
+        return None
+    s = str(url).strip()
+    if s.startswith('//'):
+        return f'https:{s}'
+    if s.startswith('https://') or s.startswith('http://'):
+        return s
+    if s.startswith('/'):
+        # Media served by the API host (local storage) — never the SPA host.
+        return f'{api_public_origin()}{s}'
+    return None
+
+
+def _fieldfile_image_url(fieldfile, *, request=None) -> Optional[str]:
+    """
+    Absolute URL for an uploaded image. Uses the serializer resolver (Cloudinary-aware);
+    without a request (seo-server / sitemap paths) a relative storage URL is anchored on
+    the API origin instead of being dropped.
+    """
+    if not fieldfile or not getattr(fieldfile, 'name', None):
+        return None
+    try:
+        from users.serializers import resolved_image_url
+
+        url = _absolute_image_url(resolved_image_url(request, fieldfile))
+        if url:
+            return url
+    except Exception:
+        pass
+    try:
+        return _absolute_image_url(fieldfile.url)
+    except Exception:
+        return None
+
+
+def _artist_image_fields(artist) -> list:
+    if not artist:
+        return []
+    return [getattr(artist, attr, None) for attr in ('cover_image', 'image')]
+
+
+def event_image_url(event, *, request=None) -> str:
+    """Event image, else its artist's cover/image, else the generic share card."""
+    fields = [getattr(event, 'image', None)] + _artist_image_fields(getattr(event, 'artist', None))
+    for ff in fields:
+        url = _fieldfile_image_url(ff, request=request)
+        if url:
+            return url
+    return default_og_image_url()
+
+
+def artist_image_url(artist, *, request=None) -> str:
+    for ff in _artist_image_fields(artist):
+        url = _fieldfile_image_url(ff, request=request)
+        if url:
+            return url
+    return default_og_image_url()
 
 
 def build_event_json_ld(event, *, request=None) -> dict[str, Any]:
@@ -401,21 +508,14 @@ def build_event_json_ld(event, *, request=None) -> dict[str, Any]:
     Required: name, startDate, location.
     """
     from users.currency import iso4217_for_country
-    from users.serializers import first_resolved_image_url_for_event
 
     currency = iso4217_for_country(getattr(event, 'country', None)) or 'ILS'
     stats = _active_ticket_price_stats(event)
     low, high, offer_count = stats['low'], stats['high'], stats['count']
     canonical = event_canonical_url(event)
-    image_url = first_resolved_image_url_for_event(request, event) if request is not None else None
-    if not image_url:
-        image_url = f'{frontend_origin()}/og-share.png?v=2'
+    image_url = event_image_url(event, request=request)
 
-    venue_name = ''
-    try:
-        venue_name = event.venue_display_name()
-    except Exception:
-        venue_name = event.venue or ''
+    venue_name = _event_venue_name(event)
     city = (event.city or '').strip()
     country = (getattr(event, 'country', None) or 'IL').upper()
 
@@ -428,18 +528,12 @@ def build_event_json_ld(event, *, request=None) -> dict[str, Any]:
             'addressCountry': country,
         },
     }
-    if venue_name:
-        location['address']['streetAddress'] = venue_name
 
-    availability = (
-        'https://schema.org/SoldOut'
-        if offer_count <= 0 or (getattr(event, 'status', '') == 'סולד אאוט')
-        else 'https://schema.org/InStock'
-    )
-
+    # No listings → no offers at all (Google flags availability/price without an Offer).
+    # With listings, our resale inventory is purchasable even if the primary sale sold out.
     offers: dict[str, Any] | None = None
-    offer_nodes = _ticket_offer_nodes(event, canonical=canonical, currency=currency)
     if low is not None and offer_count > 0:
+        offer_nodes = _ticket_offer_nodes(event, canonical=canonical, currency=currency)
         offers = {
             '@type': 'AggregateOffer',
             'url': canonical,
@@ -447,7 +541,7 @@ def build_event_json_ld(event, *, request=None) -> dict[str, Any]:
             'lowPrice': str(Decimal(str(low)).quantize(Decimal('0.01'))),
             'highPrice': str(Decimal(str(high if high is not None else low)).quantize(Decimal('0.01'))),
             'offerCount': str(offer_count),
-            'availability': availability,
+            'availability': 'https://schema.org/InStock',
             'validFrom': iso_datetime(getattr(event, 'created_at', None) or timezone.now()),
         }
         if offer_nodes:
@@ -465,11 +559,6 @@ def build_event_json_ld(event, *, request=None) -> dict[str, Any]:
         'location': location,
         'image': [image_url] if image_url else [],
         'description': build_seo_description(event, low_price=low, currency=currency),
-        'organizer': {
-            '@type': 'Organization',
-            'name': 'TradeTix',
-            'url': frontend_origin(),
-        },
         'url': canonical,
     }
     if offers:
@@ -494,15 +583,7 @@ def build_event_seo_payload(event, *, request=None) -> dict[str, Any]:
     description = build_seo_description(event, low_price=stats['low'], currency=currency)
     canonical = event_canonical_url(event)
     json_ld = build_event_json_ld(event, request=request)
-    image = None
-    try:
-        from users.serializers import first_resolved_image_url_for_event
-
-        image = first_resolved_image_url_for_event(request, event) if request is not None else None
-    except Exception:
-        image = None
-    if not image:
-        image = f'{frontend_origin()}/og-share.png?v=2'
+    image = event_image_url(event, request=request)
 
     crumb_items: list[tuple[str, str]] = [('דף הבית', '/')]
     if getattr(event, 'artist_id', None) and getattr(event, 'artist', None):
@@ -608,12 +689,8 @@ def _upcoming_artist_events(artist, *, limit: int = 20):
 
 
 def build_artist_json_ld(artist, *, request=None, upcoming_events=None) -> dict[str, Any]:
-    from users.serializers import first_resolved_image_url_for_artist
-
     canonical = artist_canonical_url(artist)
-    image_url = first_resolved_image_url_for_artist(request, artist) if request is not None else None
-    if not image_url:
-        image_url = f'{frontend_origin()}/og-share.png?v=2'
+    image_url = artist_image_url(artist, request=request)
     data: dict[str, Any] = {
         '@context': 'https://schema.org',
         '@type': 'MusicGroup',
@@ -644,15 +721,7 @@ def build_artist_seo_payload(artist, *, request=None) -> dict[str, Any]:
     canonical = artist_canonical_url(artist)
     origin = frontend_origin()
     upcoming = _upcoming_artist_events(artist)
-    image = None
-    try:
-        from users.serializers import first_resolved_image_url_for_artist
-
-        image = first_resolved_image_url_for_artist(request, artist) if request is not None else None
-    except Exception:
-        image = None
-    if not image:
-        image = f'{origin}/og-share.png?v=2'
+    image = artist_image_url(artist, request=request)
 
     return {
         'slug': slug,
@@ -1217,6 +1286,9 @@ def _static_page_meta() -> dict[str, Any]:
         return {}
 
 
+_TITLE_TAG_RE = re.compile(r'<title[^>]*>[\s\S]*?</title>', re.I)
+
+
 def inject_seo_into_html(html: str, seo: dict[str, Any]) -> str:
     """
     Replace/augment <title>, description, canonical, Open Graph, and inject JSON-LD
@@ -1239,9 +1311,19 @@ def inject_seo_into_html(html: str, seo: dict[str, Any]) -> str:
         if node:
             scripts.append(_json_ld_script_tag(node, f'tradetix-extra-jsonld-{index}'))
 
-    html = re.sub(r'<title>[^<]*</title>', f'<title>{title}</title>', html, count=1, flags=re.I)
-    if not re.search(r'<title>', html, flags=re.I):
-        html = html.replace('</head>', f'<title>{title}</title></head>', 1)
+    # index.html ships <title data-rh="true">…</title>; match any attributes and drop
+    # every existing <title> so crawlers see exactly one, ours.
+    title_tag = f'<title>{_xml_attr(title)}</title>'
+    if _TITLE_TAG_RE.search(html):
+        seen = []
+
+        def _swap(_match):
+            seen.append(1)
+            return title_tag if len(seen) == 1 else ''
+
+        html = _TITLE_TAG_RE.sub(_swap, html)
+    else:
+        html = html.replace('</head>', f'{title_tag}</head>', 1)
 
     meta_block = f'''
     <!-- TradeTix SEO (server-injected for crawlers) -->
@@ -1339,13 +1421,13 @@ def build_sitemap_xml() -> str:
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ]
-    static_lastmod = timezone.localdate().isoformat()
+    # Static pages: no <lastmod>. Stamping "today" on every request is a false freshness
+    # signal and teaches Google to ignore our lastmod values altogether.
     for path in SITEMAP_STATIC_PATHS:
         loc = f'{origin}/' if path == '/' else f'{origin}{path}'
         freq = 'daily' if path == '/' else 'weekly'
         lines.append(
-            f'  <url><loc>{_xml_attr(loc)}</loc><lastmod>{static_lastmod}</lastmod>'
-            f'<changefreq>{freq}</changefreq></url>'
+            f'  <url><loc>{_xml_attr(loc)}</loc><changefreq>{freq}</changefreq></url>'
         )
     cutoff = timezone.now() - timedelta(hours=12)
     upcoming_events = Event.objects.filter(status__in=['פעיל', 'סולד אאוט']).filter(date__gte=cutoff)
@@ -1366,13 +1448,27 @@ def build_sitemap_xml() -> str:
         lines.append(
             f'  <url><loc>{_xml_attr(loc)}</loc>{lastmod}<changefreq>weekly</changefreq></url>'
         )
-    qs = upcoming_events.only('id', 'slug', 'updated_at').order_by('-id')[:5000]
+    # Events with live listings first (most valuable URLs), then soonest date.
+    # lastmod = latest of the event row and any of its tickets (listing added/sold/changed).
+    active_listing = Q(tickets__status='active', tickets__available_quantity__gt=0)
+    qs = (
+        upcoming_events.annotate(
+            _listing_count=Count('tickets', filter=active_listing),
+            _ticket_updated=Max('tickets__updated_at'),
+        )
+        .only('id', 'slug', 'updated_at', 'date')
+        .order_by(
+            Case(When(_listing_count__gt=0, then=Value(0)), default=Value(1), output_field=IntegerField()),
+            'date',
+            'id',
+        )[:5000]
+    )
     for event in qs:
         loc = event_canonical_url(event)
         lastmod = ''
-        updated = getattr(event, 'updated_at', None)
-        if updated:
-            lastmod = f'<lastmod>{timezone.localtime(updated).date().isoformat()}</lastmod>'
+        stamps = [d for d in (getattr(event, 'updated_at', None), getattr(event, '_ticket_updated', None)) if d]
+        if stamps:
+            lastmod = f'<lastmod>{timezone.localtime(max(stamps)).date().isoformat()}</lastmod>'
         lines.append(
             f'  <url><loc>{_xml_attr(loc)}</loc>{lastmod}<changefreq>daily</changefreq></url>'
         )
