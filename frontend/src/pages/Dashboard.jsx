@@ -48,6 +48,7 @@ import {
   SOLD_LISTING_STATUSES,
 } from '../utils/sellerSalesListings';
 import './Dashboard.css';
+import { withSectionPrefix } from '../utils/sectionLabel';
 
 function offerBuyerId(offer) {
   const b = offer?.buyer;
@@ -872,7 +873,7 @@ const Dashboard = () => {
       const row = t.row || t.row_number || '';
       const seat = t.seat_number || t.seat_numbers || t.seat || '';
       const parts = [];
-      if (section) parts.push(`גוש ${translateSectionDisplay(section)}`);
+      if (section) parts.push(withSectionPrefix(translateSectionDisplay(section)));
       if (row) parts.push(`שורה ${row}`);
       if (seat) parts.push(`מושב ${seat}`);
       if (parts.length > 0) return parts.join(', ');
@@ -1125,7 +1126,7 @@ const Dashboard = () => {
                     const section = (ticket.section || ticket.section_legacy || ticket.custom_section_text || '').trim();
                     const row = (ticket.row || ticket.row_number || '').trim();
                     const parts = [];
-                    if (section) parts.push(`גוש ${translateSectionDisplay(section)}`);
+                    if (section) parts.push(withSectionPrefix(translateSectionDisplay(section)));
                     if (row) parts.push(`שורה ${row}`);
                     if (parts.length) return parts.join(', ');
                     return formatPurchaseSectionRow(ticket) || 'לא צוין';

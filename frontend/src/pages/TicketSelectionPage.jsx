@@ -26,6 +26,7 @@ import { isTicketCartLocked } from '../utils/ticketLock';
 import TicketLockCountdown from '../components/TicketLockCountdown';
 import TicketSelectionSkeleton from '../components/skeletons/TicketSelectionSkeleton';
 import './TicketSelectionPage.css';
+import { withSectionPrefix } from '../utils/sectionLabel';
 
 const TicketSelectionPage = () => {
   const { ticketId } = useParams();
@@ -227,9 +228,9 @@ const TicketSelectionPage = () => {
                 <span className="info-label">מיקום ישיבה:</span>
                 <span className="info-value">
                   {ticket?.section && ticket?.row 
-                    ? `גוש ${translateSectionDisplay(ticket.section)}, שורה ${ticket.row}`
+                    ? `${withSectionPrefix(translateSectionDisplay(ticket.section))}, שורה ${ticket.row}`
                     : ticket?.section 
-                      ? `גוש ${translateSectionDisplay(ticket.section)}`
+                      ? withSectionPrefix(translateSectionDisplay(ticket.section))
                       : `שורה ${ticket.row}`
                   }
                 </span>

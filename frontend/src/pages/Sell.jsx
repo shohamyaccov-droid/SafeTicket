@@ -40,6 +40,7 @@ import { HOW_TO_SELL, buildHowToSellFaqJsonLd } from '../content/howToSellConten
 import { getStaticPageMeta, staticPageBreadcrumbs } from '../content/staticPageMeta';
 import '../components/SellCompletionModal.css';
 import './Sell.css';
+import { withSectionPrefix } from '../utils/sectionLabel';
 
 const SELL_PAGE_BUILD_TAG = import.meta.env.VITE_BUILD_ID || 'local-dev';
 
@@ -776,7 +777,7 @@ const Sell = () => {
       if (current && !staticFallback.some((option) => option.value === current)) {
         return [
           ...staticFallback,
-          { value: current, label: `גוש ${current}`, group: 'ערך קיים', structured: false },
+          { value: current, label: withSectionPrefix(current), group: 'ערך קיים', structured: false },
         ];
       }
       return staticFallback;
@@ -795,7 +796,7 @@ const Sell = () => {
         .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'he', { numeric: true }))
         .map((section) => ({
           value: String(section.id),
-          label: `גוש ${section.name}`,
+          label: withSectionPrefix(section.name),
           structured: true,
           venueId: venueDetail?.id ? String(venueDetail.id) : '',
         }));
