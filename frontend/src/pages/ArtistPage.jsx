@@ -217,10 +217,14 @@ const ArtistPage = () => {
           <button
             type="button"
             className={featuredBuyEvent ? 'artist-notify-cta artist-notify-cta--secondary' : 'artist-notify-cta'}
-            aria-label={`הצטרף לרשימת המתנה ל${artistName}`}
+            aria-label={
+              featuredBuyEvent
+                ? `הצטרף לרשימת המתנה ל${artistName}`
+                : `קבלו התראה כשיהיו כרטיסים ל${artistName}`
+            }
             onClick={() => setShowAlertModal(true)}
           >
-            הצטרף לרשימת המתנה
+            {featuredBuyEvent ? 'הצטרף לרשימת המתנה' : 'קבלו התראה כשיהיו כרטיסים'}
           </button>
         </div>
       </header>

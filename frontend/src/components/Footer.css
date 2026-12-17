@@ -136,6 +136,11 @@
 .footer-legal-links {
   margin-top: 0.75rem !important;
   line-height: 1.7;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 1.1rem;
+  row-gap: 0.15rem;
 }
 
 .footer-legal-links a {

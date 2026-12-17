@@ -151,19 +151,12 @@ const Footer = () => {
           </p>
           <p className="footer-legal-links">
             <Link to="/terms">תקנון ותנאי שימוש</Link>
-            {' · '}
             <Link to="/privacy">מדיניות פרטיות</Link>
-            {' · '}
             <Link to="/cancel-transaction">ביטול עסקה</Link>
-            {' · '}
             <Link to="/refunds">החזרים</Link>
-            {' · '}
             <Link to="/buyer-guarantee">הגנת הקונה</Link>
-            {' · '}
             <Link to="/about">אודות</Link>
-            {' · '}
             <Link to="/accessibility">הצהרת נגישות</Link>
-            {' · '}
             <Link to="/contact">צור קשר</Link>
           </p>
         </div>
