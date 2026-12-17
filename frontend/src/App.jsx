@@ -6,15 +6,10 @@ import api, { authAPI, SESSION_EXPIRED_EVENT, siteAPI } from './services/api';
 import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
 import AdminRoute from './components/AdminRoute';
 import FloatingWhatsApp from './components/FloatingWhatsApp';
 import Footer from './components/Footer';
 import CookieBanner from './components/CookieBanner';
-import AccessibilityWidget from './components/AccessibilityWidget';
 import LaunchPromoBanner from './components/LaunchPromoBanner';
 import ScrollToTop from './components/ScrollToTop';
 import DashboardSkeleton from './components/skeletons/DashboardSkeleton';
@@ -33,6 +28,11 @@ import { loadPricingSettings } from './services/pricingSettings';
 import './App.css';
 
 /* eslint-disable react/prop-types */
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const AccessibilityWidget = lazy(() => import('./components/AccessibilityWidget'));
 const EventGroupPage = lazy(() => import('./pages/EventGroupPage'));
 const EventDetailsPage = lazy(() => import('./pages/EventDetailsPage'));
 const TicketSelectionPage = lazy(() => import('./pages/TicketSelectionPage'));
@@ -246,7 +246,7 @@ function AppChrome({ children }) {
       {!isSellerFunnel && <Footer />}
       <CookieBanner />
       {!isSellerFunnel && <FloatingWhatsApp />}
-      <AccessibilityWidget />
+      <Suspense fallback={null}><AccessibilityWidget /></Suspense>
     </div>
   );
 }
@@ -291,10 +291,10 @@ function App() {
               <Route path="/event/:eventSlug" element={routeElement(<EventDetailsPage />, <EventDetailsSkeleton />)} />
               <Route path="/event-group/:eventName" element={routeElement(<EventGroupPage />, <EventsPageSkeleton variant="compact" />)} />
               <Route path="/ticket/:ticketId" element={routeElement(<TicketSelectionPage />, <TicketSelectionSkeleton />)} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/forgot-password" element={<ForgotPassword />} />
-              <Route path="/reset-password/:uid/:token" element={<ResetPassword />} />
+              <Route path="/login" element={routeElement(<Login />)} />
+              <Route path="/register" element={routeElement(<Register />)} />
+              <Route path="/forgot-password" element={routeElement(<ForgotPassword />)} />
+              <Route path="/reset-password/:uid/:token" element={routeElement(<ResetPassword />)} />
               <Route path="/sell" element={<SellMarketingRedirect />} />
               <Route path="/sell/new" element={routeElement(<Sell />, <SellFormSkeleton />)} />
               <Route path="/profile" element={routeElement(<ProtectedRoute><Profile /></ProtectedRoute>, <DashboardSkeleton />)} />
