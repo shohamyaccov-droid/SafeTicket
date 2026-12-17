@@ -240,6 +240,10 @@ ARTIST_SLUG_ALIASES = {
     'דני סנדרסון': 'danny-sanderson',
     'רביד פלוטניק': 'ravid-plotnik',
     'מור': 'mor-singer',
+    'פול טראנק': 'paul-trunk',
+    'נועם בתן': 'noam-betan',
+    'אזיליה בנקס': 'azealia-banks',
+    'היסטריה': 'hysteria',
 }
 
 
@@ -1433,4 +1437,16 @@ def resolve_artist_by_identifier(identifier: str, queryset=None):
         raise Artist.DoesNotExist
     if key.isdigit():
         return get_object_or_404(qs, pk=int(key))
+    found = qs.filter(slug=key).first()
+    if found is not None:
+        return found
+    # Old Hebrew slugs (/artist/ישי-ריבו) keep working after the move to ASCII slugs.
+    if not key.isascii():
+        name_guess = re.sub(r'[-_]+', ' ', key).strip()
+        match = qs.filter(name__iexact=name_guess).order_by('pk').first()
+        if match is not None:
+            return match
+        for artist in qs.filter(name__icontains=name_guess.split(' ')[0]).order_by('pk')[:50]:
+            if slugify(artist.name or '', allow_unicode=True) == key:
+                return artist
     return get_object_or_404(qs, slug=key)
