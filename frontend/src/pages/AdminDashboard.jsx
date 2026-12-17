@@ -16,6 +16,7 @@ import Ga4AnalyticsDashboard from '../components/Ga4AnalyticsDashboard';
 import AdminReviewModal from '../components/AdminReviewModal';
 import { listingGroupTickets, mergeSeatingDraft, seatingPayload } from '../utils/adminTicketSeating';
 import './AdminDashboard.css';
+import { useConfirmDialog } from '../components/ConfirmDialog';
 
 function AdminSellerContactCell({ ticket }) {
   const contact = ticket?.seller_contact || {};
@@ -136,6 +137,7 @@ function StatCard({ label, value, sub, currency = false }) {
 
 export default function AdminDashboard() {
   const { user } = useAuth();
+  const [confirm, confirmDialog] = useConfirmDialog();
   const [mainTab, setMainTab] = useState('overview');
   const [stats, setStats] = useState(null);
   const [transactions, setTransactions] = useState([]);
@@ -272,9 +274,13 @@ export default function AdminDashboard() {
       toastError('הזמנה זו כבר מבוטלת');
       return;
     }
-    const ok = window.confirm(
-      'לבטל הזמנה ולשחרר מלאי / כספים מוחזקים? פעולה זו מיועדת לצוות TradeTix בלבד.'
-    );
+    const ok = await confirm({
+      title: 'ביטול הזמנה',
+      message: 'לבטל הזמנה ולשחרר מלאי / כספים מוחזקים? פעולה זו מיועדת לצוות TradeTix בלבד.',
+      confirmLabel: 'בטל הזמנה',
+      cancelLabel: 'חזרה',
+      danger: true,
+    });
     if (!ok) return;
     setCancellingId(orderId);
     try {
@@ -307,6 +313,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="admin-dashboard-page">
+      {confirmDialog}
       <header className="admin-dash-header">
         <div className="admin-dash-header-inner">
           <div>
@@ -457,7 +464,7 @@ export default function AdminDashboard() {
                             className="admin-btn-reject-ticket"
                             disabled={pendingActionId === t.id}
                             onClick={async () => {
-                              if (!window.confirm('לדחות כרטיס זה?')) return;
+                              if (!(await confirm({ title: 'דחיית כרטיס', message: 'לדחות כרטיס זה?', confirmLabel: 'דחה כרטיס', danger: true }))) return;
                               setPendingActionId(t.id);
                               try {
                                 await ensureCsrfToken();

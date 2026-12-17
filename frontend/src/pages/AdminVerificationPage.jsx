@@ -12,11 +12,13 @@ import {
   whatsAppChatUrl,
 } from '../utils/adminSellerContact';
 import AdminReviewModal from '../components/AdminReviewModal';
+import { useConfirmDialog } from '../components/ConfirmDialog';
 import { listingGroupTickets, seatingFromTicket, seatingPayload } from '../utils/adminTicketSeating';
 import './AdminVerificationPage.css';
 
 const AdminVerificationPage = () => {
   const { user, loading: authLoading } = useAuth();
+  const [confirm, confirmDialog] = useConfirmDialog();
   const navigate = useNavigate();
   const [pendingTickets, setPendingTickets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -119,7 +121,12 @@ const AdminVerificationPage = () => {
   const handleReject = async (ticketId) => {
     if (processing.has(ticketId)) return;
 
-    const confirmed = window.confirm('האם אתה בטוח שברצונך לדחות כרטיס זה?');
+    const confirmed = await confirm({
+      title: 'דחיית כרטיס',
+      message: 'האם אתה בטוח שברצונך לדחות כרטיס זה?',
+      confirmLabel: 'דחה כרטיס',
+      danger: true,
+    });
     if (!confirmed) return;
 
     try {
@@ -193,6 +200,7 @@ const AdminVerificationPage = () => {
 
   return (
     <div className="admin-verification-container">
+      {confirmDialog}
       <div className="admin-verification-header">
         <button onClick={() => navigate('/dashboard')} className="back-button">
           <span aria-hidden="true">→</span> חזרה לדשבורד

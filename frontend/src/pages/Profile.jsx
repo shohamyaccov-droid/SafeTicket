@@ -14,10 +14,12 @@ import { formatEventDateTimeWithLocality } from '../utils/eventLocalTime';
 import { downloadTicketFromAxiosBlob } from '../utils/ticketDownload';
 import PageSeo from '../components/PageSeo';
 import { getStaticPageMeta } from '../content/staticPageMeta';
+import { useConfirmDialog } from '../components/ConfirmDialog';
 import './Profile.css';
 
 const Profile = () => {
   const { user, logout } = useAuth();
+  const [confirm, confirmDialog] = useConfirmDialog();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('purchases');
   const [profileData, setProfileData] = useState(null);
@@ -108,9 +110,14 @@ const Profile = () => {
   };
 
   const handleCancelListing = async (listingId, eventName) => {
-    // Show confirmation dialog in Hebrew
-    const confirmed = window.confirm('האם אתה בטוח שברצונך לבטל את מכירת הכרטיס?');
-    
+    const confirmed = await confirm({
+      title: 'ביטול מכירת הכרטיס',
+      message: 'האם אתה בטוח שברצונך לבטל את מכירת הכרטיס? המודעה תוסר מהאתר.',
+      confirmLabel: 'בטל מכירה',
+      cancelLabel: 'השאר מודעה',
+      danger: true,
+    });
+
     if (!confirmed) {
       return;
     }
@@ -205,6 +212,7 @@ const Profile = () => {
 
   return (
     <div className="profile-container">
+      {confirmDialog}
       <PageSeo
         title={profileMeta?.title || 'הפרופיל שלי | TradeTix'}
         description={profileMeta?.description || 'פרטי החשבון, רכישות ומודעות ב-TradeTix.'}
