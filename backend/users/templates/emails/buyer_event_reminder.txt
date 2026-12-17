@@ -1,0 +1,23 @@
+{{ site_name }} — תזכורת: {{ event_name }} מתקרב
+
+שלום,
+
+תזכורת קטנה לפני האירוע:
+
+אירוע: {{ event_name }}
+{% if event_date_display %}מועד: {{ event_date_display }}{% if event_time_display %}, {{ event_time_display }}{% endif %}
+{% endif %}{% if doors_open_display %}פתיחת דלתות: {{ doors_open_display }}
+{% endif %}{% if venue_display %}מקום: {{ venue_display }}
+{% endif %}מספר הזמנה: #{{ order_id }}
+
+{% if download_links %}הורדת הכרטיסים (קישור חתום ומוגבל בזמן):
+{% for link in download_links %}- {{ link.label }}: {{ link.url }}
+{% endfor %}{% elif dashboard_url %}הכרטיסים זמינים להורדה באזור האישי:
+{{ dashboard_url }}
+{% endif %}
+{% include "emails/partials/event_day_tips.txt" %}
+
+לשאלות: וואטסאפ {{ support_whatsapp_display }} ({{ support_whatsapp_url }}) או במייל {{ support_contact_email }}
+
+תהנו!
+— צוות {{ site_name }}

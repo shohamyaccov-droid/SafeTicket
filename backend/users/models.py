@@ -970,6 +970,11 @@ class Order(models.Model):
         blank=True,
         help_text='When the seller post-event review email was sent. Null means not sent.',
     )
+    buyer_reminder_sent_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='When the buyer event-day reminder email was sent. Null means not sent.',
+    )
 
     def covers_ticket(self, ticket_id):
         """True if this order includes the given ticket (FK or JSON list; int/str safe)."""
