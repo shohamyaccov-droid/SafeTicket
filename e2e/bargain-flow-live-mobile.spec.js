@@ -132,6 +132,7 @@ test.describe('Live bargain flow (mobile iPhone)', () => {
     await page.locator('#register-phone_number').fill(uniqueIsraeliPhone());
     await page.locator('#register-password').fill(newPass);
     await page.locator('#register-password2').fill(newPass);
+    await page.locator('#register-accepted_legal').check();
     await page.getByRole('button', { name: 'הרשמה' }).click();
     await page.waitForURL((u) => !String(u.pathname).endsWith('/register'), { timeout: 180_000 });
 

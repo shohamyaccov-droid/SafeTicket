@@ -1,0 +1,90 @@
+.tt-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 14000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  background: rgba(15, 23, 42, 0.55);
+  overscroll-behavior: contain;
+}
+
+.tt-confirm-dialog {
+  width: 100%;
+  max-width: 420px;
+  max-height: min(90vh, 560px);
+  max-height: min(90dvh, 560px);
+  overflow-y: auto;
+  padding: 1.5rem 1.25rem 1.25rem;
+  border-radius: var(--tt-r-lg, 12px);
+  background: var(--bg-card, #fff);
+  color: var(--text-primary, var(--tt-slate-900, #0f172a));
+  box-shadow: var(--tt-shadow-lg, 0 16px 40px rgba(4, 11, 31, 0.14));
+  text-align: right;
+  font-family: var(--tt-font-sans, system-ui, sans-serif);
+}
+
+.tt-confirm-dialog:focus {
+  outline: none;
+}
+
+.tt-confirm-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.tt-confirm-message {
+  margin: 0 0 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--tt-slate-700, #334155);
+  overflow-wrap: anywhere;
+}
+
+.tt-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-start;
+}
+
+.tt-confirm-btn {
+  flex: 1 1 8rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.6rem 1rem;
+  border-radius: var(--tt-r-md, 8px);
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tt-confirm-btn:focus-visible {
+  outline: 3px solid var(--tt-blue-200, #a9c8ff);
+  outline-offset: 2px;
+}
+
+.tt-confirm-btn--cancel {
+  background: var(--tt-slate-100, #f1f5f9);
+  border-color: var(--tt-slate-300, #cbd5e1);
+  color: var(--tt-slate-800, #1e293b);
+}
+
+.tt-confirm-btn--primary {
+  background: var(--tt-blue, #1f3fa8);
+  color: #fff;
+}
+
+.tt-confirm-btn--danger {
+  background: var(--tt-red, #dc2626);
+  color: #fff;
+}
+
+.tt-confirm-btn--danger:hover {
+  background: var(--tt-red-dark, #b91c1c);
+}

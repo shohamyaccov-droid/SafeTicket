@@ -1,4 +1,5 @@
-import { describe, expect, it, afterEach, vi } from 'vitest';
+import { describe, expect, it, afterEach, beforeEach, vi } from 'vitest';
+import { COOKIE_CONSENT_KEY } from '../config/legalConfig';
 import {
   GOOGLE_ADS_AW_ID,
   GOOGLE_ADS_SELLER_LISTING_SEND_TO,
@@ -7,6 +8,13 @@ import {
   trackGoogleAdsConversion,
   trackGoogleAdsPurchase,
 } from './googleAdsConversions';
+
+
+// These tests exercise tracking code paths, so opt in to non-essential cookies
+// (the global test setup defaults to essential_only to block real tracking).
+beforeEach(() => {
+  localStorage.setItem(COOKIE_CONSENT_KEY, 'accepted');
+});
 
 describe('trackGoogleAdsConversion', () => {
   afterEach(() => {

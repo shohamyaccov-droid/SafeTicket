@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { adminAPI, ticketAPI, ensureCsrfToken } from '../services/api';
 import { currencySymbol, formatAmountForCurrency, resolveTicketCurrency } from '../utils/priceFormat';
 import { toastError, toastSuccess } from '../utils/toast';
+import { apiErrorMessageHe } from '../utils/apiErrors';
 import { openAxiosBlobForMobile } from '../utils/ticketDownload';
 import {
   mailtoHref,
@@ -15,6 +16,7 @@ import Ga4AnalyticsDashboard from '../components/Ga4AnalyticsDashboard';
 import AdminReviewModal from '../components/AdminReviewModal';
 import { listingGroupTickets, mergeSeatingDraft, seatingPayload } from '../utils/adminTicketSeating';
 import './AdminDashboard.css';
+import { useConfirmDialog } from '../components/ConfirmDialog';
 
 function AdminSellerContactCell({ ticket }) {
   const contact = ticket?.seller_contact || {};
@@ -135,6 +137,7 @@ function StatCard({ label, value, sub, currency = false }) {
 
 export default function AdminDashboard() {
   const { user } = useAuth();
+  const [confirm, confirmDialog] = useConfirmDialog();
   const [mainTab, setMainTab] = useState('overview');
   const [stats, setStats] = useState(null);
   const [transactions, setTransactions] = useState([]);
@@ -163,12 +166,7 @@ export default function AdminDashboard() {
         setPendingTickets([]);
       }
     } catch (err) {
-      const msg =
-        err?.response?.data?.error ||
-        err?.response?.data?.detail ||
-        err?.message ||
-        'שגיאה בטעינת לוח הבקרה';
-      toastError(typeof msg === 'string' ? msg : 'שגיאה בטעינת לוח הבקרה');
+      toastError(apiErrorMessageHe(err, 'שגיאה בטעינת לוח הבקרה'));
     } finally {
       setLoading(false);
     }
@@ -180,12 +178,7 @@ export default function AdminDashboard() {
       const res = await adminAPI.getPendingTickets();
       setPendingTickets(res.data.tickets || []);
     } catch (err) {
-      const msg =
-        err?.response?.data?.error ||
-        err?.response?.data?.detail ||
-        err?.message ||
-        'שגיאה בטעינת כרטיסים ממתינים';
-      toastError(typeof msg === 'string' ? msg : 'שגיאה בטעינת כרטיסים ממתינים');
+      toastError(apiErrorMessageHe(err, 'שגיאה בטעינת כרטיסים ממתינים'));
     } finally {
       setPendingLoading(false);
     }
@@ -242,7 +235,7 @@ export default function AdminDashboard() {
       mergeSavedTickets(res.data?.tickets || [res.data?.ticket], values, ticket.id);
       toastSuccess(opts.applyToGroup ? 'פרטי המושב נשמרו לכל הכרטיסים בקבוצה' : 'פרטי המושב נשמרו');
     } catch (err) {
-      toastError(err?.response?.data?.error || 'שמירת מושב נכשלה');
+      toastError(apiErrorMessageHe(err, 'שמירת מושב נכשלה'));
     } finally {
       setPendingActionId(null);
     }
@@ -260,7 +253,7 @@ export default function AdminDashboard() {
       await loadPending();
       await load();
     } catch (err) {
-      toastError(err?.response?.data?.error || 'אישור נכשל');
+      toastError(apiErrorMessageHe(err, 'אישור נכשל'));
     } finally {
       setPendingActionId(null);
     }
@@ -281,9 +274,13 @@ export default function AdminDashboard() {
       toastError('הזמנה זו כבר מבוטלת');
       return;
     }
-    const ok = window.confirm(
-      'לבטל הזמנה ולשחרר מלאי / כספים מוחזקים? פעולה זו מיועדת לצוות TradeTix בלבד.'
-    );
+    const ok = await confirm({
+      title: 'ביטול הזמנה',
+      message: 'לבטל הזמנה ולשחרר מלאי / כספים מוחזקים? פעולה זו מיועדת לצוות TradeTix בלבד.',
+      confirmLabel: 'בטל הזמנה',
+      cancelLabel: 'חזרה',
+      danger: true,
+    });
     if (!ok) return;
     setCancellingId(orderId);
     try {
@@ -291,12 +288,7 @@ export default function AdminDashboard() {
       toastSuccess('ההזמנה בוטלה והמלאי עודכן');
       await load();
     } catch (err) {
-      const msg =
-        err?.response?.data?.error ||
-        err?.response?.data?.detail ||
-        err?.message ||
-        'ביטול נכשל';
-      toastError(typeof msg === 'string' ? msg : 'ביטול נכשל');
+      toastError(apiErrorMessageHe(err, 'ביטול נכשל'));
     } finally {
       setCancellingId(null);
     }
@@ -321,6 +313,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="admin-dashboard-page">
+      {confirmDialog}
       <header className="admin-dash-header">
         <div className="admin-dash-header-inner">
           <div>
@@ -471,7 +464,7 @@ export default function AdminDashboard() {
                             className="admin-btn-reject-ticket"
                             disabled={pendingActionId === t.id}
                             onClick={async () => {
-                              if (!window.confirm('לדחות כרטיס זה?')) return;
+                              if (!(await confirm({ title: 'דחיית כרטיס', message: 'לדחות כרטיס זה?', confirmLabel: 'דחה כרטיס', danger: true }))) return;
                               setPendingActionId(t.id);
                               try {
                                 await ensureCsrfToken();
@@ -480,7 +473,7 @@ export default function AdminDashboard() {
                                 await loadPending();
                                 await load();
                               } catch (err) {
-                                toastError(err?.response?.data?.error || 'דחייה נכשלה');
+                                toastError(apiErrorMessageHe(err, 'דחייה נכשלה'));
                               } finally {
                                 setPendingActionId(null);
                               }

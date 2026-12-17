@@ -62,6 +62,10 @@ function translateText(raw) {
   ) {
     return '';
   }
+  // Generic axios status line ("Request failed with status code 404") → use the Hebrew fallback.
+  if (/^request failed with status code \d+$/i.test(text)) {
+    return '';
+  }
   // Long untranslated ASCII → hide (prefer Hebrew fallback at call site).
   if (text.length > 120 && /^[\x20-\x7E]+$/.test(text) && !/[\u0590-\u05FF]/.test(text)) {
     return '';
@@ -86,7 +90,10 @@ function flattenMessages(value, field = '') {
 }
 
 export function apiErrorMessageHe(errorOrData, fallback = 'אירעה שגיאה. אנא נסו שוב.') {
-  const data = errorOrData?.response?.data ?? errorOrData?.data ?? errorOrData;
+  // An axios-style error (has a `response` key) only exposes its response body;
+  // never flatten the error object itself (config, request, status fields...).
+  const isHttpError = errorOrData != null && typeof errorOrData === 'object' && 'response' in errorOrData;
+  const data = isHttpError ? errorOrData.response?.data : (errorOrData?.data ?? errorOrData);
   const status = errorOrData?.response?.status;
 
   const code = errorOrData?.code;
@@ -111,7 +118,7 @@ export function apiErrorMessageHe(errorOrData, fallback = 'אירעה שגיאה
   }
 
   if (errorOrData?.message) {
-    return translateText(errorOrData.message);
+    return translateText(errorOrData.message) || fallback;
   }
 
   return fallback;

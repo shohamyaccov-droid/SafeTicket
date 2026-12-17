@@ -2,9 +2,11 @@ import { PUBLIC_SITE_ORIGIN, toPublicAbsoluteUrl } from './publicSite';
 
 /**
  * Schema.org BreadcrumbList for Google AI Overviews and traditional crawlers.
+ * URLs are always normalized to the production origin (PUBLIC_SITE_ORIGIN) via
+ * toPublicAbsoluteUrl, so staging hosts never leak into structured data.
  * @param {{ name: string, path?: string, url?: string }[]} items
  */
-export function buildBreadcrumbJsonLd(items = [], origin = PUBLIC_SITE_ORIGIN) {
+export function buildBreadcrumbJsonLd(items = []) {
   const list = (Array.isArray(items) ? items : [])
     .map((item) => ({
       name: String(item?.name || '').trim(),
