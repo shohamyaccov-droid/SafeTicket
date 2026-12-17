@@ -1,0 +1,13 @@
+{{ site_name }} — האירוע {{ event_name }} בוטל
+
+שלום,
+
+האירוע {{ event_name }}{% if event_date_display %} ({{ event_date_display }}{% if event_time_display %}, {{ event_time_display }}{% endif %}){% endif %} בוטל. תקבלו החזר כספי מלא, ונעדכן אתכם במייל.
+
+{% if order_ids %}מספרי הזמנה: {% for oid in order_ids %}#{{ oid }}{% if not forloop.last %}, {% endif %}{% endfor %}
+{% endif %}
+אין צורך לבצע שום פעולה. הכסף מוחזק אצלנו ולא הועבר למוכר.
+
+לשאלות: וואטסאפ {{ support_whatsapp_display }} ({{ support_whatsapp_url }}) או במייל {{ support_contact_email }}
+
+— צוות {{ site_name }}

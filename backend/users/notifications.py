@@ -349,3 +349,86 @@ def notify_password_reset(user, reset_url: str) -> None:
             'cta_label': 'בחירת סיסמה חדשה',
         },
     )
+
+
+def notify_event_cancelled(event_id, order_ids) -> dict:
+    """
+    Email buyers and sellers of the given orders that the event was cancelled.
+    Called after the admin cancel action commits. One email per recipient (orders grouped).
+    Never raises: every failure is logged so the admin action is unaffected.
+    """
+    from .models import Event, Order
+    from .utils.emails import buyer_deliverable_email, format_event_datetime_he
+
+    summary = {'buyers': 0, 'sellers': 0}
+    try:
+        event = Event.objects.filter(pk=event_id).first()
+        orders = list(
+            Order.objects.filter(pk__in=list(order_ids or []))
+            .select_related('user', 'ticket', 'ticket__seller')
+            .order_by('id')
+        )
+    except Exception as exc:
+        logger.error('event cancelled emails: load failed event_id=%s: %s', event_id, _safe_err(exc), exc_info=True)
+        return summary
+    if not orders:
+        return summary
+
+    event_name = ((event.name if event else '') or orders[0].event_name or 'האירוע').strip()
+    date_disp, time_disp = format_event_datetime_he(event.date if event else None)
+    base_ctx = {
+        'event_name': event_name,
+        'event_date_display': date_disp,
+        'event_time_display': time_disp,
+        'cta_url': '',
+        'cta_label': '',
+    }
+
+    buyers: dict[str, list[int]] = {}
+    sellers: dict[str, dict] = {}
+    for order in orders:
+        try:
+            email = buyer_deliverable_email(order)
+        except Exception:
+            logger.error('event cancelled emails: buyer email lookup failed order_id=%s', order.pk, exc_info=True)
+            email = ''
+        if email:
+            buyers.setdefault(email.lower(), []).append(order.pk)
+        seller = getattr(getattr(order, 'ticket', None), 'seller', None)
+        seller_email = (getattr(seller, 'email', None) or '').strip()
+        if seller_email and '@' in seller_email:
+            entry = sellers.setdefault(
+                seller_email.lower(),
+                {'name': (seller.get_full_name() or seller.username or '').strip(), 'orders': []},
+            )
+            entry['orders'].append(order.pk)
+
+    for email, ids in buyers.items():
+        try:
+            _send_notification(
+                f'TradeTix — האירוע {event_name} בוטל: תקבלו החזר כספי מלא',
+                'event_cancelled_buyer',
+                email,
+                {**base_ctx, 'order_ids': ids},
+            )
+            summary['buyers'] += 1
+        except Exception as exc:  # _send_notification already swallows; belt and braces
+            logger.error('event cancelled emails: buyer send failed %s: %s', email, _safe_err(exc), exc_info=True)
+
+    for email, entry in sellers.items():
+        try:
+            _send_notification(
+                f'TradeTix — האירוע {event_name} בוטל',
+                'event_cancelled_seller',
+                email,
+                {**base_ctx, 'order_ids': entry['orders'], 'seller_name': entry['name']},
+            )
+            summary['sellers'] += 1
+        except Exception as exc:
+            logger.error('event cancelled emails: seller send failed %s: %s', email, _safe_err(exc), exc_info=True)
+
+    logger.info(
+        'event cancelled emails: event_id=%s orders=%s buyers=%s sellers=%s',
+        event_id, len(orders), summary['buyers'], summary['sellers'],
+    )
+    return summary

@@ -1632,6 +1632,60 @@ class ProfileOrderSerializer(serializers.ModelSerializer):
         }
 
 
+class BuyerRefundOrderSerializer(serializers.ModelSerializer):
+    """Dashboard row for a buyer order awaiting/after refund (event cancelled, late payment, chargeback).
+
+    Deliberately exposes no ticket ids, PDF or receipt links: these orders are no longer
+    downloadable, and PDF access stays tied to paid/completed orders only.
+    """
+
+    event_name = serializers.SerializerMethodField()
+    event_date = serializers.SerializerMethodField()
+    venue = serializers.SerializerMethodField()
+    event_image_url = serializers.SerializerMethodField()
+    refund_reason = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Order
+        fields = (
+            'id', 'status', 'event_name', 'event_date', 'venue', 'event_image_url', 'quantity',
+            'total_amount', 'total_paid_by_buyer', 'currency', 'created_at', 'refund_reason',
+        )
+        read_only_fields = fields
+
+    def _event(self, obj):
+        ticket = obj.ticket if obj.ticket_id else None
+        return getattr(ticket, 'event', None) if ticket is not None else None
+
+    def get_event_name(self, obj):
+        ev = self._event(obj)
+        return (ev.name if ev else None) or obj.event_name or ''
+
+    def get_event_date(self, obj):
+        ev = self._event(obj)
+        return ev.date.isoformat() if ev and ev.date else None
+
+    def get_venue(self, obj):
+        ev = self._event(obj)
+        if not ev:
+            return ''
+        return ', '.join(part for part in (ev.venue or '', ev.city or '') if part)
+
+    def get_event_image_url(self, obj):
+        ev = self._event(obj)
+        if not ev:
+            return None
+        return first_resolved_image_url_for_event(self.context.get('request'), ev)
+
+    def get_refund_reason(self, obj):
+        ev = self._event(obj)
+        if 'event_cancelled' in (obj.needs_refund_reason or ''):
+            return 'event_cancelled'
+        if ev is not None and ev.status in ('בוטל', 'נדחה'):
+            return 'event_cancelled'
+        return 'other'
+
+
 class ProfileListingSerializer(serializers.ModelSerializer):
     """Serializer for user's ticket listings in profile view"""
     asking_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)

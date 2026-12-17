@@ -212,6 +212,71 @@ describe('Dashboard buyer order download', () => {
   });
 });
 
+describe('Dashboard refund orders', () => {
+  beforeEach(() => {
+    offerAPI.getReceivedOffers.mockResolvedValue({ data: [] });
+    offerAPI.getSentOffers.mockResolvedValue({ data: [] });
+  });
+
+  const renderDash = () =>
+    render(
+      <HelmetProvider>
+        <MemoryRouter>
+          <Dashboard />
+        </MemoryRouter>
+      </HelmetProvider>,
+    );
+
+  it('shows cancelled-event and refunded orders with Hebrew status and no download', async () => {
+    authAPI.getDashboard.mockResolvedValue({
+      data: {
+        purchases: [],
+        purchases_refund: [
+          { id: 501, status: 'needs_refund', refund_reason: 'event_cancelled', event_name: 'מופע שבוטל', event_date: '2099-01-01T20:00:00Z', venue: 'היכל מנורה מבטחים, תל אביב', total_amount: '107.00', currency: 'ILS' },
+          { id: 502, status: 'refunded', refund_reason: 'event_cancelled', event_name: 'מופע שהוחזר', total_amount: '50.00', currency: 'ILS' },
+          { id: 503, status: 'needs_refund', refund_reason: 'other', event_name: 'תשלום מאוחר', total_amount: '80.00', currency: 'ILS' },
+        ],
+        listings: { active: [], sold: [] },
+        summary: { total_purchases: 0, active_listings_count: 0, sold_listings_count: 0 },
+      },
+    });
+    renderDash();
+    expect(await screen.findByText('מופע שבוטל')).toBeInTheDocument();
+    expect(screen.queryByText('עדיין לא רכשת כרטיסים')).not.toBeInTheDocument();
+    expect(screen.getByTestId('refund-status-501')).toHaveTextContent('האירוע בוטל או נדחה — החזר כספי בטיפול');
+    expect(screen.getByTestId('refund-status-502')).toHaveTextContent('הוחזר');
+    expect(screen.getByTestId('refund-status-503')).toHaveTextContent('החזר כספי בטיפול');
+    expect(screen.getByTestId('refund-status-503')).not.toHaveTextContent('בוטל');
+    expect(screen.queryByRole('button', { name: 'הורד כרטיס' })).not.toBeInTheDocument();
+    expect(screen.queryByText('needs_refund')).not.toBeInTheDocument();
+  });
+
+  it('maps non-paid purchase statuses to Hebrew instead of raw codes', async () => {
+    authAPI.getDashboard.mockResolvedValue({
+      data: {
+        purchases: [paidPurchase({ id: 77, status: 'pending_payment' })],
+        listings: { active: [], sold: [] },
+        summary: { total_purchases: 1, active_listings_count: 0, sold_listings_count: 0 },
+      },
+    });
+    renderDash();
+    expect(await screen.findByText('ממתין לתשלום')).toBeInTheDocument();
+    expect(screen.queryByText('pending_payment')).not.toBeInTheDocument();
+  });
+
+  it('still shows the empty state when there are no purchases and no refunds', async () => {
+    authAPI.getDashboard.mockResolvedValue({
+      data: {
+        purchases: [],
+        listings: { active: [], sold: [] },
+        summary: { total_purchases: 0, active_listings_count: 0, sold_listings_count: 0 },
+      },
+    });
+    renderDash();
+    expect(await screen.findByText('עדיין לא רכשת כרטיסים')).toBeInTheDocument();
+  });
+});
+
 describe('Dashboard sales inline price edit', () => {
   beforeEach(() => {
     offerAPI.getReceivedOffers.mockResolvedValue({ data: [] });

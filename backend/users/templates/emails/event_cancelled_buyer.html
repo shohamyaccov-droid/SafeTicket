@@ -1,0 +1,22 @@
+{% extends "emails/base.html" %}
+{% block title %}האירוע בוטל — {{ site_name }}{% endblock %}
+{% block preheader %}האירוע {{ event_name }} בוטל. תקבלו החזר כספי מלא.{% endblock %}
+{% block hero_title %}האירוע בוטל{% endblock %}
+{% block hero_subtitle %}תקבלו החזר כספי מלא, ונעדכן אתכם במייל.{% endblock %}
+{% block content %}
+  <p style="margin:0 0 16px;font-size:16px;">שלום,</p>
+  <p style="margin:0 0 18px;font-size:16px;">
+    האירוע <strong>{{ event_name }}</strong>{% if event_date_display %} ({{ event_date_display }}{% if event_time_display %}, <span dir="ltr">{{ event_time_display }}</span>{% endif %}){% endif %} בוטל.
+    תקבלו החזר כספי מלא, ונעדכן אתכם במייל.
+  </p>
+  {% if order_ids %}
+    <p style="margin:0 0 18px;color:#334155;">מספרי הזמנה: {% for oid in order_ids %}<strong>#{{ oid }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  <p style="margin:0 0 18px;padding:14px 16px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;color:#14532d;">
+    אין צורך לבצע שום פעולה. הכסף מוחזק אצלנו ולא הועבר למוכר.
+  </p>
+  <p style="margin:0;color:#475569;">
+    לשאלות: <a href="{{ support_whatsapp_url }}" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:700;text-decoration:none;">וואטסאפ <span dir="ltr">{{ support_whatsapp_display }}</span></a>
+    או במייל <a href="mailto:{{ support_contact_email }}" style="color:#2563eb;text-decoration:none;">{{ support_contact_email }}</a>
+  </p>
+{% endblock %}

@@ -111,11 +111,27 @@ def _purchase_orders_for_user(user):
     Keep this aligned with user_can_access_ticket_pdf so the dashboard shows
     every ticket the signed-in buyer is allowed to download.
     """
+    return Order.objects.filter(_buyer_order_scope(user), status__in=['paid', 'completed'])
+
+
+def _buyer_order_scope(user):
+    """Orders owned by the account, or bought as guest with the same verified email."""
     email = (getattr(user, 'email', None) or '').strip().lower()
     scope = Q(user=user)
     if email and getattr(user, 'is_email_verified', False):
         scope |= Q(guest_email__iexact=email)
-    return Order.objects.filter(scope, status__in=['paid', 'completed'])
+    return scope
+
+
+BUYER_REFUND_ORDER_STATUSES = ('needs_refund', 'refunded')
+
+
+def _refund_orders_for_user(user):
+    """Buyer orders that were (or are being) refunded. Never grants PDF access."""
+    return (
+        Order.objects.filter(_buyer_order_scope(user), status__in=BUYER_REFUND_ORDER_STATUSES)
+        .select_related('ticket__event', 'ticket__event__artist')
+    )
 
 
 def _checkout_expected_breakdown(*, ticket, order_quantity, negotiated_offer=None, coupon_code: str = ''):
@@ -452,6 +468,7 @@ from .serializers import (
     TicketListSerializer,
     ProfileOrderSerializer,
     ProfileListingSerializer,
+    BuyerRefundOrderSerializer,
     UpgradeToSellerSerializer,
     EventSerializer,
     EventListSerializer,
@@ -1845,6 +1862,15 @@ def user_activity(request):
             _purchase_orders_for_user(user).order_by('-created_at'),
         )
         purchases_serializer = ProfileOrderSerializer(purchases_list, many=True, context=po_ctx)
+        try:
+            purchases_refund = BuyerRefundOrderSerializer(
+                _refund_orders_for_user(user).order_by('-created_at')[:50],
+                many=True,
+                context={'request': request},
+            ).data
+        except Exception:
+            logger.exception('user_activity: refund orders serialization failed user=%s', user.pk)
+            purchases_refund = []
         
         # Get listings - show ALL tickets where seller=user (regardless of role)
         # Fix: Previously only showed when user.role=='seller'; tickets could exist but not display
@@ -1895,6 +1921,7 @@ def user_activity(request):
 
         return Response({
             'purchases': purchases_serializer.data,
+            'purchases_refund': purchases_refund,
             'listings': {
                 'active': active_listings,
                 'sold': sold_listings,
@@ -1910,6 +1937,7 @@ def user_activity(request):
         logger.exception('user_dashboard failed; returning empty payload')
         return Response({
             'purchases': [],
+            'purchases_refund': [],
             'listings': {'active': [], 'sold': []},
             'summary': {
                 'total_purchases': 0,

@@ -1,0 +1,13 @@
+{{ site_name }} — האירוע {{ event_name }} בוטל
+
+שלום{% if seller_name %} {{ seller_name }}{% endif %},
+
+האירוע {{ event_name }}{% if event_date_display %} ({{ event_date_display }}{% if event_time_display %}, {{ event_time_display }}{% endif %}){% endif %} בוטל. התשלום עבור הכרטיסים לא ישוחרר, והקונים יקבלו החזר.
+
+{% if order_ids %}הזמנות שהושפעו: {% for oid in order_ids %}#{{ oid }}{% if not forloop.last %}, {% endif %}{% endfor %}
+{% endif %}
+כרטיסים של האירוע שעדיין היו במכירה הורדו מהאתר.
+
+לשאלות: וואטסאפ {{ support_whatsapp_display }} ({{ support_whatsapp_url }}) או במייל {{ support_contact_email }}
+
+— צוות {{ site_name }}
