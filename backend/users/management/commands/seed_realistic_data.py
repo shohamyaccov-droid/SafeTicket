@@ -306,7 +306,9 @@ class Command(BaseCommand):
         if options['reset']:
             u = User.objects.filter(email=SELLER_EMAIL).first()
             if u:
-                n = Ticket.objects.filter(seller=u).delete()[0]
+                from users.catalog_cleanup import delete_tickets
+
+                n = delete_tickets(Ticket.objects.filter(seller=u))[0]
                 self.stdout.write(self.style.WARNING(f'Removed {n} ticket row(s) for {SELLER_EMAIL}.'))
 
         seller, _ = User.objects.get_or_create(

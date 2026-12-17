@@ -234,6 +234,9 @@ class QaBotGateTests(TestCase):
             import seed_production
         finally:
             sys.path.pop(0)
+        # Ticket.seller is PROTECT: remove the bot's listings (and their offers) first.
+        from users.catalog_cleanup import delete_tickets
+        delete_tickets(Ticket.objects.filter(seller__username='qa_bot'))
         User.objects.filter(username='qa_bot').delete()
         with mock.patch.object(production_safety, 'qa_bot_allowed', return_value=False):
             seed_production.seed_qa_user()

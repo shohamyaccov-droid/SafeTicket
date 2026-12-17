@@ -123,7 +123,9 @@ class Command(BaseCommand):
 
         # 0) Auto-scrub any checkout test artists (and cascaded events) from DB.
         with transaction.atomic():
-            deleted, _ = Artist.objects.filter(name__icontains="checkout").delete()
+            from users.catalog_cleanup import delete_artists
+
+            deleted, _ = delete_artists(Artist.objects.filter(name__icontains="checkout"))
             if deleted:
                 self.stdout.write(self.style.WARNING(f"Deleted {deleted} checkout test row(s)."))
 
@@ -131,7 +133,9 @@ class Command(BaseCommand):
 
         # 1) Idempotency: delete all tickets owned by the dummy seller first.
         with transaction.atomic():
-            Ticket.objects.filter(seller=seed_user).delete()
+            from users.catalog_cleanup import delete_tickets
+
+            delete_tickets(Ticket.objects.filter(seller=seed_user))
 
         # 2) Fix Eden Ben Zaken Menora schedule dates (and cancel duplicates).
         with transaction.atomic():
