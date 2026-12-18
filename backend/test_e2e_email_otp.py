@@ -3,7 +3,7 @@ E2E QA: Registration, optional OTP verify endpoint, and receipt email after purc
 
 Current product behavior (OTP sending dormant on register — see RegisterView):
   - Registration returns JWT immediately (instant login / seamless onboarding).
-  - /api/users/verify-email/ still works when OTP is seeded in cache (e.g. future OTP flow).
+  - /api/users/verify-email/ was removed (returned JWTs from a never-sent OTP).
 
 Run:
   python manage.py test test_e2e_email_otp -v 2
@@ -70,9 +70,10 @@ class E2EEmailOTPTest(TransactionTestCase):
         self.assertEqual(r2.status_code, 200, r2.content.decode())
         self.assertIn('access', r2.json())
 
-    def test_2_verify_email_with_cached_otp_returns_tokens(self):
+    def test_2_verify_email_endpoint_removed_and_issues_no_tokens(self):
         """
-        OTP email is not sent on register while flow is dormant — seed cache and hit verify-email.
+        verify-email was dead code that minted JWTs from a cached OTP; the route is removed,
+        so even a seeded OTP must not verify the user or return tokens.
         """
         User.objects.create_user(
             username='verify_me',
@@ -91,12 +92,10 @@ class E2EEmailOTPTest(TransactionTestCase):
             },
             format='json',
         )
-        self.assertEqual(r2.status_code, 200, r2.content.decode())
-        self.assertIn('access', r2.json())
-        self.assertIn('refresh', r2.json())
+        self.assertEqual(r2.status_code, 404, r2.content.decode())
 
         user = User.objects.get(email='verify_me@test.com')
-        self.assertTrue(user.is_email_verified)
+        self.assertFalse(user.is_email_verified)
 
     @override_settings(DEBUG=True, PAYME_REQUIRE_WEBHOOK_CONFIRMATION=False)  # mock payment endpoints are dev-only
     @mock.patch.dict('os.environ', {'RESEND_API_KEY': 're_test_key'})

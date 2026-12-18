@@ -14,6 +14,13 @@ Requires: server running (python manage.py runserver) from backend/
 import requests
 import time
 
+import os
+import sys
+
+_QA_PASSWORD = os.environ.get('QA_TEST_PASSWORD', '').strip()
+if not _QA_PASSWORD:
+    sys.exit('Missing required environment variable QA_TEST_PASSWORD. Set it explicitly; there is no default password.')
+
 API_BASE = 'http://127.0.0.1:8000/api/users'
 
 def get_event_id():
@@ -70,8 +77,8 @@ def main():
 
     # Create users if needed and get tokens
     for user_data in [
-        {'username': 'test_seller_offer', 'email': 'seller_tol@test.com', 'password': 'testpass123'},
-        {'username': 'test_buyer_offer', 'email': 'buyer_tol@test.com', 'password': 'testpass123'}
+        {'username': 'test_seller_offer', 'email': 'seller_tol@test.com', 'password': _QA_PASSWORD},
+        {'username': 'test_buyer_offer', 'email': 'buyer_tol@test.com', 'password': _QA_PASSWORD}
     ]:
         requests.post(f"{API_BASE}/register/", json={
             'username': user_data['username'], 'email': user_data['email'],
@@ -82,13 +89,13 @@ def main():
     seller_token = None
     buyer_token = None
     for _ in range(3):
-        r = requests.post(f"{API_BASE}/login/", json={'username': 'test_seller_offer', 'password': 'testpass123'}, timeout=5)
+        r = requests.post(f"{API_BASE}/login/", json={'username': 'test_seller_offer', 'password': _QA_PASSWORD}, timeout=5)
         if r.status_code == 200:
             seller_token = r.json().get('access')
             break
         time.sleep(1)
     for _ in range(3):
-        r = requests.post(f"{API_BASE}/login/", json={'username': 'test_buyer_offer', 'password': 'testpass123'}, timeout=5)
+        r = requests.post(f"{API_BASE}/login/", json={'username': 'test_buyer_offer', 'password': _QA_PASSWORD}, timeout=5)
         if r.status_code == 200:
             buyer_token = r.json().get('access')
             break

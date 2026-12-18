@@ -368,12 +368,34 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         return user
 
 
+def mask_payout_details(raw) -> str:
+    """Read-only view of the payout JSON: sensitive numbers keep only their last 4 digits."""
+    raw = (raw or '').strip() if isinstance(raw, str) else ''
+    if not raw:
+        return ''
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        return ''
+    if not isinstance(data, dict):
+        return ''
+    for key in ('account_number', 'id_number'):
+        value = str(data.get(key) or '')
+        if value:
+            data[key] = '****' + value[-4:]
+    return json.dumps(data, ensure_ascii=False)
+
+
 class UserSerializer(serializers.ModelSerializer):
     is_verified_seller = serializers.BooleanField(read_only=True)
     is_email_verified = serializers.BooleanField(read_only=True)
     has_payout_details = serializers.BooleanField(read_only=True)
     profile_image = serializers.SerializerMethodField()
     full_name = serializers.SerializerMethodField()
+    payout_details = serializers.SerializerMethodField()
+
+    def get_payout_details(self, obj):
+        return mask_payout_details(getattr(obj, 'payout_details', ''))
 
     def get_profile_image(self, obj):
         try:
@@ -1334,11 +1356,40 @@ class TicketSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({
                 'error': 'לא ניתן לערוך מודעה שנמכרה, שמורה או בתהליך רכישה.',
             })
+        # The event is fixed once the listing left its initial (pre-approval) state.
+        if 'event' in touched:
+            new_event = validated_data.get('event')
+            if new_event is not None and getattr(new_event, 'pk', new_event) != instance.event_id:
+                old_country = (getattr(instance.event, 'country', None) or 'IL').strip().upper() or 'IL'
+                initial_state = instance.status == 'pending_approval' or (
+                    instance.status == 'active' and old_country != 'IL'
+                )
+                if not initial_state:
+                    raise serializers.ValidationError({
+                        'error': 'לא ניתן לשנות את האירוע לאחר אישור המודעה. פנה לתמיכה.',
+                    })
         # After admin approval the file the admin verified must not be swapped.
         if instance.status != 'pending_approval' and ('pdf_file' in touched or 'receipt_file' in touched):
             raise serializers.ValidationError({
                 'error': 'לא ניתן להחליף קובץ כרטיס לאחר אישור המודעה. פנה לתמיכה.',
             })
+
+    def _enforce_face_value_cap(self, instance, validated_data):
+        """IL: after approval the face value is frozen and asking may not exceed it."""
+        if instance.status == 'pending_approval':
+            return
+        if 'asking_price' not in validated_data and 'original_price' not in validated_data:
+            return
+        country = (getattr(instance.event, 'country', None) or 'IL').strip().upper() or 'IL'
+        if country != 'IL' or instance.original_price is None:
+            return
+        new_ask = validated_data.get('asking_price', validated_data.get('original_price'))
+        if new_ask is not None and new_ask > instance.original_price:
+            raise serializers.ValidationError({
+                'listing_price': 'מחיר המכירה אינו יכול לעלות על מחיר הפנים (חוק ישראל).',
+            })
+        validated_data.pop('original_price', None)
+        validated_data['asking_price'] = new_ask
 
     def update(self, instance, validated_data):
         from django.db import transaction
@@ -1346,6 +1397,7 @@ class TicketSerializer(serializers.ModelSerializer):
         with transaction.atomic():
             self._assert_listing_editable(instance, validated_data)
             validated_data.pop('listing_price', None)
+            self._enforce_face_value_cap(instance, validated_data)
             if 'original_price' in validated_data and 'asking_price' not in validated_data:
                 # Single-price edits: keep face and ask in lockstep.
                 validated_data['asking_price'] = validated_data['original_price']
@@ -2113,3 +2165,8 @@ class ContactMessageSerializer(serializers.ModelSerializer):
         model = ContactMessage
         fields = ('id', 'name', 'email', 'order_number', 'message', 'created_at', 'is_resolved')
         read_only_fields = ('id', 'created_at', 'is_resolved')
+
+    def validate_message(self, value):
+        if len(value or '') > 5000:
+            raise serializers.ValidationError('ההודעה ארוכה מדי (עד 5,000 תווים).')
+        return value

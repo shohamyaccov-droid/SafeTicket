@@ -43,6 +43,7 @@ from decimal import Decimal, InvalidOperation
 from django.db import IntegrityError, transaction
 from django.core.files.base import ContentFile
 import io
+import re
 import logging
 import zipfile
 from collections import defaultdict
@@ -488,6 +489,7 @@ from .serializers import (
     UserRegistrationSerializer, 
     UserSerializer,
     CustomTokenObtainPairSerializer,
+    mask_payout_details,
     OrderSerializer,
     GuestCheckoutSerializer,
     TicketSerializer,
@@ -592,7 +594,7 @@ def _user_payload_for_auth_response(request, user):
             'email': user.email,
             'role': user.role,
             'phone_number': user.phone_number or '',
-            'payout_details': user.payout_details or '',
+            'payout_details': mask_payout_details(user.payout_details),
             'accepted_escrow_terms': user.accepted_escrow_terms,
             'agreed_to_marketing': getattr(user, 'agreed_to_marketing', False),
             'profile_image': None,
@@ -1244,6 +1246,11 @@ def _release_pending_payment_group_reservations(ticket_ids, order=None):
             )
 
 
+MAX_LISTING_PRICE_INPUT = 100000
+HE_PRICE_EDIT_LIVE_ORDER = 'לא ניתן לשנות מחיר בזמן שכרטיס בתהליך רכישה'
+HE_OFFER_LOGIN_REQUIRED = 'כדי להשתמש בהצעה מאושרת יש להתחבר לחשבון'
+
+
 def _guest_offer_email_matches(negotiated_offer, guest_email: str) -> bool:
     if not negotiated_offer:
         return True
@@ -1386,92 +1393,15 @@ class RegisterView(generics.CreateAPIView):
 @csrf_required
 @api_view(['POST'])
 @permission_classes([AllowAny])
-def verify_email(request):
-    """
-    Verify email with OTP. Marks user as verified on success.
-    Expects: { "email": "...", "otp": "123456" }
-    """
-    from django.core.cache import cache
-
-    email = (request.data.get('email') or '').strip()
-    otp = (request.data.get('otp') or '').strip()
-
-    if not email or not otp:
-        return Response(
-            {'error': 'email and otp are required'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-    cache_key = f'otp:{email}'
-    stored_otp = cache.get(cache_key)
-    if not stored_otp or stored_otp != otp:
-        return Response(
-            {'error': 'Invalid or expired OTP'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-    try:
-        user = User.objects.get(email=email)
-    except User.DoesNotExist:
-        return Response(
-            {'error': 'User not found'},
-            status=status.HTTP_404_NOT_FOUND
-        )
-
-    user.is_email_verified = True
-    user.save(update_fields=['is_email_verified'])
-    cache.delete(cache_key)
-
-    token_serializer = CustomTokenObtainPairSerializer()
-    token_data = token_serializer.get_token(user)
-    return Response({
-        'user': _user_payload_for_auth_response(request, user),
-        'access': str(token_data.access_token),
-        'refresh': str(token_data),
-        'message': 'Email verified successfully.',
-    }, status=status.HTTP_200_OK)
-
-
-@csrf_required
-@api_view(['POST'])
-@permission_classes([AllowAny])
 @throttle_classes([SmsVerificationScopedThrottle])
 def request_sms_verification(request):
     """
-    Start phone OTP. Does not send SMS unless SMS_PROVIDER_ENABLED is configured.
-    The endpoint exists so abuse is absorbed by sms_verification throttle, not an open send path.
+    Phone OTP is not implemented (no SMS provider is wired). Always 501 so no code is
+    generated or stored; the throttle still absorbs bot traffic.
     """
-    import hashlib
-    import secrets
-
-    from django.conf import settings
-    from django.core.cache import cache
-    from rest_framework.serializers import ValidationError as DrfValidationError
-
-    from users.serializers import normalize_required_phone
-
-    try:
-        phone = normalize_required_phone(request.data.get('phone'))
-    except DrfValidationError as exc:
-        return Response({'error': exc.detail}, status=status.HTTP_400_BAD_REQUEST)
-
-    digits = ''.join(ch for ch in phone if ch.isdigit())
-    phone_hash = hashlib.sha256(digits.encode('utf-8')).hexdigest()
-    otp = f'{secrets.randbelow(1_000_000):06d}'
-    cache.set(f'sms_otp:{phone_hash}', otp, timeout=600)
-
-    sent = False
-    if getattr(settings, 'SMS_PROVIDER_ENABLED', False):
-        # Provider hook is intentionally closed until a sender is wired.
-        sent = False
-
     return Response(
-        {
-            'ok': True,
-            'sent': sent,
-            'phone_suffix': digits[-4:] if len(digits) >= 4 else '',
-        },
-        status=status.HTTP_200_OK,
+        {'error': 'אימות בהודעת SMS אינו זמין כרגע.', 'sent': False},
+        status=status.HTTP_501_NOT_IMPLEMENTED,
     )
 
 
@@ -1493,10 +1423,17 @@ class CustomTokenObtainPairView(TokenObtainPairView):
             raw_ident = request.data.get(User.USERNAME_FIELD) or request.data.get('username')
         except Exception:
             raw_ident = None
+        has_ident = isinstance(raw_ident, str) and bool(raw_ident.strip())
+        # Per (identifier, IP) so an attacker cannot lock a victim out from other addresses;
+        # the identifier-only key stays as a higher global backstop.
         login_fail_key = (
-            _login_fail_key(raw_ident) if isinstance(raw_ident, str) and raw_ident.strip() else None
+            _login_fail_key(raw_ident, AuthLoginScopedThrottle().get_ident(request)) if has_ident else None
         )
-        if login_fail_key and (cache.get(login_fail_key) or 0) >= LOGIN_ACCOUNT_MAX_FAILURES:
+        login_global_key = _login_fail_key(raw_ident) if has_ident else None
+        if login_fail_key and (
+            (cache.get(login_fail_key) or 0) >= LOGIN_ACCOUNT_MAX_FAILURES
+            or (cache.get(login_global_key) or 0) >= LOGIN_ACCOUNT_GLOBAL_MAX_FAILURES
+        ):
             return Response(
                 {'detail': 'יותר מדי ניסיונות התחברות שגויים. נסו שוב בעוד 15 דקות.'},
                 status=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -1507,9 +1444,10 @@ class CustomTokenObtainPairView(TokenObtainPairView):
             except (InvalidToken, TokenError, AuthenticationFailed):
                 if login_fail_key:
                     _cache_incr_with_ttl(login_fail_key, LOGIN_ACCOUNT_LOCKOUT_SECONDS)
+                    _cache_incr_with_ttl(login_global_key, LOGIN_ACCOUNT_LOCKOUT_SECONDS)
                 raise
             if response.status_code == 200 and login_fail_key:
-                cache.delete(login_fail_key)
+                cache.delete_many([login_fail_key, login_global_key])
             if response.status_code != 200:
                 return response
             from .authentication import set_jwt_cookies
@@ -1755,6 +1693,7 @@ def ensure_listing_seller_role(user):
 SELLER_PASSWORD_MAX_FAILURES = 5
 SELLER_PASSWORD_LOCKOUT_SECONDS = 3600
 LOGIN_ACCOUNT_MAX_FAILURES = 10
+LOGIN_ACCOUNT_GLOBAL_MAX_FAILURES = 50
 LOGIN_ACCOUNT_LOCKOUT_SECONDS = 15 * 60
 
 
@@ -1762,10 +1701,14 @@ def _seller_pw_fail_key(user_id) -> str:
     return f'seller_bank_pw_fail:{user_id}'
 
 
-def _login_fail_key(identifier: str) -> str:
+def _login_fail_key(identifier: str, ip: str = '') -> str:
+    """Failure counter key: per identifier (ip empty) or per (identifier, ip)."""
     import hashlib
 
-    digest = hashlib.sha256(identifier.strip().lower()[:254].encode()).hexdigest()[:32]
+    raw = identifier.strip().lower()[:254]
+    if ip:
+        raw = f'{raw}|{ip}'
+    digest = hashlib.sha256(raw.encode()).hexdigest()[:32]
     return f'login_fail:{digest}'
 
 
@@ -2544,12 +2487,44 @@ def update_ticket_price(request, ticket_id):
             if ticket.event_id:
                 country = (getattr(ticket.event, 'country', None) or 'IL').strip().upper() or 'IL'
             cur = iso4217_for_country(country)
-            new_price_decimal = quantize_money_decimal(Decimal(str(new_price).replace(',', '.')), cur)
+            raw_price_decimal = Decimal(str(new_price).replace(',', '.'))
+            if raw_price_decimal > MAX_LISTING_PRICE_INPUT:
+                return Response(
+                    {'error': 'המחיר גבוה מהמקסימום המותר.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            new_price_decimal = quantize_money_decimal(raw_price_decimal, cur)
             if new_price_decimal <= 0:
                 return Response(
                     {'error': 'המחיר חייב להיות מספר חיובי.'},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+
+            # Paid / completed orders referencing the row (multi-qty rows stay active).
+            # pending_payment is covered by the reservation lock checked above.
+            if Order.objects.filter(
+                Q(ticket_id=ticket.pk) | Q(held_ticket_id=ticket.pk),
+                status__in=('pending', 'paid', 'completed', 'needs_refund'),
+            ).exists():
+                return Response(
+                    {'error': HE_PRICE_EDIT_LIVE_ORDER},
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            # IL anti-scalping: asking price may never exceed the face value recorded
+            # at approval, and a price edit must not move the face value itself.
+            is_il = country == 'IL'
+            if is_il:
+                face = min(r.original_price for r in rows if r.original_price is not None)
+                if new_price_decimal > face:
+                    return Response(
+                        {'error': 'מחיר המכירה אינו יכול לעלות על מחיר הפנים (חוק ישראל).'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+            price_fields = {'asking_price': new_price_decimal}
+            if not is_il:
+                price_fields['original_price'] = new_price_decimal
 
             if ticket.listing_group_id:
                 tickets_to_update = Ticket.objects.filter(
@@ -2557,14 +2532,11 @@ def update_ticket_price(request, ticket_id):
                     seller=request.user,
                     status='active',
                 )
-                updated_count = tickets_to_update.update(
-                    original_price=new_price_decimal,
-                    asking_price=new_price_decimal,
-                )
+                updated_count = tickets_to_update.update(**price_fields)
                 ticket.refresh_from_db()
             else:
-                ticket.original_price = new_price_decimal
-                ticket.asking_price = new_price_decimal
+                for field_name, field_value in price_fields.items():
+                    setattr(ticket, field_name, field_value)
                 ticket.save()
                 updated_count = 1
 
@@ -3560,6 +3532,8 @@ def guest_checkout(request):
     offer_id = request.data.get('offer_id')
     negotiated_offer = None
     if offer_id not in (None, '', []):
+        if not request.user.is_authenticated:
+            return Response({'error': HE_OFFER_LOGIN_REQUIRED}, status=status.HTTP_401_UNAUTHORIZED)
         try:
             oid = int(offer_id)
         except (TypeError, ValueError):
@@ -4059,6 +4033,63 @@ def guest_checkout(request):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+HE_PDF_ACTIVE_CONTENT = 'קובץ ה-PDF מכיל תוכן פעיל ולא ניתן להעלות אותו'
+_PDF_ACTIVE_RAW_RE = re.compile(rb'/(?:JavaScript|Launch)|/JS(?![A-Za-z0-9])')
+_PDF_ACTIVE_ACTION_TYPES = ('/JavaScript', '/Launch')
+_PDF_ACTIVE_MAX_PAGES_SCANNED = 20
+
+
+def _pdf_has_active_content(uploaded_file) -> bool:
+    """
+    True if a PDF carries JavaScript / Launch actions. Cheap: raw-byte scan (catches plain
+    names) plus a structural pass over the catalog and the first pages (catches actions
+    hidden in compressed object streams). Unparseable files are left to later validation.
+    """
+    uploaded_file.seek(0)
+    data = uploaded_file.read()
+    uploaded_file.seek(0)
+    if not data.startswith(b'%PDF'):
+        return False
+    if _PDF_ACTIVE_RAW_RE.search(data):
+        return True
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        root = reader.trailer['/Root']
+
+        def _is_active(action) -> bool:
+            action = action.get_object() if hasattr(action, 'get_object') else action
+            if not hasattr(action, 'get'):
+                return False
+            if action.get('/S') in _PDF_ACTIVE_ACTION_TYPES or '/JS' in action:
+                return True
+            nxt = action.get('/Next')
+            if nxt is not None:
+                nxt = nxt.get_object() if hasattr(nxt, 'get_object') else nxt
+                items = nxt if isinstance(nxt, list) else [nxt]
+                return any(_is_active(i) for i in items)
+            return False
+
+        if '/OpenAction' in root and _is_active(root['/OpenAction']):
+            return True
+        names = root.get('/Names')
+        if names is not None and '/JavaScript' in names.get_object():
+            return True
+        aa = root.get('/AA')
+        if aa is not None and any(_is_active(v) for v in aa.get_object().values()):
+            return True
+        for page in reader.pages[:_PDF_ACTIVE_MAX_PAGES_SCANNED]:
+            paa = page.get('/AA')
+            if paa is not None and any(_is_active(v) for v in paa.get_object().values()):
+                return True
+            for annot in page.get('/Annots') or []:
+                annot = annot.get_object()
+                if '/A' in annot and _is_active(annot['/A']):
+                    return True
+    except Exception:
+        return False
+    return False
+
+
 def _validate_ticket_upload_files(files, relax_pdf=False):
     """
     SECURITY: size, MIME / magic bytes and extension checks for ticket / receipt uploads.
@@ -4099,6 +4130,8 @@ def _validate_ticket_upload_files(files, relax_pdf=False):
                 },
                 status=status.HTTP_400_BAD_REQUEST
             )
+        if _pdf_has_active_content(pdf_file):
+            return Response({'error': HE_PDF_ACTIVE_CONTENT}, status=status.HTTP_400_BAD_REQUEST)
     return None
 
 
@@ -4206,7 +4239,7 @@ class TicketViewSet(viewsets.ModelViewSet):
 
         # Extract PDF files from request
         pdf_files = []
-        pdf_files_count = _safe_int(request.data.get('pdf_files_count', 0), 0)
+        pdf_files_count = max(0, min(_safe_int(request.data.get('pdf_files_count', 0), 0), 10))
         
         # Collect all PDF files (pdf_file_0, pdf_file_1, etc.)
         for i in range(pdf_files_count):
@@ -4700,6 +4733,8 @@ class TicketViewSet(viewsets.ModelViewSet):
 
         negotiated_offer = None
         if offer_id not in (None, '', []):
+            if not request.user.is_authenticated:
+                return Response({'error': HE_OFFER_LOGIN_REQUIRED}, status=status.HTTP_401_UNAUTHORIZED)
             try:
                 oid = int(offer_id)
             except (TypeError, ValueError):

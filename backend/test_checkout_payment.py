@@ -30,6 +30,12 @@ import json
 User = get_user_model()
 
 # Configuration
+def _qa_password() -> str:
+    # Resolved lazily so test discovery can import this module without the variable set.
+    value = os.environ.get('QA_TEST_PASSWORD', '').strip()
+    if not value:
+        sys.exit('Missing required environment variable QA_TEST_PASSWORD. Set it explicitly; there is no default password.')
+    return value
 API_BASE_URL = 'http://127.0.0.1:8000/api/users'
 EVENT_ID = 2  # Adjust based on your test event
 
@@ -83,19 +89,17 @@ def create_test_users():
     """Create or get test users"""
     seller, _ = User.objects.get_or_create(
         username='test_seller_offer',
-        defaults={'email': 'seller@test.com', 'password': 'testpass123'}
+        defaults={'email': 'seller@test.com'}
     )
-    if not seller.has_usable_password():
-        seller.set_password('testpass123')
-        seller.save()
+    seller.set_password(_qa_password())
+    seller.save()
     
     buyer, _ = User.objects.get_or_create(
         username='test_buyer_offer',
-        defaults={'email': 'buyer@test.com', 'password': 'testpass123'}
+        defaults={'email': 'buyer@test.com'}
     )
-    if not buyer.has_usable_password():
-        buyer.set_password('testpass123')
-        buyer.save()
+    buyer.set_password(_qa_password())
+    buyer.save()
     
     return seller, buyer
 
@@ -202,8 +206,8 @@ def main():
     # Step 1: Create test users
     print("\n1. Creating test users...")
     seller, buyer = create_test_users()
-    seller_token = get_auth_token('test_seller_offer', 'testpass123')
-    buyer_token = get_auth_token('test_buyer_offer', 'testpass123')
+    seller_token = get_auth_token('test_seller_offer', _qa_password())
+    buyer_token = get_auth_token('test_buyer_offer', _qa_password())
     
     if not seller_token or not buyer_token:
         print("✗ Failed to get auth tokens")
@@ -329,8 +333,8 @@ def test_tolerance_942():
     print("=" * 70)
 
     seller, buyer = create_test_users()
-    seller_token = get_auth_token('test_seller_offer', 'testpass123')
-    buyer_token = get_auth_token('test_buyer_offer', 'testpass123')
+    seller_token = get_auth_token('test_seller_offer', _qa_password())
+    buyer_token = get_auth_token('test_buyer_offer', _qa_password())
     if not seller_token or not buyer_token:
         print("[FAIL] Failed to get tokens (ensure server is running: python manage.py runserver)")
         return False

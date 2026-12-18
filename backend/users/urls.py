@@ -12,7 +12,6 @@ from .payout_views import admin_payout_mark_paid, admin_payouts_export, admin_pa
 from .shabbat import shabbat_status_view
 from .views import (
     RegisterView,
-    verify_email,
     request_sms_verification,
     CustomTokenObtainPairView,
     CookieTokenRefreshView,
@@ -63,7 +62,6 @@ router.register(r'event-requests', EventRequestViewSet, basename='event-request'
 urlpatterns = [
     path('csrf/', csrf_token_view, name='csrf_token'),
     path('register/', RegisterView.as_view(), name='register'),
-    path('verify-email/', verify_email, name='verify_email'),
     path('sms/request/', request_sms_verification, name='sms_request'),
     path('login/', CustomTokenObtainPairView.as_view(), name='login'),
     path('logout/', logout_view, name='logout'),

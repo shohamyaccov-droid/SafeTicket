@@ -475,11 +475,18 @@ REST_FRAMEWORK = {
     # Scrub stack traces / provider payloads from client responses when DEBUG=False.
     'EXCEPTION_HANDLER': 'safeticket.exception_handler.custom_exception_handler',
     'NUM_PROXIES': NUM_PROXIES,
+    # Blanket per-IP / per-user budget for views without their own throttle_classes.
+    # Off under tests so unrelated suites do not trip shared-cache counters.
+    'DEFAULT_THROTTLE_CLASSES': [] if TESTING else [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ],
     'DEFAULT_THROTTLE_RATES': {
-        'anon': '120/hour',
-        'user': '2000/hour',
+        'anon': '300/minute',
+        'user': '600/minute',
         'auth_login': '30/minute',
-        'auth_register': '20/minute',
+        # 5/min per IP in prod; relaxed under tests, which register many users from one IP.
+        'auth_register': '1000/minute' if TESTING else '5/minute',
         'offers': '25/minute',
         'offers_mutations': '90/minute',
         'checkout': '60/minute',
@@ -507,7 +514,7 @@ SMS_PROVIDER_ENABLED = os.environ.get('SMS_PROVIDER_ENABLED', '').strip().lower(
 from datetime import timedelta
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,

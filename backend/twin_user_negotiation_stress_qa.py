@@ -2,7 +2,7 @@
 """
 Twin-user negotiation stress QA: Seller_B + Buyer_A, offer → accept → checkout.
 
-Requires QA_PASSWORD (admin approve) and API_BASE (default production).
+Requires QA_PASSWORD (admin approve), API_BASE and TWIN_USER_PASSWORD (no defaults).
 Optional: TWIN_USER_PASSWORD for Seller_Test / Buyer_Test (default below).
 
 Run:
@@ -24,7 +24,6 @@ import requests
 from pypdf import PdfWriter
 
 from qa_production_render_cycle import (
-    DEFAULT_API,
     build_csrf_headers,
     confirm_pending_order_payment,
     session_login,
@@ -278,10 +277,16 @@ def _ensure_user_session(
 
 
 def main() -> int:
-    api_base = os.environ.get("API_BASE", DEFAULT_API).rstrip("/")
+    missing = [n for n in ("API_BASE", "TWIN_USER_PASSWORD") if not os.environ.get(n, "").strip()]
+    if missing:
+        sys.exit(
+            f"Missing required environment variable(s): {', '.join(missing)}. "
+            "Set them explicitly; there is no default API base or password."
+        )
+    api_base = os.environ["API_BASE"].strip().rstrip("/")
     admin_user = os.environ.get("QA_USERNAME", "qa_bot")
     admin_pass = os.environ.get("QA_PASSWORD", "")
-    twin_pw = os.environ.get("TWIN_USER_PASSWORD", "TwinQA_Test_2026!aA1")
+    twin_pw = os.environ["TWIN_USER_PASSWORD"]
 
     report: dict = {
         "script": "twin_user_negotiation_stress_qa",
