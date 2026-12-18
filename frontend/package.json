@@ -7,7 +7,7 @@
     "dev": "vite",
     "start": "node seo-server.mjs",
     "build": "vite build",
-    "postbuild": "node scripts/write-static-sitemap.mjs",
+    "postbuild": "node scripts/write-static-sitemap.mjs && node scripts/prerender-seo-pages.mjs",
     "preview": "vite preview",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "test": "vitest run",
