@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 from django.core.cache import cache
+from django.conf import settings
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -190,6 +191,15 @@ def get_shabbat_status(*, now: Optional[datetime] = None) -> dict[str, Any]:
 
     ``havdalah_time`` is always the *buffered* end of the restriction window.
     """
+    if now is None and getattr(settings, 'TESTING', False) and not getattr(settings, 'SHABBAT_GUARD_REAL_CLOCK_IN_TESTS', False):
+        # Test suites must not depend on the day they run: checkout tests ran on a Friday
+        # evening all hit the real Shabbat guard. Shabbat tests pass an explicit ``now``.
+        return {
+            'is_shabbat': False, 'timezone': 'Asia/Jerusalem', 'candle_lighting': None,
+            'havdalah_time': None, 'havdalah_raw': None,
+            'havdalah_buffer_minutes': int(HAVDALAH_BUFFER.total_seconds() // 60),
+            'now': timezone.now().astimezone(TZ_IL).isoformat(), 'code': None, 'message': None,
+        }
     when = (now or timezone.now()).astimezone(TZ_IL)
     window = get_shabbat_window()
     is_shabbat = window.contains(when)

@@ -4,7 +4,8 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from django.core.cache import cache
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
+from django.utils import timezone
 from rest_framework.test import APIRequestFactory
 
 from users.shabbat import (
@@ -141,3 +142,22 @@ class ShabbatWindowTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('is_shabbat', response.data)
         self.assertIn('havdalah_time', response.data)
+
+
+class ShabbatTestClockIndependenceTests(TestCase):
+    """Suites that do not pass ``now`` must behave the same on any day of the week."""
+
+    def test_guard_off_without_explicit_now_under_tests(self):
+        with patch('users.shabbat.get_shabbat_window') as mock_window:
+            self.assertIsNone(shabbat_forbidden_response())
+            mock_window.assert_not_called()
+
+    def test_real_clock_can_be_opted_in(self):
+        from django.test import override_settings
+
+        candles = timezone.now().astimezone(TZ_IL) - timedelta(hours=1)
+        window = ShabbatWindow(candle_lighting=candles, havdalah=candles + timedelta(hours=25),
+                               havdalah_buffered=candles + timedelta(hours=25) + HAVDALAH_BUFFER)
+        with override_settings(SHABBAT_GUARD_REAL_CLOCK_IN_TESTS=True), \
+                patch('users.shabbat.get_shabbat_window', return_value=window):
+            self.assertIsNotNone(shabbat_forbidden_response())
