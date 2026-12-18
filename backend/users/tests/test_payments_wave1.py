@@ -143,8 +143,12 @@ class InitCheckoutTests(_SaleFixtureMixin, TestCase):
 
     def test_B12_untrusted_return_urls_replaced_by_defaults(self):
         post = MagicMock(return_value=_gen('SALE-U'))
-        res = self._init(post, success='https://evil.example/steal', failure='http://tradetix.co.il/x')
+        with self.assertLogs('users.payme_views', level='WARNING') as logs:
+            res = self._init(post, success='https://evil.example/steal?t=secret', failure='http://tradetix.co.il/x')
         self.assertEqual(res.status_code, 200, res.data)
+        joined = ' '.join(logs.output)
+        self.assertIn('evil.example', joined)
+        self.assertNotIn('secret', joined)  # only hosts are logged, never paths or queries
         body = post.call_args.kwargs['json']
         self.assertNotIn('evil.example', body['sale_return_url'])
         self.assertNotIn('evil.example', body['sale_cancel_url'])

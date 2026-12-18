@@ -359,6 +359,15 @@ def _serialize_wallet_transaction(payout: SellerPayout) -> dict:
     }
 
 
+_PAYOUT_STATUS_FILTERS = frozenset({'due', 'all', *SellerPayout.PayoutStatus.values})
+
+
+def _payout_status_filter(request, default):
+    """Return a whitelisted status filter, or None when the query value is unknown."""
+    value = (request.query_params.get('status') or default).strip().lower()
+    return value if value in _PAYOUT_STATUS_FILTERS else None
+
+
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def admin_payouts_list(request):
@@ -369,7 +378,9 @@ def admin_payouts_list(request):
     _promote_orders_past_escrow_threshold()
     release_eligible_wallet_payouts()
 
-    status_filter = (request.query_params.get('status') or 'pending').strip().lower()
+    status_filter = _payout_status_filter(request, 'pending')
+    if status_filter is None:
+        return Response({'error': 'סטטוס סינון לא מוכר.'}, status=status.HTTP_400_BAD_REQUEST)
     try:
         limit = int(request.query_params.get('limit') or 500)
     except (TypeError, ValueError):
@@ -421,7 +432,9 @@ def admin_payouts_export(request):
     _promote_orders_past_escrow_threshold()
     release_eligible_wallet_payouts()
 
-    status_filter = (request.query_params.get('status') or 'due').strip().lower()
+    status_filter = _payout_status_filter(request, 'due')
+    if status_filter is None:
+        return Response({'error': 'סטטוס סינון לא מוכר.'}, status=status.HTTP_400_BAD_REQUEST)
     if status_filter == 'due':
         payouts = _due_payouts()
     else:

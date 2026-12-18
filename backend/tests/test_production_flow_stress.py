@@ -14,6 +14,7 @@ from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -228,6 +229,10 @@ class ProductionPurchaseLifecycleStressTests(MockPayMeSaleConfirmMixin, TestCase
     ):
         for iteration in range(self.iterations):
             with self.subTest(iteration=iteration):
+                # Throttle buckets are keyed by client IP (127.0.0.1 for every test) and
+                # live in the shared cache, so earlier tests can drain the checkout
+                # budget. This test is about the purchase lifecycle, not rate limits.
+                cache.clear()
                 seller, buyer, _event, ticket, price = self._create_marketplace_fixture(iteration)
                 ticket.refresh_from_db()
                 expected_total = expected_buy_now_total(ticket.asking_price, 1)

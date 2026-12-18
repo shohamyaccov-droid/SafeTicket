@@ -169,6 +169,15 @@ class OwnerPayoutToolsTests(PayoutApiTestBase):
         self.client.force_authenticate(user=self.seller)
         self.assertEqual(self.client.get(EXPORT_URL).status_code, 403)
 
+    def test_unknown_status_filter_rejected(self):
+        self.client.force_authenticate(user=self.admin)
+        for url in (EXPORT_URL, '/api/users/admin/payouts/'):
+            res = self.client.get(url, {'status': 'x";rm'})
+            self.assertEqual(res.status_code, 400, url)
+        for value in ('due', 'all', 'pending', 'transferred', 'cancelled'):
+            self.assertEqual(self.client.get(EXPORT_URL, {'status': value}).status_code, 200, value)
+            self.assertEqual(self.client.get('/api/users/admin/payouts/', {'status': value}).status_code, 200, value)
+
     def test_export_csv_content(self):
         payout = self._eligible_payout()
         evil = User.objects.create_user(

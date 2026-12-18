@@ -978,6 +978,16 @@ def payme_webhook(request):
         )
 
 
+def _return_url_host(url: str) -> str:
+    """Hostname of ``url`` for logs (never the path or query, which may carry tokens)."""
+    from urllib.parse import urlsplit
+
+    try:
+        return (urlsplit(url).hostname or '')[:100]
+    except ValueError:
+        return ''
+
+
 def _allowed_return_url(url: str) -> str:
     """Return ``url`` only if it is https (http for localhost in DEBUG) on an allowed frontend origin."""
     from urllib.parse import urlsplit
@@ -1167,8 +1177,18 @@ def payme_init_checkout(request):
         return Response({'error': 'success_url and failure_url required'}, status=status.HTTP_400_BAD_REQUEST)
 
     # Only same-origin (frontend) redirect targets; anything else falls back to defaults.
+    # The payment service substitutes the default /checkout/success and /checkout/failure
+    # pages when a URL is empty, so a rejected URL never reaches PayMe.
+    raw_urls = (success_url, failure_url)
     success_url = _allowed_return_url(success_url)
     failure_url = _allowed_return_url(failure_url)
+    if not success_url or not failure_url:
+        rejected = [u for u, ok in zip(raw_urls, (success_url, failure_url)) if not ok]
+        logger.warning(
+            'PayMe init: rejected return URL host(s) for order_id=%s: %s',
+            order.id,
+            ', '.join(sorted({(_return_url_host(u) or '?') for u in rejected})),
+        )
 
     try:
         result = generate_payme_sale_for_order(
