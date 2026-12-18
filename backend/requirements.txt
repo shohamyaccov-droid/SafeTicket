@@ -18,3 +18,4 @@ cloudinary>=1.41.0
 redis>=5.0
 google-analytics-data>=0.18.0
 google-auth>=2.29.0
+sentry-sdk[django]>=2,<3

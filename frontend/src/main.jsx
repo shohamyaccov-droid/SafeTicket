@@ -6,9 +6,11 @@ import App from './App.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { applyCookieConsent, nonEssentialAllowed, readCookieConsent } from './utils/cookieConsent';
 import { loadPostHogOnIdle, installChunkReloadGuard } from './utils/lazyPosthog';
+import { initSentryOnIdle } from './utils/lazySentry';
 import './index.css';
 
 installChunkReloadGuard();
+initSentryOnIdle();
 
 const options = {
   api_host: import.meta.env.VITE_PUBLIC_POSTHOG_HOST,

@@ -852,3 +852,14 @@ CSRF_COOKIE_HTTPONLY = False
 # Legacy fallback: Django 4.2+ uses STORAGES['staticfiles']; django-cloudinary-storage collectstatic
 # still accesses settings.STATICFILES_STORAGE — must exist on django.conf.settings (Django 6 has no default).
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
+
+# ---------------------------------------------------------------------------
+# Sentry error alerts. Off unless SENTRY_DSN is set (Render env var), and never in tests.
+# No PII: no request bodies, cookies, auth headers or user emails leave the server.
+# ---------------------------------------------------------------------------
+SENTRY_DSN = os.environ.get('SENTRY_DSN', '').strip()
+if SENTRY_DSN and not TESTING:
+    from safeticket.sentry_setup import init_sentry
+
+    init_sentry(SENTRY_DSN, debug=DEBUG)

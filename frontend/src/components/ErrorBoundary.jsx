@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { reportError } from '../utils/lazySentry';
 
 /**
  * Top-level safety net: never show a blank white screen or raw React stack to buyers.
@@ -17,6 +18,7 @@ export default class ErrorBoundary extends Component {
     // Log for ops; do not render internals.
     // eslint-disable-next-line no-console
     console.error('[ErrorBoundary]', error, info?.componentStack);
+    reportError(error, { contexts: { react: { componentStack: info?.componentStack || '' } } });
   }
 
   render() {
