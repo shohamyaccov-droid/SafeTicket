@@ -201,8 +201,9 @@ class RemovedEndpointsTests(TestCase):
 
 
 class MiscLimitsTests(TestCase):
-    def test_download_token_lifetime_is_21_days(self):
-        self.assertEqual(_MAX_AGE_SECONDS, 60 * 60 * 24 * 21)
+    def test_download_token_outlives_early_purchases(self):
+        # The link is emailed at purchase; tickets are often bought months before the show.
+        self.assertEqual(_MAX_AGE_SECONDS, 60 * 60 * 24 * 90)
 
     def test_contact_message_length_capped(self):
         api = APIClient()

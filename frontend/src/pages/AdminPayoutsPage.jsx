@@ -20,6 +20,7 @@ const BLOCKED_REASON_LABELS = {
   order_not_paid: 'ההזמנה לא במצב שולם',
   event_cancelled: 'האירוע בוטל: לא להעביר',
   missing_payout_details: 'למוכר חסרים פרטי בנק/ביט',
+  refund_review: 'החזר לקונה ממתין לבדיקה: לא להעביר',
 };
 
 function methodLabel(method) {

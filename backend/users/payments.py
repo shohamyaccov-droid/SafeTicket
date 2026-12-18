@@ -1701,6 +1701,9 @@ def _alert_payout_failure(order_id, detail: str) -> None:
 
 CLAWBACK_MARKER = 'clawback_required'
 PARTIAL_REFUND_MARKER = 'partial_refund_review'
+BONUS_SLOT_RELEASED_MARKER = 'bonus_slot_released'
+# Appended by the admin action; markers before it count as handled on the owner dashboard.
+STAFF_RESOLVED_MARKER = 'staff_resolved'
 _PAYME_REFUNDED_AMOUNT_KEYS = (
     'sale_refunded_amount',
     'refunded_amount',
@@ -1820,10 +1823,15 @@ def _release_refunded_order_promos(order, payout) -> str:
         and payout.payout_status == SellerPayout.PayoutStatus.CANCELLED
         and Decimal(payout.seller_bonus_amount or 0) > 0
     ):
-        campaign = SellerBonusCampaign.objects.select_for_update().filter(pk=1).first()
+        # One-shot: admin cancel and the later PayMe refund webhook both reach here for the
+        # same order; the persisted marker stops a second decrement of the campaign quota.
+        already = BONUS_SLOT_RELEASED_MARKER in (order.needs_refund_reason or '')
+        campaign = None if already else SellerBonusCampaign.objects.select_for_update().filter(pk=1).first()
         if campaign is not None and campaign.claimed_sales_count > 0:
             campaign.claimed_sales_count -= 1
             campaign.save(update_fields=['claimed_sales_count', 'updated_at'])
+            fields = _add_order_marker(order, BONUS_SLOT_RELEASED_MARKER)
+            order.save(update_fields=fields + ['updated_at'])
             notes.append('launch bonus slot released')
     return ', '.join(notes)
 
@@ -2206,3 +2214,9 @@ def finalize_pending_order_to_paid(
 
     logger.info('Order %s finalized to paid via %s', order_id, source)
     return True, None
+
+
+def unresolved_money_markers(reason: str | None) -> set[str]:
+    """Money-alert markers in ``needs_refund_reason`` added after the last staff_resolved note."""
+    tail = (reason or '').rsplit(STAFF_RESOLVED_MARKER, 1)[-1]
+    return {m for m in ('duplicate_charge', CLAWBACK_MARKER, PARTIAL_REFUND_MARKER) if m in tail}

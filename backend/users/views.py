@@ -5938,6 +5938,16 @@ def admin_transactions(request):
     return Response({'count': len(rows), 'transactions': rows})
 
 
+def _ticket_held_by_someone_else(ticket, order) -> bool:
+    """True when a reserved ticket's cart hold belongs to a buyer other than ``order``'s."""
+    if ticket.reserved_by_id:
+        return ticket.reserved_by_id != order.user_id
+    hold_email = (ticket.reservation_email or '').strip().lower()
+    if hold_email:
+        return hold_email != (order.guest_email or '').strip().lower()
+    return False
+
+
 @csrf_required
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
@@ -6001,6 +6011,9 @@ def admin_cancel_order(request, order_id):
                     if not t:
                         continue
                     if t.status not in ('sold', 'pending_payout', 'paid_out', 'reserved'):
+                        continue
+                    if t.status == 'reserved' and _ticket_held_by_someone_else(t, order):
+                        # Remaining units of a multi-quantity listing sit in another buyer's cart.
                         continue
                     if target == 'rejected':
                         t.status = 'rejected'

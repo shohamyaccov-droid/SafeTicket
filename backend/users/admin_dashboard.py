@@ -65,10 +65,19 @@ def _build():
     needs_refund = Order.objects.filter(status='needs_refund').count()
     # Staff markers appended to Order.needs_refund_reason by users/payments.py
     # (_record_duplicate_charge, CLAWBACK_MARKER, PARTIAL_REFUND_MARKER). Not tied to status.
-    refund_markers = {
-        key: Order.objects.filter(needs_refund_reason__contains=key).count()
-        for key in ('duplicate_charge', 'clawback_required', 'partial_refund_review')
-    }
+    # Markers before a later 'staff_resolved' note (admin action) no longer raise an alert.
+    from django.db.models import Q
+
+    from users.payments import unresolved_money_markers
+
+    marker_keys = ('duplicate_charge', 'clawback_required', 'partial_refund_review')
+    refund_markers = dict.fromkeys(marker_keys, 0)
+    any_marker = Q()
+    for key in marker_keys:
+        any_marker |= Q(needs_refund_reason__contains=key)
+    for reason in Order.objects.filter(any_marker).values_list('needs_refund_reason', flat=True)[:2000]:
+        for key in unresolved_money_markers(reason):
+            refund_markers[key] += 1
     stuck_payment = Order.objects.filter(
         status__in=['pending', 'pending_payment'],
         created_at__lt=now - timedelta(minutes=30),

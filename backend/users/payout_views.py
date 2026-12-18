@@ -101,6 +101,11 @@ def _payout_blocked_reason(payout: SellerPayout) -> str | None:
             return 'order_not_paid'
         if _payout_event_blocks_release(order):
             return 'event_cancelled'
+        from users.payments import PARTIAL_REFUND_MARKER, unresolved_money_markers
+
+        open_markers = unresolved_money_markers(order.needs_refund_reason)
+        if PARTIAL_REFUND_MARKER in open_markers or 'duplicate_charge' in open_markers:
+            return 'refund_review'
     seller = payout.seller
     if seller is None or not getattr(seller, 'has_payout_details', False):
         return 'missing_payout_details'
@@ -454,6 +459,7 @@ def admin_payouts_export(request):
         'order_not_paid': 'ההזמנה לא במצב שולם',
         'event_cancelled': 'האירוע בוטל',
         'missing_payout_details': 'חסרים פרטי תשלום',
+        'refund_review': 'החזר לקונה ממתין לבדיקה',
     }
     for p in payouts:
         seller = p.seller

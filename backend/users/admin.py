@@ -909,13 +909,38 @@ class OrderAdmin(admin.ModelAdmin):
         'needs_refund_at',
         'needs_refund_reason',
     ]
-    actions = ['resend_ticket_email', 'finalize_stuck_payme_orders', 'reconcile_paid_order_inventory']
+    actions = [
+        'resend_ticket_email',
+        'finalize_stuck_payme_orders',
+        'reconcile_paid_order_inventory',
+        'mark_money_alerts_handled',
+    ]
     list_per_page = 50
     list_select_related = ['user']
     show_full_result_count = False
     ordering = ['-id']
 
     _FINALIZE_MAX_ORDERS = 10
+
+    @admin.action(description='סמן התראות כספיות כטופלו (חיוב כפול / גבייה חזרה / החזר חלקי)')
+    def mark_money_alerts_handled(self, request, queryset):
+        """Clears the order from the dashboard money alerts; the history stays in needs_refund_reason."""
+        from django.db import transaction
+
+        from users.payments import STAFF_RESOLVED_MARKER
+
+        done = 0
+        with transaction.atomic():
+            for order in queryset.select_for_update()[:200]:
+                reason = order.needs_refund_reason or ''
+                if not reason or reason.endswith(STAFF_RESOLVED_MARKER):
+                    continue
+                note = f'{reason}; {STAFF_RESOLVED_MARKER}'
+                order.needs_refund_reason = note[-255:]
+                order.save(update_fields=['needs_refund_reason', 'updated_at'])
+                done += 1
+        _admin_log.info('money alerts marked handled orders=%s by_user_id=%s', done, request.user.pk)
+        self.message_user(request, f'{done} הזמנות סומנו כטופלו.', level=messages.SUCCESS)
 
     def changelist_view(self, request, extra_context=None):
         try:
