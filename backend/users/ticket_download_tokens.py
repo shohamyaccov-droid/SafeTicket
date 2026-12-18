@@ -7,7 +7,7 @@ from __future__ import annotations
 from django.core import signing
 
 _DOWNLOAD_SALT = 'safeticket.ticket_pdf_dl.v1'
-_MAX_AGE_SECONDS = 60 * 60 * 24 * 90  # 90 days
+_MAX_AGE_SECONDS = 60 * 60 * 24 * 21  # 21 days
 
 
 def build_ticket_download_token(ticket_id: int, order_id: int) -> str:

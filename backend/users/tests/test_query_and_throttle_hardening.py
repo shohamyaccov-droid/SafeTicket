@@ -305,12 +305,13 @@ class PublicCatalogAndSmsThrottleTests(_CatalogFixtures):
                 format='json',
             ),
         )
-        self.assertEqual(statuses.count(200), 5, statuses[:20])
+        # Endpoint is now a 501 stub; the throttle still applies first.
+        self.assertEqual(statuses.count(501), 5, statuses[:20])
         self.assertEqual(statuses.count(429), 95)
-        self.assertTrue(all(s in (200, 429) for s in statuses))
+        self.assertTrue(all(s in (501, 429) for s in statuses))
 
-    def test_sms_request_rejects_invalid_phone_without_sending(self):
+    def test_sms_request_is_not_implemented_and_sends_nothing(self):
         cache.clear()
-        res = self.api.post('/api/users/sms/request/', {'phone': '12'}, format='json')
-        self.assertEqual(res.status_code, 400)
+        res = self.api.post('/api/users/sms/request/', {'phone': '0501234567'}, format='json')
+        self.assertEqual(res.status_code, 501)
         self.assertFalse(res.data.get('sent'))

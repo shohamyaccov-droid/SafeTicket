@@ -171,8 +171,8 @@ class SingleSellPriceIntegrityTests(TestCase):
         self.assertEqual(ticket.original_price, Decimal('10'))
         self.assertEqual(ticket.asking_price, Decimal('10'))
 
-    def test_update_price_raises_asking_with_original(self):
-        """Regression: updating original alone used to leave a stale lower asking_price."""
+    def test_update_price_cannot_raise_above_face_value(self):
+        """IL anti-scalping: update-price may not raise asking (or the face value) above original_price."""
         ticket = Ticket.objects.create(
             seller=self.seller,
             event=self.event,
@@ -188,10 +188,10 @@ class SingleSellPriceIntegrityTests(TestCase):
             {'original_price': 10},
             format='json',
         )
-        self.assertEqual(res.status_code, 200, getattr(res, 'data', res.content))
+        self.assertEqual(res.status_code, 400, getattr(res, 'data', res.content))
         ticket.refresh_from_db()
-        self.assertEqual(ticket.original_price, Decimal('10'))
-        self.assertEqual(ticket.asking_price, Decimal('10'))
+        self.assertEqual(ticket.original_price, Decimal('2'))
+        self.assertEqual(ticket.asking_price, Decimal('2'))
 
     def test_update_price_accepts_listing_price_payload(self):
         ticket = Ticket.objects.create(
@@ -211,7 +211,8 @@ class SingleSellPriceIntegrityTests(TestCase):
         )
         self.assertEqual(res.status_code, 200, getattr(res, 'data', res.content))
         ticket.refresh_from_db()
-        self.assertEqual(ticket.original_price, Decimal('220'))
+        # Face value is frozen; only the asking price moves.
+        self.assertEqual(ticket.original_price, Decimal('249'))
         self.assertEqual(ticket.asking_price, Decimal('220'))
 
     def test_update_price_blocked_when_ticket_is_cart_locked(self):
@@ -303,7 +304,7 @@ class SingleSellPriceIntegrityTests(TestCase):
         ticket.refresh_from_db()
         self.assertEqual(ticket.status, 'active')
         self.assertIsNone(ticket.locked_until)
-        self.assertEqual(ticket.original_price, Decimal('220'))
+        self.assertEqual(ticket.original_price, Decimal('249'))
         self.assertEqual(ticket.asking_price, Decimal('220'))
 
     def test_update_price_allowed_when_reserved_without_locked_until(self):

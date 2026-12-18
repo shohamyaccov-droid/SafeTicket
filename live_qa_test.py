@@ -2,8 +2,7 @@
 """
 Live E2E against production API (seller upload + CSRF, buyer offer, seller accept, checkout confirm).
 Requires: requests (pip install requests)
-Env: LIVE_API_BASE (default https://safeticket-api.onrender.com/api)
-     LIVE_QA_ADMIN_USER / LIVE_QA_ADMIN_PASSWORD (default qa_bot / SafeTicketQA2026!)
+Env (all required, no defaults): LIVE_API_BASE, LIVE_ORIGIN, LIVE_QA_ADMIN_USER, LIVE_QA_ADMIN_PASSWORD
 """
 from __future__ import annotations
 
@@ -17,10 +16,17 @@ import time
 
 import requests
 
-API = os.environ.get("LIVE_API_BASE", "https://safeticket-api.onrender.com/api").rstrip("/")
-ORIGIN = os.environ.get("LIVE_ORIGIN", "https://safeticket-api.onrender.com").rstrip("/")
-ADMIN_USER = os.environ.get("LIVE_QA_ADMIN_USER", "qa_bot")
-ADMIN_PASS = os.environ.get("LIVE_QA_ADMIN_PASSWORD", "SafeTicketQA2026!")
+_REQUIRED_ENV = ("LIVE_API_BASE", "LIVE_ORIGIN", "LIVE_QA_ADMIN_USER", "LIVE_QA_ADMIN_PASSWORD")
+_missing = [n for n in _REQUIRED_ENV if not os.environ.get(n, "").strip()]
+if _missing:
+    sys.exit(
+        f"Missing required environment variable(s): {', '.join(_missing)}. "
+        "Set them explicitly; there is no default API base or password."
+    )
+API = os.environ["LIVE_API_BASE"].strip().rstrip("/")
+ORIGIN = os.environ["LIVE_ORIGIN"].strip().rstrip("/")
+ADMIN_USER = os.environ["LIVE_QA_ADMIN_USER"].strip()
+ADMIN_PASS = os.environ["LIVE_QA_ADMIN_PASSWORD"]
 
 
 def log(msg: str) -> None:

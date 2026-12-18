@@ -10,6 +10,10 @@ import sys
 from datetime import timedelta
 from decimal import Decimal
 
+_QA_PASSWORD = os.environ.get('QA_TEST_PASSWORD', '').strip()
+if not _QA_PASSWORD:
+    sys.exit('Missing required environment variable QA_TEST_PASSWORD. Set it explicitly; there is no default password.')
+
 # Setup Django
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'backend'))
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'safeticket.settings')
@@ -38,14 +42,14 @@ def main():
         username='e2e_buyer',
         defaults={'email': 'buyer@e2e.test', 'password': 'pbkdf2_sha256$test'}
     )
-    buyer.set_password('testpass123')
+    buyer.set_password(_QA_PASSWORD)
     buyer.save()
 
     seller, _ = User.objects.get_or_create(
         username='e2e_seller',
         defaults={'email': 'seller@e2e.test', 'password': 'pbkdf2_sha256$test'}
     )
-    seller.set_password('testpass123')
+    seller.set_password(_QA_PASSWORD)
     seller.save()
 
     log(f"User A (Buyer):  {buyer.username}")
