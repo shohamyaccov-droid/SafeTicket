@@ -158,11 +158,16 @@ class LoginLockoutScopeTests(TestCase):
         res = self._login('Right-pass-123', '10.2.2.2')
         self.assertEqual(res.status_code, 200, res.content)
 
-    def test_global_backstop_per_username(self):
+    def test_global_backstop_stops_guessing_ips_but_not_the_owner(self):
         for i in range(50):
             self._login('wrong', f'10.3.{i // 200}.{i % 200 + 1}')
+        # A new address that starts guessing is cut off after a few misses (well before 10).
+        for _ in range(3):
+            self.assertEqual(self._login('wrong', '10.8.8.8').status_code, 401)
+        self.assertEqual(self._login('Right-pass-123', '10.8.8.8').status_code, 429)
+        # The real owner, from an address with no misses of its own, still gets in.
         res = self._login('Right-pass-123', '10.9.9.9')
-        self.assertEqual(res.status_code, 429, res.content)
+        self.assertEqual(res.status_code, 200, res.content)
 
 
 class PayoutMaskingTests(TestCase):

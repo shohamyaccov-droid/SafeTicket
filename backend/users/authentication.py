@@ -37,11 +37,14 @@ def set_jwt_cookies(response, access_token, refresh_token):
     """Set access and refresh tokens as HttpOnly cookies on the response."""
     from datetime import timedelta
     kwargs = _jwt_cookie_kwargs()
-    # Access token: 60 min (match SIMPLE_JWT ACCESS_TOKEN_LIFETIME)
+    from django.conf import settings
+
+    # Access token cookie lives exactly as long as the token itself (SIMPLE_JWT).
+    access_lifetime = settings.SIMPLE_JWT.get('ACCESS_TOKEN_LIFETIME', timedelta(minutes=15))
     response.set_cookie(
         ACCESS_TOKEN_COOKIE,
         str(access_token),
-        max_age=60 * 60,
+        max_age=int(access_lifetime.total_seconds()),
         **kwargs
     )
     # Refresh token: 7 days

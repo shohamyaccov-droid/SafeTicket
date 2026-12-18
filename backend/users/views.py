@@ -1430,9 +1430,15 @@ class CustomTokenObtainPairView(TokenObtainPairView):
             _login_fail_key(raw_ident, AuthLoginScopedThrottle().get_ident(request)) if has_ident else None
         )
         login_global_key = _login_fail_key(raw_ident) if has_ident else None
+        # The global backstop only stops addresses that are themselves guessing (a few misses
+        # already), so a flood of bad passwords elsewhere never locks the real owner out.
+        ip_failures = (cache.get(login_fail_key) or 0) if login_fail_key else 0
         if login_fail_key and (
-            (cache.get(login_fail_key) or 0) >= LOGIN_ACCOUNT_MAX_FAILURES
-            or (cache.get(login_global_key) or 0) >= LOGIN_ACCOUNT_GLOBAL_MAX_FAILURES
+            ip_failures >= LOGIN_ACCOUNT_MAX_FAILURES
+            or (
+                ip_failures >= LOGIN_GLOBAL_BACKSTOP_MIN_IP_FAILURES
+                and (cache.get(login_global_key) or 0) >= LOGIN_ACCOUNT_GLOBAL_MAX_FAILURES
+            )
         ):
             return Response(
                 {'detail': 'יותר מדי ניסיונות התחברות שגויים. נסו שוב בעוד 15 דקות.'},
@@ -1694,6 +1700,7 @@ SELLER_PASSWORD_MAX_FAILURES = 5
 SELLER_PASSWORD_LOCKOUT_SECONDS = 3600
 LOGIN_ACCOUNT_MAX_FAILURES = 10
 LOGIN_ACCOUNT_GLOBAL_MAX_FAILURES = 50
+LOGIN_GLOBAL_BACKSTOP_MIN_IP_FAILURES = 3
 LOGIN_ACCOUNT_LOCKOUT_SECONDS = 15 * 60
 
 
@@ -4034,7 +4041,10 @@ def guest_checkout(request):
 
 
 HE_PDF_ACTIVE_CONTENT = 'קובץ ה-PDF מכיל תוכן פעיל ולא ניתן להעלות אותו'
-_PDF_ACTIVE_RAW_RE = re.compile(rb'/(?:JavaScript|Launch)|/JS(?![A-Za-z0-9])')
+# Only uncompressed action dictionaries (/S /JavaScript, /S /Launch): a bare 3-byte '/JS' turns up
+# by chance inside compressed image/font streams and would reject real tickets. Hidden actions
+# are caught by the structural pass below.
+_PDF_ACTIVE_RAW_RE = re.compile(rb'/S\s*/(?:JavaScript|Launch)(?![A-Za-z0-9])')
 _PDF_ACTIVE_ACTION_TYPES = ('/JavaScript', '/Launch')
 _PDF_ACTIVE_MAX_PAGES_SCANNED = 20
 
