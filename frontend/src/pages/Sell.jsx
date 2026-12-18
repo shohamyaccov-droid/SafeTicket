@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { DEFAULT_BUYER_FEE_PERCENT } from '../config/legalConfig';
 import { useAuth } from '../context/AuthContext';
 import { ticketAPI, eventAPI, artistAPI, eventRequestAPI } from '../services/api';
 import { createListFetchAbort } from '../utils/listFetch';
@@ -1504,7 +1503,7 @@ const Sell = () => {
                   <path d="M8 12.5L10.5 15L16 9.5" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </span>
-              <span>0% עמלה למוכר · הקונה משלם דמי שירות של {DEFAULT_BUYER_FEE_PERCENT}%</span>
+              <span>0% עמלה למוכר</span>
             </li>
             <li className="sell-trust-strip__item text-base font-bold sm:text-lg">
               <span className="sell-trust-strip__icon" aria-hidden="true">

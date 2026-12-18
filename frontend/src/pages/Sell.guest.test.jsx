@@ -44,6 +44,6 @@ describe('Sell page for logged-out visitors', () => {
     expect(screen.getByRole('link', { name: 'הרשמה' })).toHaveAttribute('href', '/register');
     expect(screen.getByText('מחיר והעלאת הכרטיס')).toBeInTheDocument();
     expect(screen.getByText('חשבון ואימות')).toBeInTheDocument();
-    expect(screen.getByText(/0% עמלה למוכר · הקונה משלם דמי שירות של 7%/)).toBeInTheDocument();
+    expect(screen.getByText(/^0% עמלה למוכר$/)).toBeInTheDocument();
   });
 });
